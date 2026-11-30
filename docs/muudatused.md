@@ -4,6 +4,14 @@
 
 ## 2026-11-30
 
+### ERRU: CGR/CTUD töötaja käivitub kohe vastuvõtul, mitte järjekorra kaudu
+
+- Koormustesti (27.11, 84,71% õnnestumist) põhjus oli, et CGR/CTUD vastused ootasid croni järjekorras ja Hubi 18 s aken sai ootamisega täis. Nüüd võtab `xtr/inbound/CheckGoodRepute_Request` ja `xtr/inbound/CheckTransportUndertakingData_Request` rea kohe enda nimele (`xml-inbox/accept`, 3 minuti lease), käivitab töötaja taustatööna (Ruuteri `detach`) ja vastab 202. Töötaja algab millisekundite jooksul ja iga päring töötab oma ajal, seega ühe aeglase MTR-kutse taga ei seisa teised read.
+- Cron `erru-xtr-async-requests` jääb taastamiseks: rida, mille töötaja kadus (Ruuteri restart, lease aegub 3 minutiga), ja uuesti proovimisele saadetud read. CGR/CTUD rida, mille Hubi vastuseaken on möödas, suletakse `claim-due`-ga aegununa.
+- Ülekoormus: Ruuteri `detach.max_inflight` (vaikimisi 256 protsessi kohta) piirab samaaegseid töötajaid. Kui piir on täis, vastab sisenemisvoog 500 (Hub proovib uuesti) ja rida jääb lease'i lõpuni, siis sulgeb cron selle aegununa. `detach` sammul ei ole `error:` haru. Piir tuleb seada Resqli ühenduste ja MTR-i võimsuse järgi.
+- Ruuteri restart kaotab pooleli töötaja. Topelttöötlust ei teki, sest taastamine toimub lease'i aegumisel.
+- Uus DSL-test `DSL-tests-internal/erru/xtr-inbound-async-detach.test.yml`. Kasutajale nähtavat muudatust ei ole.
+
 ### ERRU: CGR/CTUD järjekorra töötaja töötleb read samaaegselt
 
 - Koormustesti (27.11) logid näitasid, et CronManager ei käivita uut tick'i enne eelmise lõppu. Järjekorra cron töötles 5 rida üksteise järel (ühe rea töö on ~360 ms, millest vastuse saatmine Hubile on 240 ms), käivitus kestis ~1,9 s ja tippkoormusel tehti 5 minutiga ~120 käivitust 300 asemel. Läbilaskevõime oli umbes 2 rida sekundis, sissetulek 2,9 sekundis, ja 27% CGR/CTUD päringutest aegus järjekorras.

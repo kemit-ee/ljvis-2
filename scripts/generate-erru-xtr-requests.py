@@ -594,7 +594,7 @@ declaration:
   internal: false
   returns: []
   version: "1.0"
-  description: "XTR (erru-xml-adapter) backend for the incoming @@MSG@@. Answered asynchronously (MTR takes up to 35 s, longer than a safe Hub HTTP wait): durably accepts the request in erru.xml_inbox (idempotent by technicalId + SHA-256, 409 on a conflicting redelivery), parks it for the cron worker (cron/erru-xtr-async-requests -> xtr/worker/@@MSG@@) and returns 202 at once. 202 = durably accepted, 503 = not stored, the Hub redelivers."
+  description: "XTR (erru-xml-adapter) backend for the incoming @@MSG@@. Answered asynchronously (MTR takes up to 35 s, longer than a safe Hub HTTP wait): durably accepts the request in erru.xml_inbox (idempotent by technicalId + SHA-256, 409 on a conflicting redelivery) and takes the claim at once (3 minute lease), starts xtr/worker/@@MSG@@ in a background task (detach) and returns 202. The worker starts within milliseconds, so the Hub response window is not spent waiting in a queue. When the background task cannot be started (Ruuter detach registry full, detach.max_inflight) the step fails and the Hub gets a 500: the claim is not released, the row waits for its 3 minute lease and the cron closes it as expired. The cron (cron/erru-xtr-async-requests) only recovers rows: a worker lost in a restart (lease expired), a row sent back for a retry. 202 = durably accepted, 503 = not stored, the Hub redelivers."
   namespace: erru
   allowlist:
     body:
@@ -653,7 +653,7 @@ accept:
       rawXml: ${raw_xml}
       digest: ${digest}
       deadlineAt: ${deadline_iso}
-      async: "true"
+      async: "false"
       requestJson: ${request_json}
   result: accept_res
   error: returnUnavailable
@@ -664,13 +664,43 @@ parseAccepted:
     accepted: "${accept_res.response.body != null && accept_res.response.body.length === 1 ? JSON.parse(accept_res.response.body[0].result) : null}"
   next: decideAccepted
 
-# Already queued, being worked on or answered: the redelivery is simply acknowledged (the worker owns the answer).
+# claimed = this call took the claim (a new row, or a redelivery of an open row whose claim was free or expired): it starts the worker.
+# Not claimed = queued, being worked on or answered: the redelivery is simply acknowledged (the claim holder owns the answer).
 decideAccepted:
   switch:
     - condition: ${accepted == null}
       next: returnUnavailable
     - condition: ${accepted.digestMatches !== true}
       next: returnConflict
+    - condition: ${accepted.claimed === true}
+      next: startWorker
+  next: returnQueued
+
+# The worker runs in a background task: it starts at once and the 202 does not wait for MTR or the answer to the Hub. One worker run is
+# bounded by its 45 s inbound + 25 s /xml-out timeouts. The inbound call is the only thing that can fail the task as a whole; the
+# worker closes its own row on every other outcome. A task lost in a Ruuter restart, or a detach that is refused because the registry
+# is full (detach.max_inflight, the step then fails with 500: the Hub is told to retry), leaves the claim to expire (3 minutes). The cron
+# then takes the row over (closes it as expired when the Hub window has passed). A detach step has no error: route.
+startWorker:
+  detach:
+    do:
+      - call: http.post
+        args:
+          url: "[#LJVIS_RUUTER_INTERNAL]/erru/xtr/worker/@@MSG@@"
+          headers:
+            x-internal-service-token: "[#INTERNAL_COMMUNICATION_KEY]"
+            type: json
+          body:
+            inboxId: ${accepted.inboxId}
+            attempts: ${accepted.attempts}
+            requestJson: ${request_json}
+            rawXml: ${raw_xml}
+            receivedAt: ${accepted.receivedAt}
+            deadlineAtMs: ${accepted.deadlineAtMs}
+            responseTechnicalId: ${accepted.responseTechnicalId}
+            errorTechnicalId: ${accepted.errorTechnicalId}
+        timeout: 120000
+    timeout_ms: 150000
   next: returnQueued
 
 returnQueued:
@@ -758,7 +788,7 @@ declaration:
   internal: false
   returns: []
   version: "1.0"
-  description: "Cron worker for the ERRU requests: the queue of the asynchronously answered CGR/CTUD and the recovery of the synchronous NU/NCR/RSI (rows sent back for a retry, expired leases, manually reset failed rows). Claims up to 10 due rows (xml-inbox/claim-due) and runs xtr/worker/<message> for all of them at the same time. CronManager calls it every second and skips a tick while the previous run is still going, so one run is the unit of throughput (DSL/CronManager/erru-xtr-async-requests.yaml). Nothing due = no-op."
+  description: "Cron worker for the ERRU requests: recovery of the asynchronously answered CGR/CTUD (the inbound flow starts their worker itself, in a background task; the cron takes a row only when a worker was lost in a restart or a row was sent back for a retry) and the recovery of the synchronous NU/NCR/RSI (rows sent back for a retry, expired leases, manually reset failed rows). Claims up to 10 due rows (xml-inbox/claim-due) and runs xtr/worker/<message> for all of them at the same time. CronManager calls it every second and skips a tick while the previous run is still going, so one run is the unit of throughput (DSL/CronManager/erru-xtr-async-requests.yaml). Nothing due = no-op."
   namespace: cron
   allowlist:
     body: []

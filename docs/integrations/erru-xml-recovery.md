@@ -41,6 +41,10 @@ the row; NU/NCR/RSI recovery continues even when the original response deadline 
 outbox, if any, stays immutable. Check the final inbox state, business snapshots, notification and
 single audit event. If the cause remains, the inbox will fail again after its finite attempt budget.
 
+## How a CGR or CTUD request is processed
+
+The inbound flow (`xtr/inbound/CheckGoodRepute_Request`, `xtr/inbound/CheckTransportUndertakingData_Request`) takes the claim in `xml-inbox/accept` (claimed_by `erru-xml-adapter-xtr`, 3 minute lease), starts `xtr/worker/<message>` in a background task (Ruuter `detach`) and returns 202. The worker closes the row with `xml-inbox/finish`. The cron `erru-xtr-async-requests` is the recovery path only: it takes a row when the lease has expired (for example, Ruuter restarted during the work) or the row was sent back for a retry. Ruuter `detach.max_inflight` limits the number of workers that run at the same time; when it is exceeded, the inbound flow returns 500 and the Hub sends the request again.
+
 ## Resume an open inbox older than 6 hours
 
 The cron scan (`xml-inbox/claim-due`, `xml-inbox/due-oneway`) reads only the rows whose newest event is at
