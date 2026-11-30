@@ -2,12 +2,21 @@
 
 Ülevaade LJVIS2 kasutajale nähtavatest muudatustest, uusim üleval.
 
+## 2026-11-30
+
+### ERRU: CGR/CTUD järjekorra töötaja töötleb read samaaegselt
+
+- Koormustesti (27.11) logid näitasid, et CronManager ei käivita uut tick'i enne eelmise lõppu. Järjekorra cron töötles 5 rida üksteise järel (ühe rea töö on ~360 ms, millest vastuse saatmine Hubile on 240 ms), käivitus kestis ~1,9 s ja tippkoormusel tehti 5 minutiga ~120 käivitust 300 asemel. Läbilaskevõime oli umbes 2 rida sekundis, sissetulek 2,9 sekundis, ja 27% CGR/CTUD päringutest aegus järjekorras.
+- Cron annab nüüd kuni 10 võetud rida töötajale korraga (`parallel_http`, kuni 10 korraga). Käivituse kestus on ligikaudu kõige aeglasema rea kestus, teoreetiline läbilaskevõime kuni 10 rida sekundis. Ühe töötaja kutse viga ei peata teisi: rida taastatakse lease'i aegumisel.
+- Päris MTR võib vastata kuni 35 s. Käivitus kestab siis kuni kõige aeglasema rea aja, sest järgmine tick ootab. Läbilaskevõime on ~10 rida / aeglaseima rea aeg.
+- Uus DSL-test `DSL-tests-internal/erru/cron-parallel-workers.test.yml`. Kasutajale nähtavat muudatust ei ole.
+
 ## 2026-11-27
 
 ### ERRU: CGR/CTUD järjekord ei teeni enam aegunud päringuid ja töötleb rohkem
 
 - Hubi koormustestis (26.11) jäid vastuseta kõik CGR ja CTUD päringud: järjekorra cron võttis iga 5 sekundi järel kolm rida vanimast otsast ja need olid juba Hubi vastuseaknast väljas. Nüüd sulgeb `xml-inbox/claim-due` aegunud CGR/CTUD read ühe käsuga (`processed`, põhjus „response deadline passed, answer not delivered") ja annab tööle järgmisena lõppeva tähtajaga rea. NU, NCR ja RSI ridu ei suleta, sest nende äriline tulemus peab sündima ka hilinenud vastuse korral.
-- CronManager käivitab töötaja iga sekund (varem iga 5 s) ja iga käivitus võtab kuni 5 rida (varem 3). Rea lease on 15 minutit (varem 6): cron annab igale töötaja kutsele kuni 150 s, seega võib viies rida alata 600 s pärast võtmist. Teoreetiline lagi tõuseb 0,6 reast sekundis 5 reale sekundis. Kattuvad käivitused on kaitstud: sama rida ei saa kaks korda võtta.
+- CronManager käivitab töötaja iga sekund (varem iga 5 s) ja iga käivitus võtab kuni 5 rida (varem 3). Rea lease on 15 minutit (varem 6): cron annab igale töötaja kutsele kuni 150 s, seega võib viies rida alata 600 s pärast võtmist. Teoreetiline lagi tõuseb 0,6 reast sekundis 5 reale sekundis. CronManager jätab tick'i vahele, kui eelmine käivitus kestab veel (vt 30.11 kirje).
 - `claim-due` loeb sissetulekukviitungi veerud primaarvõtme alampäringutega. Varasem EXISTS-filter laskis plaanijal lugeda läbi kogu `erru.xml_inbox` tabeli (490 000 sõnumi juures 400 ms, nüüd 110 ms).
 - Kasutajale nähtavat muudatust ei ole.
 
