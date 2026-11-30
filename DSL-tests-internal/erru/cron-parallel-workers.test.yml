@@ -41,6 +41,11 @@ tests:
     count: 2
   - url_matches: /erru/xtr/worker/CheckTransportUndertakingData_Request
     count: 1
+    body_matches:
+      inboxId: 2
+      attempts: 1
+      deadlineAtMs: 1
+      responseTechnicalId: r2
   - url_matches: /erru/xml-inbox/due-oneway
     count: 1
 - name: nothing claimed means no worker call
@@ -66,3 +71,37 @@ tests:
   verify_mocks:
   - url_matches: /erru/xtr/worker/
     count: 0
+- name: the worker call carries the claimed row with numbers kept as numbers
+  setup:
+    mocks:
+    - url_matches: /erru/xml-inbox/claim-due
+      method: POST
+      status: 200
+      body:
+      - result: '{"inboxId":7,"messageType":"CheckGoodRepute_Request","attempts":2,"requestJson":"{}","rawXml":"<c/>","receivedAt":"2026-11-27T16:00:00Z","deadlineAtMs":1790000000000,"responseTechnicalId":"r7","errorTechnicalId":"e7"}'
+    - url_matches: /erru/xtr/worker/CheckGoodRepute_Request
+      method: POST
+      status: 202
+      body: {}
+    - url_matches: /erru/xml-inbox/due-oneway
+      method: POST
+      status: 200
+      body: []
+  request:
+    method: POST
+    path: /ljvis/cron/erru-xtr-async-requests
+    headers:
+      x-internal-service-token: test-secret
+      content-type: application/json
+    body: {}
+  expect:
+    status: 200
+  verify_mocks:
+  - url_matches: /erru/xtr/worker/CheckGoodRepute_Request
+    count: 1
+    body_matches:
+      inboxId: 7
+      attempts: 2
+      deadlineAtMs: 1790000000000
+      responseTechnicalId: r7
+      errorTechnicalId: e7
