@@ -4,6 +4,13 @@
 
 ## 2026-11-30
 
+### ERRU: järjekorra cron käivitub iga 5 s (varem iga sekund)
+
+- CronManager käivitab `erru-xtr-async-requests` nüüd iga 5 sekundi järel. Cron on pärast accept+detach muudatust ainult taastamiseks, sest CGR/CTUD töötaja käivitub sisenemisvoos. Koormustestis 30.11 algasid kõik 1898 töötaja käivitust sisenemisvoost ja 0 cron'ist.
+- Iga sekund käivitus tegi ühe `xml-inbox/claim-due` päringu sekundis. Testi jooksul kasvas cron'i keskmine käivituse aeg 29 ms-lt 45 ms-ni ja `claim-due` p95 33 ms-lt 46 ms-ni (päring skaneerib 6 tunni akent).
+- Taastamine ei aeglustu: töötaja kadumise korral hoiab rida lease (3 või 15 minutit), seega ei mõjuta 5 s tick Hubi 18 s akent.
+- Hoiatus: kui keskkonnas pole accept+detach voogu, on cron ainus töötaja ja läbilase on väiksem (kuni 10 rida 5 s kohta). Sel juhul tuleb enne deploy'd kontrollida, et detach on peal.
+
 ### ERRU: CGR/CTUD töötaja käivitub kohe vastuvõtul, mitte järjekorra kaudu
 
 - Koormustesti (27.11, 84,71% õnnestumist) põhjus oli, et CGR/CTUD vastused ootasid croni järjekorras ja Hubi 18 s aken sai ootamisega täis. Nüüd võtab `xtr/inbound/CheckGoodRepute_Request` ja `xtr/inbound/CheckTransportUndertakingData_Request` rea kohe enda nimele (`xml-inbox/accept`, 3 minuti lease), käivitab töötaja taustatööna (Ruuteri `detach`) ja vastab 202. Töötaja algab millisekundite jooksul ja iga päring töötab oma ajal, seega ühe aeglase MTR-kutse taga ei seisa teised read.
