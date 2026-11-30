@@ -1,0 +1,68 @@
+mode: mock-http
+constants:
+  LJVIS_RESQL: '{MOCK}/resql'
+  LJVIS_RUUTER_INTERNAL: '{MOCK}/internal'
+  RESQL_INTER_SERVICE_TOKEN: test-resql
+  INTERNAL_COMMUNICATION_KEY: test-secret
+tests:
+- name: every claimed row is handed to its own worker call, also when one worker call fails
+  setup:
+    mocks:
+    - url_matches: /erru/xml-inbox/claim-due
+      method: POST
+      status: 200
+      body:
+      - result: '{"inboxId":1,"messageType":"CheckGoodRepute_Request","attempts":1,"requestJson":"{}","rawXml":"<a/>","receivedAt":"2026-11-27T16:00:00Z","deadlineAtMs":1,"responseTechnicalId":"r1","errorTechnicalId":"e1"}'
+      - result: '{"inboxId":2,"messageType":"CheckTransportUndertakingData_Request","attempts":1,"requestJson":"{}","rawXml":"<b/>","receivedAt":"2026-11-27T16:00:00Z","deadlineAtMs":1,"responseTechnicalId":"r2","errorTechnicalId":"e2"}'
+      - result: '{"inboxId":3,"messageType":"CheckGoodRepute_Request","attempts":1,"requestJson":"{}","rawXml":"<c/>","receivedAt":"2026-11-27T16:00:00Z","deadlineAtMs":1,"responseTechnicalId":"r3","errorTechnicalId":"e3"}'
+    - url_matches: /erru/xtr/worker/CheckGoodRepute_Request
+      method: POST
+      status: 202
+      body: {}
+    - url_matches: /erru/xtr/worker/CheckTransportUndertakingData_Request
+      method: POST
+      status: 500
+      body: {}
+    - url_matches: /erru/xml-inbox/due-oneway
+      method: POST
+      status: 200
+      body: []
+  request:
+    method: POST
+    path: /ljvis/cron/erru-xtr-async-requests
+    headers:
+      x-internal-service-token: test-secret
+      content-type: application/json
+    body: {}
+  expect:
+    status: 200
+  verify_mocks:
+  - url_matches: /erru/xtr/worker/CheckGoodRepute_Request
+    count: 2
+  - url_matches: /erru/xtr/worker/CheckTransportUndertakingData_Request
+    count: 1
+  - url_matches: /erru/xml-inbox/due-oneway
+    count: 1
+- name: nothing claimed means no worker call
+  setup:
+    mocks:
+    - url_matches: /erru/xml-inbox/claim-due
+      method: POST
+      status: 200
+      body: []
+    - url_matches: /erru/xml-inbox/due-oneway
+      method: POST
+      status: 200
+      body: []
+  request:
+    method: POST
+    path: /ljvis/cron/erru-xtr-async-requests
+    headers:
+      x-internal-service-token: test-secret
+      content-type: application/json
+    body: {}
+  expect:
+    status: 200
+  verify_mocks:
+  - url_matches: /erru/xtr/worker/
+    count: 0
