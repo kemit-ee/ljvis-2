@@ -2,6 +2,14 @@
 
 Ülevaade LJVIS2 kasutajale nähtavatest muudatustest, uusim üleval.
 
+## 2026-12-02
+
+### ERRU: sissetulevate CTUD ja CGR päringute MTR-otsing kasutab päris MTR-i
+
+- Dev, test, prelive ja live keskkonnas vastab sissetulev CTUD ja CGR päringule nüüd päris MTR (X-tee `checkCommunityLicence` ja `checkTransportManagerGoodRepute` XTR-i kaudu), mitte Ruuteri mock. Konstandid `ERRU_MTR_ENDPOINT` ja `ERRU_CGR_MTR_ENDPOINT` osutavad `erru/ctud/lookup-mtr` ja `erru/cgr/lookup-mtr` endpointidele; väärtused kirjutab devops repo.
+- Lokaalne compose ja CI jäävad mockile. MTR-i tehniline tõrge annab 502 ja päring jääb korratavaks (mitte vale "ei leitud" vastus).
+- Kasutajale nähtavat muudatust ei ole.
+
 ## 2026-11-30
 
 ### ERRU: CGR/CTUD töötaja käivitub kohe vastuvõtul, mitte järjekorra kaudu
