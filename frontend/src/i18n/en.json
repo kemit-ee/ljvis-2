@@ -1826,6 +1826,18 @@
     "registryCode": "Registry code"
   },
   "validPenalties": {
+    "penalty": "Penalty",
+    "caseNumber": "Case no.",
+    "remarks": "Remarks",
+    "deadline": "Deadline",
+    "count": "Valid penalties",
+    "unfulfilled": "Not fulfilled",
+    "total": "Total amount imposed",
+    "dayRates": "daily rates",
+    "years": "y",
+    "months": "mo",
+    "days": "d",
+    "hours": "h",
     "subject": "Subject to query",
     "subjectPerson": "Person",
     "subjectCompany": "Company",

@@ -26,21 +26,14 @@ const obligation = {
   released: false,
   enforcementStartDate: '2026-10-28T00:00:00',
   receipts: [],
-  decision: {
-    legalBasis: [],
-    sanctions: [
-      {
-        subTypeCode: 9005,
-        subTypeName: 'Rahatrahv',
-        convictionPoints: [
-          {
-            offenceStartDate: '2026-09-11T00:00:00',
-            qualifications: [{ label: 'LS § 217 lg 1' }, { label: 'LS § 249 lg 2' }],
-          },
-        ],
-      },
-    ],
-  },
+  subTypeCode: 9005,
+  subTypeName: 'Rahatrahv',
+  dayRates: 300,
+  offenceDate: '2026-09-11T00:00:00',
+  enforcementDeadline: '2026-11-12T00:00:00',
+  caseNumbers: ['910000000001'],
+  remarks: ['Testmärkus'],
+  qualifications: [{ label: 'LS § 217 lg 1' }, { label: 'LS § 249 lg 2' }],
 };
 
 const renderCard = (drivers: unknown = [ee], company?: { name?: string; regCode?: string; countryCode?: string }) =>
@@ -69,7 +62,7 @@ describe('ValidPenaltiesCard', () => {
     vi.mocked(queryValidPenalties).mockResolvedValue({ obligations: [obligation], classifiersResolved: true });
     renderCard();
     fireEvent.click(screen.getByText('validPenalties.queryButton'));
-    await waitFor(() => expect(screen.getByText('Rahatrahv')).toBeTruthy());
+    await waitFor(() => expect(screen.getByText(/^Rahatrahv/)).toBeTruthy());
     expect(queryValidPenalties).toHaveBeenCalledWith({
       registryCode: '',
       personalCode: '49001010000',
@@ -82,7 +75,11 @@ describe('ValidPenaltiesCard', () => {
     expect(screen.getByText('LS § 217 lg 1')).toBeTruthy();
     expect(screen.getByText('LS § 249 lg 2')).toBeTruthy();
     expect(screen.getByText('Jõustunud')).toBeTruthy();
-    expect(screen.getByText(/1\s?200,00\sEUR/)).toBeTruthy();
+    expect(screen.getByText(/^Rahatrahv 1\s?200,00\sEUR \(300 validPenalties.dayRates\)$/)).toBeTruthy();
+    expect(screen.getByText('910000000001')).toBeTruthy();
+    expect(screen.getByText('Testmärkus')).toBeTruthy();
+    expect(screen.getByText(/12\.11\.2026/)).toBeTruthy();
+    expect(screen.getByText(/validPenalties.total: 1\s?200,00\sEUR/)).toBeTruthy();
     expect(screen.getByText('11.09.2026')).toBeTruthy();
     expect(screen.getByText('28.10.2026')).toBeTruthy();
     expect(screen.getByText('validPenalties.fulfilmentMissing')).toBeTruthy();
@@ -111,7 +108,7 @@ describe('ValidPenaltiesCard', () => {
 
   it('falls back to codes and warns when classifiers were unavailable', async () => {
     vi.mocked(queryValidPenalties).mockResolvedValue({
-      obligations: [{ ...obligation, statusName: null, currencyName: null, decision: { legalBasis: [], sanctions: [] } }],
+      obligations: [{ ...obligation, statusName: null, currencyName: null, qualifications: [] }],
       classifiersResolved: false,
     });
     renderCard();
