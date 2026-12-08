@@ -4,12 +4,16 @@
 
 ## 2026-12-08
 
+### Töölaud: väärteomenetluse tähtaja ületanud kontrollkaardid punaseks
+
+- Salvestatud või kinnitatud kontrollkaardi rida on töölaual punane alates 15. päevast (kiirmenetlus) või 45. päevast (üldmenetlus) pärast sõiduki kontrolli kuupäeva (Eesti kalendri järgi). Kiirmenetluse tähtaega loeti seni menetluse alustamisest.
+- Reegel kehtib nüüd ka sõidu- ja puhkeaja alamvormidele (seni ei arvutatud neile tähtaega) ja Transpordiameti kontrollkaardile.
+- LJVIS1-st üle toodud avaldamata vormid, millel on kiir- või üldmenetlus, on samuti punased, seega võib ridu olla alguses palju.
+
 ### E-toimiku X-tee alamsüsteem on keskkonnapõhine
 
 - Uus konstant `ETOIMIK_SUBSYSTEM_CODE` (vaikimisi `etoimik`, dev keskkonnas `etoimik-arendus`). Ruuter saadab selle XTR-ile kõigis e-toimiku päringutes: kvalifikatsioonid, kehtivad karistused, klassifikaatorid ja otsuste öine sünk.
 - Kui konstant seadetest puudub, kasutatakse `etoimik`.
-
-## 2026-12-08
 
 ### Uus õigus „Ettevõtte raskest rikkumisest teavitamine“
 

@@ -82,17 +82,18 @@ export function useDashboard() {
 
   // LJVIS2-37 AC (row 120): "Väärteomenetluse tähtaja ületanud andmevormid
   // peavad olema ... punase kirjega" — overdue sub-forms (and the koondvorm
-  // row that contains them) are rendered in red in the tables below.
+  // row that contains them) and TRAM control cards are rendered in red below.
   const overdueCompoundKeys = useMemo(
     () =>
       new Set(
         summary.needsAttention
           .filter((a) => a.reason === 'overdue')
-          .map((a) => a.compoundFormKey),
+          .map((a) => a.compoundFormKey)
+          .filter((key) => key !== null),
       ),
     [summary.needsAttention],
   );
-  const overdueSubFormKeys = useMemo(
+  const overdueFormKeys = useMemo(
     () =>
       new Set(
         summary.needsAttention
@@ -114,6 +115,6 @@ export function useDashboard() {
     summaryError,
     refetch,
     overdueCompoundKeys,
-    overdueSubFormKeys,
+    overdueFormKeys,
   };
 }

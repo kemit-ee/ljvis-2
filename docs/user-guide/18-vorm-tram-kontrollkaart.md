@@ -179,6 +179,12 @@ sünkroon e-Toimikust, kas menetluses on **jõustunud karistus**. Kui on, lisata
 automaatselt uus avalikustatud versioon (`created_by = e-toimik`). Kui menetlus lõpetati
 karistust määramata, avalikustab inspektor kaardi käsitsi.
 
+### Menetluse tähtaeg töölaual
+
+Avaldamata kaart on töölaual punase reana alates 15. päevast (kiirmenetlus) või
+45. päevast (üldmenetlus) pärast kontrolli kuupäeva. Siis kontrolli üle juhi andmed
+ja menetluse number. Vt [Töölaud](04-toolaud.md).
+
 ## Vaatamisvaade
 
 Avalikustatud vormi vaatamisvaates on sõidukijuhi sektsiooni sisu loetav, kuid
