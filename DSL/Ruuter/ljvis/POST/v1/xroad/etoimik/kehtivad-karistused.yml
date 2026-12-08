@@ -143,6 +143,9 @@ extractResponseNode:
 # ({"@xsi:nil":"1"}) tähendab tühja väärtust, mitte viga. Karistuse liik, kvalifikatsioon,
 # süüteo aeg, summa ja menetlus on teenuse vastuses otse kohustise (Sanktsioon) küljes;
 # KohustiseMaaranudToiming on selles teenuses tühi.
+# Otsuse jõustumise kuupäev on toimingu olek 102540 (jõustunud); RakendumiseAlgusKP on
+# tavaliselt otsuse tegemise päev. Kohustis, mis on mõne teise kohustise
+# LopetatavadKohustised loetelus, on lõpetatud (nt trahv asendatud teise karistusega).
 mapObligations:
   assign:
     mapped:
@@ -161,6 +164,13 @@ mapObligations:
         }
         function mapReceipt(l) {
           return { date: val(l.LaekumiseKP), paidDate: val(l.MaksmiseKP), amount: val(l.LaekumiseSumma), currencyCode: val(l.LaekumiseSummaValuutaKL) };
+        }
+        function enforcedDate(k) {
+          var dates = [];
+          items(k.Toimingud).forEach(function(a){
+            items(a.StaatusedKL).forEach(function(s){ if (String(val(s.OlekKL)) === '102540' && val(s.AlgusKP)) dates.push(val(s.AlgusKP)); });
+          });
+          return dates.sort().pop() || null;
         }
         function mapObligation(k) {
           var points = items(k.AluseksOlevadSyydistusPunktid);
@@ -190,18 +200,28 @@ mapObligations:
             fulfilmentDetailCode: val(k.TaitmiseTapsustusKL),
             cancelled: k.Tyhistatud === 'true' || k.Tyhistatud === true,
             released: k.Vabastatud === 'true' || k.Vabastatud === true,
-            enforcementStartDate: val(k.RakendumiseAlgusKP), enforcementEndDate: val(k.RakendumiseLoppKP),
+            enforcementStartDate: enforcedDate(k), enforcementEndDate: val(k.RakendumiseLoppKP),
             enforcementDeadline: val(k.RakendamiseTahtaegKP), closureDate: val(k.SulgemiseKP),
             explanation: val(k.Selgitus),
             receipts: items(k.Laekumised).map(mapReceipt)
           };
         }
         var out = [];
-        if (response_data && !isNil(response_data)) {
-          toArray(response_data.KarrIsikuteValjavote && response_data.KarrIsikuteValjavote.item).forEach(function(v){
-            toArray(v.Isik && v.Isik.Kohustised && v.Isik.Kohustised.item).forEach(function(k){ out.push(mapObligation(k)); });
+        var terminated = {};
+        function collectTerminated(k) {
+          items(k.LopetatavadKohustised).forEach(function(t){
+            if (val(t.ObjektID) != null) terminated[val(t.ObjektID)] = true;
+            collectTerminated(t);
           });
         }
+        if (response_data && !isNil(response_data)) {
+          toArray(response_data.KarrIsikuteValjavote && response_data.KarrIsikuteValjavote.item).forEach(function(v){
+            toArray(v.Isik && v.Isik.Kohustised && v.Isik.Kohustised.item).forEach(function(k){ collectTerminated(k); out.push(mapObligation(k)); });
+          });
+        }
+        out.forEach(function(o){ o.terminated = o.objectId != null && terminated[o.objectId] === true; });
+        // Uuemad süüteod ees, kuupäevata kirjed lõpus.
+        out.sort(function(a, b){ return String(b.offenceDate || '').localeCompare(String(a.offenceDate || '')); });
         return { queriedAt: (response_data && !isNil(response_data)) ? val(response_data.ParinguTegemiseAeg) : null, obligations: out };
       })()}
   next: collectClassifierIds

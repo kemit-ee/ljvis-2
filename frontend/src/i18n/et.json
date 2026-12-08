@@ -1890,6 +1890,8 @@
     "fulfilmentMissing": "Karistuse täitmise info puudub",
     "fulfilled": "Täidetud",
     "paid": "Tasutud",
+    "terminated": "Lõpetatud teise karistusega",
+    "terminatedCount": "Lõpetatud",
     "queriedAt": "Päringu kuupäev"
   },
   "erru": {

@@ -183,6 +183,8 @@ export interface PenaltyObligation {
   fulfilmentDetailName?: string | null;
   cancelled: boolean;
   released: boolean;
+  /** Lõpetatud teise kohustisega (e-toimiku LopetatavadKohustised). */
+  terminated?: boolean;
   /** Otsuse jõustumise kuupäev. */
   enforcementStartDate?: string | null;
   enforcementEndDate?: string | null;

@@ -1859,6 +1859,8 @@
     "fulfilmentMissing": "No penalty fulfilment information",
     "fulfilled": "Fulfilled",
     "paid": "Paid",
+    "terminated": "Terminated by another penalty",
+    "terminatedCount": "Terminated",
     "queriedAt": "Query date"
   },
   "erru": {

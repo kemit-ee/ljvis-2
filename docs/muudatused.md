@@ -4,6 +4,12 @@
 
 ## 2026-12-08
 
+### E-toimiku kehtivad karistused: jõustumise kuupäev, lõpetatud karistused ja järjestus
+
+- Parandatud: „Otsuse jõustumise kuupäev“ näitab jõustumise päeva, mitte otsuse tegemise päeva.
+- Teise karistusega lõpetatud karistus on märgitud ja seda ei arvestata kehtivate karistuste arvus ega summas.
+- Uuemad süüteod on nimekirjas eespool.
+
 ### E-toimiku kehtivate karistuste kaart näitab karistuse andmeid
 
 - Parandatud: kvalifikatsioon, karistuse liik, süüteo aeg ja summa jäid tühjaks, kuigi teenus need tagastas.
