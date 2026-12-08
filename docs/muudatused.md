@@ -4,6 +4,13 @@
 
 ## 2026-12-08
 
+### E-toimiku kehtivad karistused: täiendavad andmed
+
+- Tabeli kohal on päritud isiku nimi, isikukood, sünniaeg ja muud e-toimikus olevad isikuandmed (sugu, kodakondsus, emakeel, haridus, perekonnaseis jm, kui need on täidetud).
+- Uus veerg „Otsus“: otsuse kuupäev, liik ja number.
+- Karistuse juures on näha, millise karistuse see asendas ja kas isik on allutatud käitumiskontrollile.
+- Karistuse täitmise juures on sundtäitmise olek.
+
 ### E-toimiku kehtivad karistused: menetleja asutus
 
 - Karistuste tabelis on uus veerg „Menetleja asutus“.

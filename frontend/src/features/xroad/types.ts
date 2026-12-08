@@ -155,7 +155,30 @@ export interface PenaltyReceipt {
   currencyName?: string | null;
 }
 
+export interface PenaltyBasics {
+  typeCode?: number | null;
+  typeName?: string | null;
+  subTypeCode?: number | null;
+  subTypeName?: string | null;
+  amount?: number | null;
+  currencyCode?: number | null;
+  currencyName?: string | null;
+  dayRates?: number | null;
+  durationYears?: number | null;
+  durationMonths?: number | null;
+  durationDays?: number | null;
+  durationHours?: number | null;
+}
+
 export interface PenaltyObligation {
+  decisionDate?: string | null;
+  decisions?: { number?: string | null; typeCode?: number | null; typeName?: string | null }[];
+  /** Selle karistusega lõpetatud (asendatud) karistused. */
+  replaces?: PenaltyBasics[];
+  /** Allutatud käitumiskontrollile. */
+  probation?: boolean;
+  collectionStatusCode?: number | null;
+  collectionStatusName?: string | null;
   objectId?: number | null;
   statusCode?: number | null;
   statusName?: string | null;
@@ -195,7 +218,22 @@ export interface PenaltyObligation {
   receipts: PenaltyReceipt[];
 }
 
+export interface PenaltySubject {
+  name: string;
+  identifier?: string | null;
+  birthDate?: string | null;
+  deathDate?: string | null;
+  birthPlace?: string | null;
+  previousNames?: string | null;
+  sexName?: string | null;
+  citizenshipName?: string | null;
+  motherTongueName?: string | null;
+  educationName?: string | null;
+  maritalStatusName?: string | null;
+}
+
 export interface ValidPenaltiesResult {
+  subjects?: PenaltySubject[];
   queriedAt?: string | null;
   obligations: PenaltyObligation[];
   classifiersResolved: boolean;

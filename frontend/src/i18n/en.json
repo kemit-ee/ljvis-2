@@ -1862,6 +1862,18 @@
     "terminated": "Terminated by another penalty",
     "terminatedCount": "Terminated",
     "authority": "Processing authority",
+    "decision": "Decision",
+    "replaces": "Replaces",
+    "probation": "Subject to supervision of conduct",
+    "collection": "Compulsory enforcement",
+    "sex": "Sex",
+    "citizenship": "Citizenship",
+    "motherTongue": "Mother tongue",
+    "education": "Education",
+    "maritalStatus": "Marital status",
+    "birthPlace": "Place of birth",
+    "previousNames": "Previous names",
+    "deathDate": "Date of death",
     "queriedAt": "Query date"
   },
   "erru": {

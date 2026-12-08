@@ -1,6 +1,6 @@
 import { useTranslation } from 'react-i18next';
 import { Alert, Text } from '@tedi-design-system/react/tedi';
-import type { PenaltyObligation, ValidPenaltiesResult } from '../../../xroad/types';
+import type { PenaltyBasics, PenaltyObligation, PenaltySubject, ValidPenaltiesResult } from '../../../xroad/types';
 import { formatDate } from '../../../../hooks/dateUtils';
 import styles from './ValidPenaltiesCard.module.css';
 
@@ -13,7 +13,7 @@ const formatAmount = (amount?: number | null, currency?: string): string =>
 /** ISO dateTime -> yyyy-MM-dd, et formatDate töötaks. */
 const dateOnly = (value?: string | null): string | null => (value ? value.slice(0, 10) : null);
 
-const currencyOf = (o: PenaltyObligation): string | undefined =>
+const currencyOf = (o: PenaltyBasics): string | undefined =>
   o.currencyName ?? (o.currencyCode != null ? String(o.currencyCode) : undefined);
 
 const qualificationsOf = (o: PenaltyObligation): string[] => [
@@ -46,7 +46,7 @@ export function ValidPenaltiesResultView({ result }: { result: ValidPenaltiesRes
     return parts.join('; ') || t('validPenalties.fulfilmentMissing');
   };
 
-  const penaltyText = (o: PenaltyObligation): string => {
+  const penaltyText = (o: PenaltyBasics): string => {
     const code = o.subTypeCode ?? o.typeCode;
     const name = o.subTypeName ?? o.typeName ?? (code != null ? String(code) : null);
     const duration = (
@@ -65,6 +65,23 @@ export function ValidPenaltiesResultView({ result }: { result: ValidPenaltiesRes
     return [name, amount, dayRates, duration].filter(Boolean).join(' ') || '—';
   };
 
+  const subjectDetails = (s: PenaltySubject): string =>
+    (
+      [
+        ['validPenalties.sex', s.sexName],
+        ['validPenalties.citizenship', s.citizenshipName],
+        ['validPenalties.motherTongue', s.motherTongueName],
+        ['validPenalties.education', s.educationName],
+        ['validPenalties.maritalStatus', s.maritalStatusName],
+        ['validPenalties.birthPlace', s.birthPlace],
+        ['validPenalties.previousNames', s.previousNames],
+        ['validPenalties.deathDate', s.deathDate && formatDate(dateOnly(s.deathDate))],
+      ] as const
+    )
+      .filter(([, value]) => !!value)
+      .map(([key, value]) => `${t(key)}: ${value}`)
+      .join('; ');
+
   if (result.obligations.length === 0) {
     return (
       <Alert type="info" size="small" className="mt-1">
@@ -75,6 +92,16 @@ export function ValidPenaltiesResultView({ result }: { result: ValidPenaltiesRes
 
   return (
     <div className="mt-1">
+      {result.subjects?.map((s) => (
+        <div key={`${s.name}${s.identifier ?? ''}`} className="mb-1">
+          <Text>
+            {[s.name, s.identifier, s.birthDate && `${t('validPenalties.birthDate')} ${formatDate(dateOnly(s.birthDate))}`]
+              .filter(Boolean)
+              .join(', ')}
+          </Text>
+          {subjectDetails(s) && <Text modifiers={['small']}>{subjectDetails(s)}</Text>}
+        </div>
+      ))}
       {!result.classifiersResolved && (
         <Alert type="warning" size="small" className="mb-1">
           {t('validPenalties.classifiersUnavailable')}
@@ -93,6 +120,7 @@ export function ValidPenaltiesResultView({ result }: { result: ValidPenaltiesRes
               <th className={styles.th}>{t('validPenalties.qualification')}</th>
               <th className={styles.th}>{t('validPenalties.penalty')}</th>
               <th className={styles.th}>{t('validPenalties.offenceDate')}</th>
+              <th className={styles.th}>{t('validPenalties.decision')}</th>
               <th className={styles.th}>{t('validPenalties.enforcementDate')}</th>
               <th className={styles.th}>{t('validPenalties.fulfilment')}</th>
               <th className={styles.th}>{t('validPenalties.caseNumber')}</th>
@@ -118,14 +146,33 @@ export function ValidPenaltiesResultView({ result }: { result: ValidPenaltiesRes
                       '—'
                     )}
                   </td>
-                  <td className={styles.td}>{penaltyText(o)}</td>
+                  <td className={styles.td}>
+                    <div>{penaltyText(o)}</div>
+                    {o.replaces?.map((r, n) => (
+                      <div key={n}>
+                        {t('validPenalties.replaces')}: {penaltyText(r)}
+                      </div>
+                    ))}
+                    {o.probation && <div>{t('validPenalties.probation')}</div>}
+                  </td>
                   <td className={styles.td}>{formatDate(dateOnly(o.offenceDate))}</td>
+                  <td className={styles.td}>
+                    <div>{formatDate(dateOnly(o.decisionDate))}</div>
+                    {o.decisions?.map((d, n) => (
+                      <div key={n}>{[d.typeName, d.number].filter(Boolean).join(' ')}</div>
+                    ))}
+                  </td>
                   <td className={styles.td}>{formatDate(dateOnly(o.enforcementStartDate))}</td>
                   <td className={`${styles.td} ${missing ? styles.missingFulfilment : ''}`}>
                     <div>{fulfilment}</div>
                     {missing && o.enforcementDeadline && (
                       <div>
                         {t('validPenalties.deadline')}: {formatDate(dateOnly(o.enforcementDeadline))}
+                      </div>
+                    )}
+                    {o.collectionStatusName && (
+                      <div>
+                        {t('validPenalties.collection')}: {o.collectionStatusName}
                       </div>
                     )}
                     {(o.statusName || o.statusCode != null) && <div>{nameOrCode(o.statusName, o.statusCode)}</div>}

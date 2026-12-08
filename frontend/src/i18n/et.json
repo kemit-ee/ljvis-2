@@ -1893,6 +1893,18 @@
     "terminated": "Lõpetatud teise karistusega",
     "terminatedCount": "Lõpetatud",
     "authority": "Menetleja asutus",
+    "decision": "Otsus",
+    "replaces": "Asendab",
+    "probation": "Allutatud käitumiskontrollile",
+    "collection": "Sundtäitmine",
+    "sex": "Sugu",
+    "citizenship": "Kodakondsus",
+    "motherTongue": "Emakeel",
+    "education": "Haridus",
+    "maritalStatus": "Perekonnaseis",
+    "birthPlace": "Sünnikoht",
+    "previousNames": "Varasemad nimed",
+    "deathDate": "Surmaaeg",
     "queriedAt": "Päringu kuupäev"
   },
   "erru": {
