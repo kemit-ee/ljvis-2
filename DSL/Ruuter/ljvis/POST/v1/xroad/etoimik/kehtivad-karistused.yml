@@ -101,6 +101,7 @@ buildXtrRequestBody:
       inquirer_code: ${inquirer_code}
       user_code: ${user_code}
       userId: ${x_road_user_id}
+      subsystem_code: "${'[#ETOIMIK_SUBSYSTEM_CODE]'.charAt(0) === '[' ? '' : '[#ETOIMIK_SUBSYSTEM_CODE]'}"
   next: callXtr
 
 callXtr:
@@ -237,6 +238,7 @@ callClassifiers:
       type: json
     body:
       userId: ${x_road_user_id}
+      subsystem_code: "${'[#ETOIMIK_SUBSYSTEM_CODE]'.charAt(0) === '[' ? '' : '[#ETOIMIK_SUBSYSTEM_CODE]'}"
   result: classifierResponse
   next: resolveClassifierNames
 
