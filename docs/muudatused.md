@@ -4,6 +4,15 @@
 
 ## 2026-12-02
 
+### Kehtivate karistuste päring e-toimikust (asendab MISP2 karistusregistri päringu)
+
+- Karistusregistri õigusega (`control_form.punishment_register`) kasutaja saab täidetud vormilt mis tahes ajal teha päringu e-toimiku X-tee teenusesse `LeiaIsikuteKehtivadKaristused/v6` ja näha isiku kehtivaid karistusi. Kaart „Isiku kehtivad karistused (e-toimik)" on koondvormil, tehnilise kontrolli, ADR-i ja sõidu- ja puhkeaja vormil ning TRAM-kontrollkaardil. Veo katkestamise otsusel, Transpordiameti vormidel (välisriigi rikkumine, hea maine) ja Tööinspektsiooni vormil kaarti ei ole.
+- Tabelis on iga kehtiva karistuse kohta kvalifikatsioon, liik, määr, seisund, süüteo toimepanemise kuupäev, otsuse jõustumise kuupäev ja karistuse täitmise info. Kui täitmise infot ei ole (nt rahatrahv on tasumata), kuvatakse „Karistuse täitmise info puudub". Kui kehtivaid karistusi ei ole, näitab kaart seda sõnumina.
+- Päritav subjekt valitakse rippmenüüst „Isik: …" või „Ettevõte: …". Andmed tulevad avatud vormilt ja neid kaardil muuta ei saa: Eesti isikul isikukood, välisriigi isikul ees- ja perekonnanimi ning sünniaeg, ettevõttel vedaja registrikood (ainult Eesti ettevõte). Juriidilise isiku päring läheb e-toimikusse `JuriidilineIsik` tüübiga ja registrikoodiga.
+- Uus leht Haldus > Isiku karistused (nähtav, kui kasutajal on `control_form.punishment_register` ja `xtee.query`): kasutaja valib füüsilise või juriidilise isiku ja täidab andmed ise (Eesti isikukood, välisriigi isiku nimi ja sünniaeg või registrikood). Päring logitakse, vormiga seost ei ole.
+- Päring kasutab olemasolevat `xtee.query` õigust (nagu teised e-toimiku päringud), mistõttu kasutajal peavad olema mõlemad õigused. Klassifikaatorite nimed (liik, seisund, valuuta, seadustik) loetakse teenusest `AnnaKlassifikaatorid`; kui see ebaõnnestub, näidatakse koode ja kaardil on hoiatus.
+- Iga päring logitakse e-toimiku X-tee logisse (`etoimik.LeiaIsikuteKehtivadKaristused.v6`). Vormile andmeid ei salvestata.
+
 ### ERRU: sissetulevate CTUD ja CGR päringute MTR-otsing kasutab päris MTR-i
 
 - Dev, test, prelive ja live keskkonnas vastab sissetulev CTUD ja CGR päringule nüüd päris MTR (X-tee `checkCommunityLicence` ja `checkTransportManagerGoodRepute` XTR-i kaudu), mitte Ruuteri mock. Konstandid `ERRU_MTR_ENDPOINT` ja `ERRU_CGR_MTR_ENDPOINT` osutavad `erru/ctud/lookup-mtr` ja `erru/cgr/lookup-mtr` endpointidele; väärtused kirjutab devops repo.

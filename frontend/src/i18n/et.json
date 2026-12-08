@@ -293,6 +293,7 @@
     "myCompany": "Minu ettevõte",
     "notifications": "Teavitused",
     "xroadLogs": "E-toimiku X-tee logid",
+    "personPenalties": "Isiku karistused",
     "erruAdmin": "ERRU",
     "notificationTemplateMapping": "Postkasti mallide ja vastuvõtjate seaded"
   },
@@ -1833,6 +1834,44 @@
     "participant": "Osaline",
     "sanctionTypeCode": "Sanktsiooni liik",
     "convictionPoint": "Süüdistuspunkt"
+  },
+  "personPenalties": {
+    "title": "Isiku karistused",
+    "kind": "Subjekti liik",
+    "kindNatural": "Füüsiline isik",
+    "kindLegal": "Juriidiline isik",
+    "naturalKind": "Füüsilise isiku liik",
+    "naturalEe": "Eesti isikukoodiga isik",
+    "naturalForeign": "Välisriigi isik",
+    "personalCode": "Isikukood",
+    "firstName": "Eesnimi",
+    "lastName": "Perekonnanimi",
+    "birthDate": "Sünniaeg",
+    "registryCode": "Registrikood"
+  },
+  "validPenalties": {
+    "subject": "Päritav subjekt",
+    "subjectPerson": "Isik",
+    "subjectCompany": "Ettevõte",
+    "personalCode": "isikukood",
+    "birthDate": "sünniaeg",
+    "registryCode": "registrikood",
+    "title": "Isiku kehtivad karistused (e-toimik)",
+    "queryButton": "Päri kehtivad karistused",
+    "queryFailed": "Kehtivate karistuste päring e-toimikust ebaõnnestus. Palun proovige uuesti.",
+    "none": "Isikul ei ole e-toimiku andmetel kehtivaid karistusi.",
+    "classifiersUnavailable": "Klassifikaatorite nimesid ei õnnestunud e-toimikust lugeda, seega kuvatakse osa väärtusi koodidena.",
+    "qualification": "Kvalifikatsioon",
+    "type": "Liik",
+    "amount": "Määr",
+    "status": "Seisund",
+    "offenceDate": "Süüteo toimepanemise kuupäev",
+    "enforcementDate": "Otsuse jõustumise kuupäev",
+    "fulfilment": "Karistuse täitmine",
+    "fulfilmentMissing": "Karistuse täitmise info puudub",
+    "fulfilled": "Täidetud",
+    "paid": "Tasutud",
+    "queriedAt": "Päringu kuupäev"
   },
   "erru": {
     "ctud": {

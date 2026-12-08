@@ -1267,6 +1267,7 @@
     "myCompany": "My company",
     "notifications": "Notifications",
     "xroadLogs": "e-Toimik X-Road logs",
+    "personPenalties": "Person's penalties",
     "erruAdmin": "ERRU",
     "notificationTemplateMapping": "Postkast template and recipient settings"
   },
@@ -1802,6 +1803,44 @@
     "participant": "Participant",
     "sanctionTypeCode": "Sanction type",
     "convictionPoint": "Conviction point"
+  },
+  "personPenalties": {
+    "title": "Person's penalties",
+    "kind": "Subject type",
+    "kindNatural": "Natural person",
+    "kindLegal": "Legal entity",
+    "naturalKind": "Natural person type",
+    "naturalEe": "Person with an Estonian personal code",
+    "naturalForeign": "Foreign person",
+    "personalCode": "Personal code",
+    "firstName": "First name",
+    "lastName": "Last name",
+    "birthDate": "Date of birth",
+    "registryCode": "Registry code"
+  },
+  "validPenalties": {
+    "subject": "Subject to query",
+    "subjectPerson": "Person",
+    "subjectCompany": "Company",
+    "personalCode": "personal code",
+    "birthDate": "date of birth",
+    "registryCode": "registry code",
+    "title": "Person's valid penalties (e-File)",
+    "queryButton": "Query valid penalties",
+    "queryFailed": "The valid penalties query to e-File failed. Please try again.",
+    "none": "According to e-File, the person has no valid penalties.",
+    "classifiersUnavailable": "Classifier names could not be read from e-File, so some values are shown as codes.",
+    "qualification": "Qualification",
+    "type": "Type",
+    "amount": "Amount",
+    "status": "Status",
+    "offenceDate": "Date of offence",
+    "enforcementDate": "Decision enforcement date",
+    "fulfilment": "Penalty fulfilment",
+    "fulfilmentMissing": "No penalty fulfilment information",
+    "fulfilled": "Fulfilled",
+    "paid": "Paid",
+    "queriedAt": "Query date"
   },
   "erru": {
     "ctud": {

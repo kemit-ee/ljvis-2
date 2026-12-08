@@ -56,6 +56,7 @@ export const PERMISSIONS = {
   NOTIFICATION_TEMPLATE_MAPPING_LIST: 'notification_template_mapping.list',
   NOTIFICATION_TEMPLATE_MAPPING_EDIT: 'notification_template_mapping.edit',
   XROAD_LOG_READ: 'xroad.log.read',
+  XTEE_QUERY: 'xtee.query',
   FORM_EXPORT: 'form.export',
   CONTROL_FORM_VIEW_ORGANISATION: 'control_form.view_organisation',
   CONTROL_FORM_VIEW_UNIT: 'control_form.view_unit',
