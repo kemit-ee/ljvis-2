@@ -4,6 +4,10 @@
 
 ## 2026-12-08
 
+### E-toimiku kehtivate karistuste päring: parandatud viga `Client.InvalidQuery`
+
+- Päring ebaõnnestus, sest teenus nõuab ka järelepärija (asutus) ja kasutaja (ametnik) elemendil isiku tüüpi. Tüüp on nüüd päringus kirjas.
+
 ### Koondvorm: juhi andmete kõrval kuvatakse sama isiku varasemad kontrollkaardid
 
 - Kui juht või meeskonnaliige on tuvastatud (nimi ja isikukood või sünniaeg, nt pärast rahvastikuregistri otsingut), kuvatakse tema andmete kõrval isikuga seotud koondkontrollkaartide arv ja nimekiri. Alamvormid on koondkaardi all taandega. Nimekiri on nähtav vormi loomisel, vaatamisel ja muutmisel.
