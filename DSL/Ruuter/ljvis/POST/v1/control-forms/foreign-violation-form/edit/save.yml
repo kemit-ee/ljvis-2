@@ -165,7 +165,7 @@ extractRequestData:
     # Teavituse linnukesed salvestatakse nii, nagu kasutaja need märkis -
     # salvestamine ei saada midagi. Saatmine toimub avalikustamisel
     # (edit/publish.yml).
-    notify_carrier: "${String(incoming.body.notifyCarrier) === 'true' ? 'true' : 'false'}"
+    notify_carrier: "${String(incoming.body.notifyCarrier) === 'true' && (u.permissions != null && u.permissions.includes('carrier_notification.send')) ? 'true' : 'false'}"
     notify_labor_inspector: "${String(incoming.body.notifyLaborInspector) === 'true' ? 'true' : 'false'}"
     violations: "${incoming.body.violations}"
     data_entry_date: "${incoming.body.dataEntryDate}"
@@ -337,6 +337,13 @@ extractCurrentStatus:
     current_status: "${(currentFormRes.response.body && currentFormRes.response.body[0] && currentFormRes.response.body[0].status) || 'saved'}"
     prev_notify_carrier: "${String(currentFormRes.response.body && currentFormRes.response.body[0] && currentFormRes.response.body[0].notifyCarrier) === 'true' ? 'true' : 'false'}"
     prev_notify_labor_inspector: "${String(currentFormRes.response.body && currentFormRes.response.body[0] && currentFormRes.response.body[0].notifyLaborInspector) === 'true' ? 'true' : 'false'}"
+  next: keepNotifyCarrier
+
+# Ilma õiguseta carrier_notification.send jääb vedaja linnuke selliseks, nagu see
+# oli (eraldi samm: assign-plokis ei näe väljend sama ploki muutujaid).
+keepNotifyCarrier:
+  assign:
+    notify_carrier: "${(u.permissions != null && u.permissions.includes('carrier_notification.send')) ? notify_carrier : prev_notify_carrier}"
   next: checkFormNotLocked
 
 checkFormNotLocked:

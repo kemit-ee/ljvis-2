@@ -7,8 +7,8 @@ declaration:
     või avalikustatud vormile. Kinnitatud vormi puhul jääb tellimus avatuks ja saadetakse
     avalikustamisel; avalikustatud vormi puhul saadetakse teavitus kohe
     (notification/send-carrier-from-request). Teavitus saadetakse ainult MSI, VSI või SI
-    rikkumise korral. Nõuab vormitüübi kirjutusõigust või administraatorit ning vormi
-    lugemisõigust. Tagastab {"requested":"true","sent":"true|false"}.
+    rikkumise korral. Nõuab õigust carrier_notification.send, lisaks vormitüübi
+    kirjutusõigust või administraatorit ning vormi lugemisõigust. Tagastab {"requested":"true","sent":"true|false"}.
   namespace: control-forms
   allowlist:
     headers:
@@ -79,6 +79,8 @@ configTrailer:
 
 checkPermission:
   switch:
+    - condition: ${!(auth_user.permissions != null && auth_user.permissions.includes('carrier_notification.send'))}
+      next: forbidden
     - condition: ${is_admin === true || (auth_user.permissions != null && auth_user.permissions.includes(required_permission))}
       next: checkReadAccess
   next: forbidden

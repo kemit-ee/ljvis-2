@@ -16,7 +16,7 @@ vi.mock('react-i18next', () => ({
 describe('RequestCarrierNotification', () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    permissions = ['sp_driver_form.write'];
+    permissions = ['sp_driver_form.write', 'carrier_notification.send'];
     vi.stubGlobal('matchMedia', vi.fn(() => ({
       matches: false,
       addEventListener: vi.fn(),
@@ -37,6 +37,14 @@ describe('RequestCarrierNotification', () => {
 
   it('is hidden without the form write permission', () => {
     permissions = ['sp_driver_form.read'];
+    const { container } = render(
+      <RequestCarrierNotification formType="sp_driver" id={5} status="published" />,
+    );
+    expect(container.querySelector('button')).toBeNull();
+  });
+
+  it('is hidden without carrier_notification.send', () => {
+    permissions = ['sp_driver_form.write'];
     const { container } = render(
       <RequestCarrierNotification formType="sp_driver" id={5} status="published" />,
     );
