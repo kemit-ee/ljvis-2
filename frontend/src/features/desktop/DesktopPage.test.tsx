@@ -245,8 +245,17 @@ describe('DesktopPage', () => {
   });
 
   it('highlights an overdue standalone row', () => {
-    setup({ overdueFormKeys: new Set<string>(['good_repute-9']) });
-    expect(screen.getByText('G-9').closest('tr')?.className).toContain('rowOverdue');
+    setup({
+      summary: {
+        ...summary,
+        activeStandaloneForms: [
+          ...summary.activeStandaloneForms,
+          { formType: 'tram_control_card', formKey: 4, formNumber: 'tram-4', status: 'saved', mainDate: '2026-03-30', mainTime: '09:00', vehicleRegNr: 'T' },
+        ],
+      },
+      overdueFormKeys: new Set<string>(['tram_control_card-4']),
+    });
+    expect(screen.getByText('tram-4').closest('tr')?.className).toContain('rowOverdue');
     expect(screen.getByText('U-1').closest('tr')?.className ?? '').not.toContain('rowOverdue');
   });
 });

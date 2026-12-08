@@ -105,8 +105,9 @@ on käes või möödas. Tähtaega loetakse sõiduki kontrolli kuupäevast:
 | Kiirmenetlus | 15. päeval |
 | Üldmenetlus | 45. päeval |
 
-Punane rida tähendab, et kaardi andmed (autojuhi nimi või sünniaeg, väärteomenetluse
-viitenumber või asja number) tasub üle kontrollida: vigaste andmete korral ei leia
+Punane rida tähendab, et menetluse tähtaeg on käes. Sõidu- ja puhkeaja vormil ning
+Transpordiameti kontrollkaardil tasub siis üle kontrollida autojuhi nimi või sünniaeg
+ja väärteomenetluse viitenumber või asja number: vigaste andmete korral ei leia
 e-toimiku päring otsust üles. Reegel kehtib koondvormi alamvormidele (punane on ka
 koondvormi rida) ja Transpordiameti kontrollkaardile. Lühimenetlusel tähtaega ei ole.
 

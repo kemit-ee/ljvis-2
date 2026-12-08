@@ -1419,7 +1419,7 @@
           "script": {
             "type": "text/javascript",
             "exec": [
-              "pm.test(\"Returns 200\", ()=>pm.response.to.have.status(200));\nvar raw=pm.response.json(); var r=(raw&&\"response\" in raw)?raw.response:raw;\nvar liId=parseInt(pm.environment.get(\"li_pub_id\"));\nvar found=(r.activeStandaloneForms||[]).some(f=>f.formKey===liId);\npm.test(\"published standalone absent from activeStandaloneForms\", ()=>pm.expect(found).to.be.false);"
+              "pm.test(\"Returns 200\", ()=>pm.response.to.have.status(200));\nvar raw=pm.response.json(); var r=(raw&&\"response\" in raw)?raw.response:raw;\nvar liId=parseInt(pm.environment.get(\"li_pub_id\"));\nvar found=(r.activeStandaloneForms||[]).some(f=>f.formType===\"labour_inspection\"&&f.formKey===liId);\npm.test(\"published standalone absent from activeStandaloneForms\", ()=>pm.expect(found).to.be.false);"
             ]
           }
         }

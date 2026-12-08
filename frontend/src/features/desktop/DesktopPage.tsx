@@ -155,7 +155,10 @@ export function DesktopPage() {
       }),
       compoundColumnHelper.accessor('status', {
         header: t('dashboard.columns.status'),
-        cell: (info) => <FormStatusBadge status={info.getValue()} />,
+        cell: (info) => <FormStatusBadge
+            status={info.getValue()}
+            overdue={overdueCompoundKeys.has(info.row.original.compoundFormKey)}
+          />,
       }),
       compoundColumnHelper.display({
         id: 'published',
@@ -188,7 +191,7 @@ export function DesktopPage() {
         ),
       }),
     ],
-    [t, navigate],
+    [t, navigate, overdueCompoundKeys],
   );
 
   const standaloneColumns = useMemo(
