@@ -2,6 +2,14 @@
 
 Ülevaade LJVIS2 kasutajale nähtavatest muudatustest, uusim üleval.
 
+## 2026-12-08
+
+### Töölaud: väärteomenetluse tähtaja ületanud kontrollkaardid punaseks
+
+- Salvestatud või kinnitatud kontrollkaardi rida on töölaual punane alates 15. päevast (kiirmenetlus) või 45. päevast (üldmenetlus) pärast sõiduki kontrolli kuupäeva (Eesti kalendri järgi). Kiirmenetluse tähtaega loeti seni menetluse alustamisest.
+- Reegel kehtib nüüd ka sõidu- ja puhkeaja alamvormidele (seni ei arvutatud neile tähtaega) ja Transpordiameti kontrollkaardile.
+- LJVIS1-st üle toodud avaldamata vormid, millel on kiir- või üldmenetlus, on samuti punased, seega võib ridu olla alguses palju.
+
 ## 2026-12-02
 
 ### Kehtivate karistuste päring e-toimikust (asendab MISP2 karistusregistri päringu)

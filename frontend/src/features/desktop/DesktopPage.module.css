@@ -63,7 +63,7 @@
 }
 
 /* LJVIS2-37 AC (row 120): overdue kiirmenetlus/üldmenetlus deadlines are
-   shown in red (red text) in the active-compound / sub-form tables. */
+   shown in red (red text) in the dashboard tables. */
 .rowOverdue,
 .rowOverdue td {
   color: var(--general-status-danger-text, #ac3232);

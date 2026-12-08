@@ -844,6 +844,418 @@
       ]
     },
     {
+      "name": "[Setup] Create TRAM control card KIIR, controlDate=today-14d",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "cookie",
+            "value": "{{cookie_admin}}"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"id\": \"\", \"controlDate\": \"{{tram_kiir_14_date}}\", \"controlTime\": \"09:30\", \"controlCountryCode\": \"EE\", \"city\": \"Tallinn\", \"address\": \"Testi tee 1\", \"vehicleRegNr\": \"CITRAMDASH\", \"vehicleCountryCode\": \"EE\", \"trailers\": \"[]\", \"drivers\": \"[]\", \"driverNotApplicable\": true, \"inspectorFirstName\": \"CI\", \"inspectorLastName\": \"Tester\", \"inspectorOrganisationId\": \"1\", \"inspectorUnit\": \"CI\", \"inspectorProfession\": \"Inspektor\", \"resultType\": \"violation\", \"proceedingType\": \"KIIR\", \"notes\": \"CI dashboard tram card\", \"proceedingReferenceNumber\": \"CI-KIIR-14\"}"
+        },
+        "url": {
+          "raw": "{{api_url}}/ljvis/v1/control-forms/tram-card/edit/save",
+          "host": [
+            "{{api_url}}"
+          ],
+          "path": [
+            "ljvis",
+            "v1",
+            "control-forms",
+            "tram-card",
+            "edit",
+            "save"
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "var now = new Date(); var lastSun = function (m) { var x = new Date(Date.UTC(now.getUTCFullYear(), m + 1, 0, 1)); x.setUTCDate(x.getUTCDate() - x.getUTCDay()); return x; }; var offset = (now >= lastSun(2) && now < lastSun(9)) ? 3 : 2; var today = new Date(now.getTime() + offset * 3600000).toISOString().slice(0, 10);",
+              "var d = new Date(today + 'T00:00:00Z');",
+              "d.setUTCDate(d.getUTCDate() - 14);",
+              "pm.environment.set('tram_kiir_14_date', d.toISOString().slice(0, 10));"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Returns 200', () => pm.response.to.have.status(200));",
+              "var b = pm.response.json();",
+              "var row = b.response && b.response[0] ? b.response[0] : (b[0] || b);",
+              "pm.test('TRAM card created', () => pm.expect(row.id).to.be.a('number').and.above(0));",
+              "pm.environment.set('tram_kiir_14_key', row.id);",
+              "pm.environment.set('tram_kiir_14_status', row.status || 'saved');"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "GET dashboard — TRAM KIIR today-14d is upcoming",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "cookie",
+            "value": "{{cookie_admin}}"
+          }
+        ],
+        "url": {
+          "raw": "{{api_url}}/ljvis/v1/dashboard/summary",
+          "host": [
+            "{{api_url}}"
+          ],
+          "path": [
+            "ljvis",
+            "v1",
+            "dashboard",
+            "summary"
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Returns 200', () => pm.response.to.have.status(200));",
+              "var b = pm.response.json();",
+              "var summary = b.response || b;",
+              "var key = parseInt(pm.environment.get('tram_kiir_14_key'));",
+              "var e = (summary.needsAttention || []).find(a => a.formType === 'tram_control_card' && a.formKey === key);",
+              "pm.test('KIIR today-14d reason is upcoming', () => pm.expect(e && e.reason).to.eql('upcoming'));",
+              "pm.test('standalone TRAM item has no compoundFormKey', () => pm.expect(e && e.compoundFormKey).to.eql(null));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "[Setup] Create TRAM control card KIIR, controlDate=today-15d",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "cookie",
+            "value": "{{cookie_admin}}"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"id\": \"\", \"controlDate\": \"{{tram_kiir_15_date}}\", \"controlTime\": \"09:30\", \"controlCountryCode\": \"EE\", \"city\": \"Tallinn\", \"address\": \"Testi tee 1\", \"vehicleRegNr\": \"CITRAMDASH\", \"vehicleCountryCode\": \"EE\", \"trailers\": \"[]\", \"drivers\": \"[]\", \"driverNotApplicable\": true, \"inspectorFirstName\": \"CI\", \"inspectorLastName\": \"Tester\", \"inspectorOrganisationId\": \"1\", \"inspectorUnit\": \"CI\", \"inspectorProfession\": \"Inspektor\", \"resultType\": \"violation\", \"proceedingType\": \"KIIR\", \"notes\": \"CI dashboard tram card\", \"proceedingReferenceNumber\": \"CI-KIIR-15\"}"
+        },
+        "url": {
+          "raw": "{{api_url}}/ljvis/v1/control-forms/tram-card/edit/save",
+          "host": [
+            "{{api_url}}"
+          ],
+          "path": [
+            "ljvis",
+            "v1",
+            "control-forms",
+            "tram-card",
+            "edit",
+            "save"
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "var now = new Date(); var lastSun = function (m) { var x = new Date(Date.UTC(now.getUTCFullYear(), m + 1, 0, 1)); x.setUTCDate(x.getUTCDate() - x.getUTCDay()); return x; }; var offset = (now >= lastSun(2) && now < lastSun(9)) ? 3 : 2; var today = new Date(now.getTime() + offset * 3600000).toISOString().slice(0, 10);",
+              "var d = new Date(today + 'T00:00:00Z');",
+              "d.setUTCDate(d.getUTCDate() - 15);",
+              "pm.environment.set('tram_kiir_15_date', d.toISOString().slice(0, 10));"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Returns 200', () => pm.response.to.have.status(200));",
+              "var b = pm.response.json();",
+              "var row = b.response && b.response[0] ? b.response[0] : (b[0] || b);",
+              "pm.test('TRAM card created', () => pm.expect(row.id).to.be.a('number').and.above(0));",
+              "pm.environment.set('tram_kiir_15_key', row.id);",
+              "pm.environment.set('tram_kiir_15_status', row.status || 'saved');"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "GET dashboard — TRAM KIIR today-15d is overdue",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "cookie",
+            "value": "{{cookie_admin}}"
+          }
+        ],
+        "url": {
+          "raw": "{{api_url}}/ljvis/v1/dashboard/summary",
+          "host": [
+            "{{api_url}}"
+          ],
+          "path": [
+            "ljvis",
+            "v1",
+            "dashboard",
+            "summary"
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Returns 200', () => pm.response.to.have.status(200));",
+              "var b = pm.response.json();",
+              "var summary = b.response || b;",
+              "var key = parseInt(pm.environment.get('tram_kiir_15_key'));",
+              "var e = (summary.needsAttention || []).find(a => a.formType === 'tram_control_card' && a.formKey === key);",
+              "pm.test('KIIR today-15d reason is overdue', () => pm.expect(e && e.reason).to.eql('overdue'));",
+              "pm.test('standalone TRAM item has no compoundFormKey', () => pm.expect(e && e.compoundFormKey).to.eql(null));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "[Setup] Create TRAM control card YLD, controlDate=today-44d",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "cookie",
+            "value": "{{cookie_admin}}"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"id\": \"\", \"controlDate\": \"{{tram_yld_44_date}}\", \"controlTime\": \"09:30\", \"controlCountryCode\": \"EE\", \"city\": \"Tallinn\", \"address\": \"Testi tee 1\", \"vehicleRegNr\": \"CITRAMDASH\", \"vehicleCountryCode\": \"EE\", \"trailers\": \"[]\", \"drivers\": \"[]\", \"driverNotApplicable\": true, \"inspectorFirstName\": \"CI\", \"inspectorLastName\": \"Tester\", \"inspectorOrganisationId\": \"1\", \"inspectorUnit\": \"CI\", \"inspectorProfession\": \"Inspektor\", \"resultType\": \"violation\", \"proceedingType\": \"YLD\", \"notes\": \"CI dashboard tram card\", \"proceedingReferenceNumber\": \"CI-YLD-44\"}"
+        },
+        "url": {
+          "raw": "{{api_url}}/ljvis/v1/control-forms/tram-card/edit/save",
+          "host": [
+            "{{api_url}}"
+          ],
+          "path": [
+            "ljvis",
+            "v1",
+            "control-forms",
+            "tram-card",
+            "edit",
+            "save"
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "var now = new Date(); var lastSun = function (m) { var x = new Date(Date.UTC(now.getUTCFullYear(), m + 1, 0, 1)); x.setUTCDate(x.getUTCDate() - x.getUTCDay()); return x; }; var offset = (now >= lastSun(2) && now < lastSun(9)) ? 3 : 2; var today = new Date(now.getTime() + offset * 3600000).toISOString().slice(0, 10);",
+              "var d = new Date(today + 'T00:00:00Z');",
+              "d.setUTCDate(d.getUTCDate() - 44);",
+              "pm.environment.set('tram_yld_44_date', d.toISOString().slice(0, 10));"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Returns 200', () => pm.response.to.have.status(200));",
+              "var b = pm.response.json();",
+              "var row = b.response && b.response[0] ? b.response[0] : (b[0] || b);",
+              "pm.test('TRAM card created', () => pm.expect(row.id).to.be.a('number').and.above(0));",
+              "pm.environment.set('tram_yld_44_key', row.id);",
+              "pm.environment.set('tram_yld_44_status', row.status || 'saved');"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "GET dashboard — TRAM YLD today-44d is upcoming",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "cookie",
+            "value": "{{cookie_admin}}"
+          }
+        ],
+        "url": {
+          "raw": "{{api_url}}/ljvis/v1/dashboard/summary",
+          "host": [
+            "{{api_url}}"
+          ],
+          "path": [
+            "ljvis",
+            "v1",
+            "dashboard",
+            "summary"
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Returns 200', () => pm.response.to.have.status(200));",
+              "var b = pm.response.json();",
+              "var summary = b.response || b;",
+              "var key = parseInt(pm.environment.get('tram_yld_44_key'));",
+              "var e = (summary.needsAttention || []).find(a => a.formType === 'tram_control_card' && a.formKey === key);",
+              "pm.test('YLD today-44d reason is upcoming', () => pm.expect(e && e.reason).to.eql('upcoming'));",
+              "pm.test('standalone TRAM item has no compoundFormKey', () => pm.expect(e && e.compoundFormKey).to.eql(null));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "[Setup] Create TRAM control card YLD, controlDate=today-45d",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "cookie",
+            "value": "{{cookie_admin}}"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"id\": \"\", \"controlDate\": \"{{tram_yld_45_date}}\", \"controlTime\": \"09:30\", \"controlCountryCode\": \"EE\", \"city\": \"Tallinn\", \"address\": \"Testi tee 1\", \"vehicleRegNr\": \"CITRAMDASH\", \"vehicleCountryCode\": \"EE\", \"trailers\": \"[]\", \"drivers\": \"[]\", \"driverNotApplicable\": true, \"inspectorFirstName\": \"CI\", \"inspectorLastName\": \"Tester\", \"inspectorOrganisationId\": \"1\", \"inspectorUnit\": \"CI\", \"inspectorProfession\": \"Inspektor\", \"resultType\": \"violation\", \"proceedingType\": \"YLD\", \"notes\": \"CI dashboard tram card\", \"proceedingReferenceNumber\": \"CI-YLD-45\"}"
+        },
+        "url": {
+          "raw": "{{api_url}}/ljvis/v1/control-forms/tram-card/edit/save",
+          "host": [
+            "{{api_url}}"
+          ],
+          "path": [
+            "ljvis",
+            "v1",
+            "control-forms",
+            "tram-card",
+            "edit",
+            "save"
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "var now = new Date(); var lastSun = function (m) { var x = new Date(Date.UTC(now.getUTCFullYear(), m + 1, 0, 1)); x.setUTCDate(x.getUTCDate() - x.getUTCDay()); return x; }; var offset = (now >= lastSun(2) && now < lastSun(9)) ? 3 : 2; var today = new Date(now.getTime() + offset * 3600000).toISOString().slice(0, 10);",
+              "var d = new Date(today + 'T00:00:00Z');",
+              "d.setUTCDate(d.getUTCDate() - 45);",
+              "pm.environment.set('tram_yld_45_date', d.toISOString().slice(0, 10));"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Returns 200', () => pm.response.to.have.status(200));",
+              "var b = pm.response.json();",
+              "var row = b.response && b.response[0] ? b.response[0] : (b[0] || b);",
+              "pm.test('TRAM card created', () => pm.expect(row.id).to.be.a('number').and.above(0));",
+              "pm.environment.set('tram_yld_45_key', row.id);",
+              "pm.environment.set('tram_yld_45_status', row.status || 'saved');"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "GET dashboard — TRAM YLD today-45d is overdue",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "cookie",
+            "value": "{{cookie_admin}}"
+          }
+        ],
+        "url": {
+          "raw": "{{api_url}}/ljvis/v1/dashboard/summary",
+          "host": [
+            "{{api_url}}"
+          ],
+          "path": [
+            "ljvis",
+            "v1",
+            "dashboard",
+            "summary"
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Returns 200', () => pm.response.to.have.status(200));",
+              "var b = pm.response.json();",
+              "var summary = b.response || b;",
+              "var key = parseInt(pm.environment.get('tram_yld_45_key'));",
+              "var e = (summary.needsAttention || []).find(a => a.formType === 'tram_control_card' && a.formKey === key);",
+              "pm.test('YLD today-45d reason is overdue', () => pm.expect(e && e.reason).to.eql('overdue'));",
+              "pm.test('standalone TRAM item has no compoundFormKey', () => pm.expect(e && e.compoundFormKey).to.eql(null));"
+            ]
+          }
+        }
+      ]
+    },
+    {
       "name": "[Setup] Create standalone LI for publish test",
       "request": {
         "method": "POST",
@@ -1061,7 +1473,7 @@
           "script": {
             "type": "text/javascript",
             "exec": [
-              "// controlDate = today-43d → deadline=today+2d → upcoming\nvar d=new Date(); d.setUTCDate(d.getUTCDate()-43);\nvar dd=d.getUTCFullYear()+\"-\"+(\"0\"+(d.getUTCMonth()+1)).slice(-2)+\"-\"+(\"0\"+d.getUTCDate()).slice(-2);\npm.environment.set(\"upcoming_ctrl_date\",dd);"
+              "// controlDate = today-43d → deadline=today+2d → upcoming\nvar now = new Date(); var lastSun = function (m) { var x = new Date(Date.UTC(now.getUTCFullYear(), m + 1, 0, 1)); x.setUTCDate(x.getUTCDate() - x.getUTCDay()); return x; }; var offset = (now >= lastSun(2) && now < lastSun(9)) ? 3 : 2; var today = new Date(now.getTime() + offset * 3600000).toISOString().slice(0, 10); var d=new Date(today+\"T00:00:00Z\"); d.setUTCDate(d.getUTCDate()-43);\nvar dd=d.getUTCFullYear()+\"-\"+(\"0\"+(d.getUTCMonth()+1)).slice(-2)+\"-\"+(\"0\"+d.getUTCDate()).slice(-2);\npm.environment.set(\"upcoming_ctrl_date\",dd);"
             ]
           }
         }
@@ -1196,7 +1608,7 @@
           "script": {
             "type": "text/javascript",
             "exec": [
-              "// controlDate=today-2d → deadline=today+43d → far (not in needsAttention)\nvar d=new Date(); d.setUTCDate(d.getUTCDate()-2);\nvar dd=d.getUTCFullYear()+\"-\"+(\"0\"+(d.getUTCMonth()+1)).slice(-2)+\"-\"+(\"0\"+d.getUTCDate()).slice(-2);\npm.environment.set(\"far_ctrl_date\",dd);"
+              "// controlDate=today-2d → deadline=today+43d → far (not in needsAttention)\nvar now = new Date(); var lastSun = function (m) { var x = new Date(Date.UTC(now.getUTCFullYear(), m + 1, 0, 1)); x.setUTCDate(x.getUTCDate() - x.getUTCDay()); return x; }; var offset = (now >= lastSun(2) && now < lastSun(9)) ? 3 : 2; var today = new Date(now.getTime() + offset * 3600000).toISOString().slice(0, 10); var d=new Date(today+\"T00:00:00Z\"); d.setUTCDate(d.getUTCDate()-2);\nvar dd=d.getUTCFullYear()+\"-\"+(\"0\"+(d.getUTCMonth()+1)).slice(-2)+\"-\"+(\"0\"+d.getUTCDate()).slice(-2);\npm.environment.set(\"far_ctrl_date\",dd);"
             ]
           }
         }
@@ -1284,7 +1696,7 @@
       ]
     },
     {
-      "name": "[Setup] Create AC9 compound (far-future deadline, will be published)",
+      "name": "[Setup] Create AC9 compound (will be published)",
       "request": {
         "method": "POST",
         "header": [
@@ -1821,6 +2233,186 @@
         "body": {
           "mode": "raw",
           "raw": "{\"id\": \"{{tram_dash_key}}\", \"old_status\": \"{{tram_dash_status}}\"}"
+        },
+        "url": {
+          "raw": "{{api_url}}/ljvis/v1/control-forms/tram-card/edit/delete",
+          "host": [
+            "{{api_url}}"
+          ],
+          "path": [
+            "ljvis",
+            "v1",
+            "control-forms",
+            "tram-card",
+            "edit",
+            "delete"
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Returns 200', () => pm.response.to.have.status(200));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "[Cleanup] Delete TRAM KIIR today-14d",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "cookie",
+            "value": "{{cookie_admin}}"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"id\": \"{{tram_kiir_14_key}}\", \"old_status\": \"{{tram_kiir_14_status}}\"}"
+        },
+        "url": {
+          "raw": "{{api_url}}/ljvis/v1/control-forms/tram-card/edit/delete",
+          "host": [
+            "{{api_url}}"
+          ],
+          "path": [
+            "ljvis",
+            "v1",
+            "control-forms",
+            "tram-card",
+            "edit",
+            "delete"
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Returns 200', () => pm.response.to.have.status(200));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "[Cleanup] Delete TRAM KIIR today-15d",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "cookie",
+            "value": "{{cookie_admin}}"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"id\": \"{{tram_kiir_15_key}}\", \"old_status\": \"{{tram_kiir_15_status}}\"}"
+        },
+        "url": {
+          "raw": "{{api_url}}/ljvis/v1/control-forms/tram-card/edit/delete",
+          "host": [
+            "{{api_url}}"
+          ],
+          "path": [
+            "ljvis",
+            "v1",
+            "control-forms",
+            "tram-card",
+            "edit",
+            "delete"
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Returns 200', () => pm.response.to.have.status(200));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "[Cleanup] Delete TRAM YLD today-44d",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "cookie",
+            "value": "{{cookie_admin}}"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"id\": \"{{tram_yld_44_key}}\", \"old_status\": \"{{tram_yld_44_status}}\"}"
+        },
+        "url": {
+          "raw": "{{api_url}}/ljvis/v1/control-forms/tram-card/edit/delete",
+          "host": [
+            "{{api_url}}"
+          ],
+          "path": [
+            "ljvis",
+            "v1",
+            "control-forms",
+            "tram-card",
+            "edit",
+            "delete"
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Returns 200', () => pm.response.to.have.status(200));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "[Cleanup] Delete TRAM YLD today-45d",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "cookie",
+            "value": "{{cookie_admin}}"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"id\": \"{{tram_yld_45_key}}\", \"old_status\": \"{{tram_yld_45_status}}\"}"
         },
         "url": {
           "raw": "{{api_url}}/ljvis/v1/control-forms/tram-card/edit/delete",

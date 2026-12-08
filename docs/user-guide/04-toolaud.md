@@ -92,9 +92,23 @@ kontrollkaart). Ühtegi grupeeringut siin ei ole — iga rida on üks vorm.
 Rea lõpus on link **„Jätka →"**. Tabeli all olev link **„Vaata kõiki vorme →"**
 avab vormide koondotsingu.
 
-Mõlemat tabelit saab **sorteerida** veeru päisele klõpsates. **Tähtaja ületanud**
-kontrollide read on punaselt esile tõstetud. Kui pooleliolevaid vorme ei ole,
+Mõlemat tabelit saab **sorteerida** veeru päisele klõpsates. Kui pooleliolevaid vorme ei ole,
 kuvatakse tabeli asemel vastav teade.
+
+### Väärteomenetluse tähtaeg
+
+Salvestatud või kinnitatud kontrollkaardi rida on **punane**, kui menetluse tähtaeg
+on käes või möödas. Tähtaega loetakse sõiduki kontrolli kuupäevast:
+
+| Menetluse liik | Rida läheb punaseks |
+|---|---|
+| Kiirmenetlus | 15. päeval |
+| Üldmenetlus | 45. päeval |
+
+Punane rida tähendab, et kaardi andmed (autojuhi nimi või sünniaeg, väärteomenetluse
+viitenumber või asja number) tasub üle kontrollida: vigaste andmete korral ei leia
+e-toimiku päring otsust üles. Reegel kehtib koondvormi alamvormidele (punane on ka
+koondvormi rida) ja Transpordiameti kontrollkaardile. Lühimenetlusel tähtaega ei ole.
 
 ## Kodaniku töölaud
 

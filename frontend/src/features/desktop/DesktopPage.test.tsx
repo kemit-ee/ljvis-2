@@ -105,7 +105,7 @@ function setup(over: Record<string, unknown> = {}, perms: string[] = ['control_f
     summaryError: false,
     refetch: vi.fn(),
     overdueCompoundKeys: new Set<number>([11]),
-    overdueSubFormKeys: new Set<string>(['adr-6']),
+    overdueFormKeys: new Set<string>(['adr-6']),
     ...over,
   };
   return render(
@@ -242,5 +242,11 @@ describe('DesktopPage', () => {
       </MemoryRouter>,
     );
     expect(screen.queryByText('Mari Maasikas · Amet')).toBeNull();
+  });
+
+  it('highlights an overdue standalone row', () => {
+    setup({ overdueFormKeys: new Set<string>(['good_repute-9']) });
+    expect(screen.getByText('G-9').closest('tr')?.className).toContain('rowOverdue');
+    expect(screen.getByText('U-1').closest('tr')?.className ?? '').not.toContain('rowOverdue');
   });
 });
