@@ -2,6 +2,15 @@
 
 Ülevaade LJVIS2 kasutajale nähtavatest muudatustest, uusim üleval.
 
+## 2026-12-01
+
+### Uus õigus „Ettevõtte raskest rikkumisest teavitamine“
+
+- Vedaja teavitamiseks on nüüd eraldi õigus `carrier_notification.send`. Ilma selleta ei näe kasutaja linnukest ega nuppu „Teavita vedajat rikkumisest“ ja server teavitust ei telli. Varem käis teavitamine kaasas vormi täitmise õigusega.
+- Kehtib sõidu- ja puhkeaja vormidel (juht, kaasjuht), TRAM-i kontrollkaardil, mootorsõiduki ja haagise tehnovormil ning välisriigi rikkumise kaardil. Vormi täitmiseks on endiselt vaja vormi kirjutusõigust.
+- Välisriigi rikkumise kaardil jääb õiguseta kasutaja salvestamisel ja kinnitamisel varem märgitud linnuke muutmata. Juba tellitud teavitus läheb avalikustamisel teele ka siis, kui avalikustajal õigust ei ole.
+- **Pärast paigaldust:** õigus lisatakse automaatselt ainult grupile „Super Admin Group“. Teistele gruppidele, kes peavad vedajat teavitama (näiteks Transpordiameti grupid), lisab haldur selle grupihalduse vaates.
+
 ## 2026-11-30
 
 ### ERRU: CGR/CTUD töötaja käivitub kohe vastuvõtul, mitte järjekorra kaudu

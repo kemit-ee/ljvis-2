@@ -1,5 +1,7 @@
 import { useTranslation } from 'react-i18next';
 import { ChoiceGroup } from '@tedi-design-system/react/tedi';
+import { useAuth } from '../../../auth/AuthContext';
+import { PERMISSIONS } from '../../../../constants/constants';
 
 interface NotifyCarrierCheckboxProps {
   checked: boolean;
@@ -16,6 +18,8 @@ export const NotifyCarrierCheckbox = ({
   onChange,
 }: NotifyCarrierCheckboxProps) => {
   const { t } = useTranslation();
+  const { hasPermission } = useAuth();
+  if (!hasPermission(PERMISSIONS.CARRIER_NOTIFICATION_SEND)) return null;
   return (
     <ChoiceGroup
       id="notifyCarrierOnConfirm"
