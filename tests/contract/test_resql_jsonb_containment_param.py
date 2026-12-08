@@ -23,6 +23,9 @@ ALLOWED = {
         'generic plan checked to use idx_cf_drivers_gin (bitmap scan, 0.07 ms at 400k rows).',
     'DSL/Resql/ljvis/POST/xroad/provide/isiku-ettevote-kontrollid.sql':
         'same drivers containment as isiku-kontroll.sql; generic plan checked to use idx_cf_drivers_gin.',
+    'DSL/Resql/ljvis/POST/control-forms/compound-form/related-by-person.sql':
+        'same drivers array containment, used only as a candidate pre-filter (plain OR of indexable arms, not inside '
+        'EXISTS or LIMIT); generic plan checked to use idx_cf_drivers_gin.',
 }
 
 COMMENT = re.compile(r'/\*.*?\*/|--[^\n]*', re.S)

@@ -1044,6 +1044,13 @@
       "driverCitizenshipCode": "Kodakondsus",
       "driverPersonalCodeForeign": "Välisriigi isikukood",
       "driverPersonSearchButton": "Otsi rahvastikuregistrist",
+      "related": {
+        "title": "Isikuga seotud koondkontrollkaarte: {{total}}",
+        "opensInNewTab": "Avaneb uuel vahekaardil",
+        "withViolation": "Rikkumisega",
+        "loading": "Otsin seotud kontrollkaarte…",
+        "error": "Seotud kontrollkaartide otsing ebaõnnestus"
+      },
       "driverPersonSearchError": "Rahvastikuregistri päring ebaõnnestus. Kontrollige, et Eesti isikukood on korrektne.",
       "driverNotApplicable": "Ei ole asjakohane",
       "driverBirthDate": "Sünniaeg",

@@ -1,0 +1,49 @@
+declaration:
+  internal: false
+  returns: []
+  version: "1.0"
+  description: "Other compound cards of a driver with their confirmed sub-forms. POST keeps the personal code out of URLs."
+  namespace: control-forms
+  allowlist:
+    body:
+      - field: personalCodeEe
+        type: string
+        description: "Estonian personal code"
+      - field: personalCodeForeign
+        type: string
+        description: "Foreign personal code"
+      - field: firstName
+        type: string
+        description: "First name"
+      - field: lastName
+        type: string
+        description: "Last name"
+      - field: birthDate
+        type: string
+        description: "Birth date, ISO yyyy-mm-dd"
+      - field: excludeFormKey
+        type: string
+        description: "Compound form key of the open card"
+
+# Õigus: read/.guard.yml (compound_form.read või control_form.view_unpublished).
+search:
+  call: http.post
+  args:
+    url: "[#LJVIS_RESQL]/control-forms/compound-form/related-by-person"
+    headers:
+      Authorization: "Bearer [#RESQL_INTER_SERVICE_TOKEN]"
+      x-internal-service-token: "[#INTERNAL_COMMUNICATION_KEY]"
+      type: json
+    body:
+      personal_code_ee: "${incoming.body.personalCodeEe ?? ''}"
+      personal_code_foreign: "${incoming.body.personalCodeForeign ?? ''}"
+      first_name: "${incoming.body.firstName ?? ''}"
+      last_name: "${incoming.body.lastName ?? ''}"
+      birth_date: "${incoming.body.birthDate ?? ''}"
+      exclude_compound_form_key: "${incoming.body.excludeFormKey ?? ''}"
+  result: res
+  next: returnSuccess
+
+returnSuccess:
+  return: ${res.response.body}
+  next: end

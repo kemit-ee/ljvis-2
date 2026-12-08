@@ -846,6 +846,13 @@
       "driverCitizenshipCode": "Citizenship",
       "driverPersonalCodeForeign": "Foreign personal code",
       "driverPersonSearchButton": "Search population register",
+      "related": {
+        "title": "Compound control cards linked to this person: {{total}}",
+        "opensInNewTab": "Opens in a new tab",
+        "withViolation": "With violation",
+        "loading": "Searching linked control cards…",
+        "error": "Searching linked control cards failed"
+      },
       "driverPersonSearchError": "Population register query failed. Check that the Estonian personal code is valid.",
       "driverNotApplicable": "Not applicable",
       "driverBirthDate": "Date of birth",

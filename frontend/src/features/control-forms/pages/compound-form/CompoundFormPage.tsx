@@ -664,6 +664,7 @@ export function CompoundFormPage() {
   const editCardProps = {
     formik,
     ...sharedProps,
+    savedFormId: id ?? '',
     containerWidth,
     canConfirm,
     canDelete,
