@@ -4,6 +4,7 @@ mode: mock-http
 constants:
   LJVIS_RESQL: '{MOCK}/resql'
   LJVIS_XTR: '{MOCK}/xtr'
+  ETOIMIK_SUBSYSTEM_CODE: etoimik-arendus
   LJVIS_TIM: '{MOCK}/tim'
 tests:
 - name: personalCode query returns obligation with resolved classifier names
@@ -119,6 +120,7 @@ tests:
       inquirer_code: '70008747'
       user_code: SESSION1
       userId: EESESSION1
+      subsystem_code: etoimik-arendus
   - url_matches: /resql/xroad/log_integration
     count: 1
     body_matches:

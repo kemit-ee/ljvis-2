@@ -4,6 +4,13 @@
 
 ## 2026-12-08
 
+### E-toimiku X-tee alamsüsteem on keskkonnapõhine
+
+- Uus konstant `ETOIMIK_SUBSYSTEM_CODE` (vaikimisi `etoimik`, dev keskkonnas `etoimik-arendus`). Ruuter saadab selle XTR-ile kõigis e-toimiku päringutes: kvalifikatsioonid, kehtivad karistused, klassifikaatorid ja otsuste öine sünk.
+- Kui konstant seadetest puudub, kasutatakse `etoimik`.
+
+## 2026-12-08
+
 ### Uus õigus „Ettevõtte raskest rikkumisest teavitamine“
 
 - Vedaja teavitamiseks on nüüd eraldi õigus `carrier_notification.send`. Ilma selleta ei näe kasutaja linnukest ega nuppu „Teavita vedajat rikkumisest“ ja server teavitust ei telli. Varem käis teavitamine kaasas vormi täitmise õigusega.
