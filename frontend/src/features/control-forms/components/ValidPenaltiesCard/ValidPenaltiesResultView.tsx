@@ -96,6 +96,7 @@ export function ValidPenaltiesResultView({ result }: { result: ValidPenaltiesRes
               <th className={styles.th}>{t('validPenalties.enforcementDate')}</th>
               <th className={styles.th}>{t('validPenalties.fulfilment')}</th>
               <th className={styles.th}>{t('validPenalties.caseNumber')}</th>
+              <th className={styles.th}>{t('validPenalties.authority')}</th>
               <th className={styles.th}>{t('validPenalties.remarks')}</th>
             </tr>
           </thead>
@@ -130,6 +131,7 @@ export function ValidPenaltiesResultView({ result }: { result: ValidPenaltiesRes
                     {(o.statusName || o.statusCode != null) && <div>{nameOrCode(o.statusName, o.statusCode)}</div>}
                   </td>
                   <td className={styles.td}>{o.caseNumbers.join(', ') || '—'}</td>
+                  <td className={styles.td}>{o.authorities?.join('; ') || '—'}</td>
                   <td className={styles.td}>{o.remarks.join('; ') || '—'}</td>
                 </tr>
               );

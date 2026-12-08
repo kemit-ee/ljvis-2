@@ -1861,6 +1861,7 @@
     "paid": "Paid",
     "terminated": "Terminated by another penalty",
     "terminatedCount": "Terminated",
+    "authority": "Processing authority",
     "queriedAt": "Query date"
   },
   "erru": {

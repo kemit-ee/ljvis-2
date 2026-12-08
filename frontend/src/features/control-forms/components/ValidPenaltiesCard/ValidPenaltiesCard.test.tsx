@@ -32,6 +32,7 @@ const obligation = {
   offenceDate: '2026-09-11T00:00:00',
   enforcementDeadline: '2026-11-12T00:00:00',
   caseNumbers: ['910000000001'],
+  authorities: ['Testamet Testtalitus'],
   remarks: ['Testmärkus'],
   qualifications: [{ label: 'LS § 217 lg 1' }, { label: 'LS § 249 lg 2' }],
 };
@@ -78,6 +79,7 @@ describe('ValidPenaltiesCard', () => {
     expect(screen.getByText(/^Rahatrahv 1\s?200,00\sEUR \(300 validPenalties.dayRates\)$/)).toBeTruthy();
     expect(screen.getByText('910000000001')).toBeTruthy();
     expect(screen.getByText('Testmärkus')).toBeTruthy();
+    expect(screen.getByText('Testamet Testtalitus')).toBeTruthy();
     expect(screen.getByText(/12\.11\.2026/)).toBeTruthy();
     expect(screen.getByText(/validPenalties.total: 1\s?200,00\sEUR/)).toBeTruthy();
     expect(screen.getByText('11.09.2026')).toBeTruthy();

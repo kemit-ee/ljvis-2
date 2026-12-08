@@ -69,6 +69,8 @@ tests:
                             item:
                               Menetlus: {MenetluseNR: 910000000001}
                               Markused: Testmärkus
+                              ToiminguMenetlejad:
+                                item: {Isik: {OrganisatsiooniyksusCSV: Testamet Testtalitus}}
                               StaatusedKL:
                                 item: {OlekKL: 102540, AlgusKP: '2026-11-13T00:00:00'}
                         - ObjektID: 78
@@ -128,6 +130,7 @@ tests:
             enforcementDeadline: '2026-11-12T00:00:00'
             caseNumbers: ['910000000001']
             remarks: [Testmärkus]
+            authorities: [Testamet Testtalitus]
             qualifications:
             - label: 'KarS § 262 lg 1'
           - objectId: 79

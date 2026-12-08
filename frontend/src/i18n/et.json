@@ -1892,6 +1892,7 @@
     "paid": "Tasutud",
     "terminated": "Lõpetatud teise karistusega",
     "terminatedCount": "Lõpetatud",
+    "authority": "Menetleja asutus",
     "queriedAt": "Päringu kuupäev"
   },
   "erru": {

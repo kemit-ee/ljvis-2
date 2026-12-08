@@ -167,6 +167,8 @@ export interface PenaltyObligation {
   qualifications: PenaltyQualification[];
   offenceDate?: string | null;
   caseNumbers: string[];
+  /** Menetleja asutus(ed). */
+  authorities?: string[];
   remarks: string[];
   /** Mõistetud rahaline karistus. */
   amount?: number | null;

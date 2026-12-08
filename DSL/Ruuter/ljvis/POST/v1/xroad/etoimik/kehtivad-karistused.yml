@@ -172,6 +172,15 @@ mapObligations:
           });
           return dates.sort().pop() || null;
         }
+        // Toimingu tegija asutus (täisnimi); selle puudumisel menetluse asutuste loetelu.
+        function authorities(k) {
+          var out = [];
+          items(k.Toimingud).forEach(function(a){
+            var units = items(a.ToiminguMenetlejad).map(function(m){ return m.Isik ? val(m.Isik.OrganisatsiooniyksusCSV) : null; }).filter(function(u){ return u != null; });
+            out = out.concat(units.length ? units : [a.Menetlus ? val(a.Menetlus.MenetlevadAsutusedCSV) : null]);
+          });
+          return unique(out);
+        }
         function mapObligation(k) {
           var points = items(k.AluseksOlevadSyydistusPunktid);
           var events = items(k.AluseksOlevadSyyteosyndmused);
@@ -188,6 +197,7 @@ mapObligations:
             qualifications: qualifications,
             offenceDate: first(events.map(function(e){ return val(e.ToimumiseAlgusKP); }).concat(points.map(function(cp){ return val(cp.AlgusKP); }))),
             caseNumbers: unique(items(k.Toimingud).map(function(a){ var n = a.Menetlus ? val(a.Menetlus.MenetluseNR) : null; return n == null ? null : String(n); })),
+            authorities: authorities(k),
             remarks: unique(items(k.Toimingud).map(function(a){ return val(a.Markused); }).concat([val(k.Selgitus)])),
             statusCode: val(k.SeisundKL), statusDate: val(k.SeisundKP),
             amount: imposed != null ? imposed : val(k.ArvestatudSumma),
