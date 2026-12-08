@@ -38,6 +38,10 @@ tests:
                     Kood: '36210050000'
                     Kohustised:
                       item:
+                        - ObjektID: 79
+                          AluseksOlevadSyyteosyndmused:
+                            item:
+                              ToimumiseAlgusKP: '2025-01-01T00:00:00'
                         - ObjektID: 77
                           SeisundKL: 9001
                           TyypKL: 9004
@@ -65,7 +69,11 @@ tests:
                             item:
                               Menetlus: {MenetluseNR: 910000000001}
                               Markused: Testmärkus
+                              StaatusedKL:
+                                item: {OlekKL: 102540, AlgusKP: '2026-11-13T00:00:00'}
                         - ObjektID: 78
+                          LopetatavadKohustised:
+                            item: {ObjektID: 79}
                           AluseksOlevadSyydistusPunktid:
                             item:
                               KvalifikatsiooniParagrahvid:
@@ -116,13 +124,16 @@ tests:
             dayRates: 300
             fulfilled: false
             offenceDate: '2026-09-11T00:00:00'
-            enforcementStartDate: '2026-10-28T00:00:00'
+            enforcementStartDate: '2026-11-13T00:00:00'
             enforcementDeadline: '2026-11-12T00:00:00'
             caseNumbers: ['910000000001']
             remarks: [Testmärkus]
             qualifications:
             - label: 'KarS § 262 lg 1'
+          - objectId: 79
+            terminated: true
           - objectId: 78
+            terminated: false
             qualifications:
             - label: LS § 217 lg 1
             - label: LS § 249 lg 2

@@ -85,6 +85,17 @@ describe('ValidPenaltiesCard', () => {
     expect(screen.getByText('validPenalties.fulfilmentMissing')).toBeTruthy();
   });
 
+  it('marks a terminated penalty and leaves it out of the totals', async () => {
+    vi.mocked(queryValidPenalties).mockResolvedValue({
+      obligations: [obligation, { ...obligation, objectId: 78, amount: 300, terminated: true }],
+      classifiersResolved: true,
+    });
+    renderCard();
+    fireEvent.click(screen.getByText('validPenalties.queryButton'));
+    await waitFor(() => expect(screen.getByText('validPenalties.terminated')).toBeTruthy());
+    expect(screen.getByText(/validPenalties.count: 1;.*validPenalties.total: 1\s?200,00\sEUR.*terminatedCount: 1/)).toBeTruthy();
+  });
+
   it('queries by name and birth date for a foreign person', async () => {
     vi.mocked(queryValidPenalties).mockResolvedValue({ obligations: [], classifiersResolved: true });
     renderCard([foreign]);

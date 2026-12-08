@@ -32,7 +32,12 @@ const totalOf = (obligations: PenaltyObligation[]): string => {
 export function ValidPenaltiesResultView({ result }: { result: ValidPenaltiesResult }) {
   const { t } = useTranslation();
 
+  // Lõpetatud (teise karistusega asendatud) kohustis jääb nimekirja, kuid koondarvudesse ei lähe.
+  const active = result.obligations.filter((o) => !o.terminated);
+  const terminatedCount = result.obligations.length - active.length;
+
   const fulfilmentText = (o: PenaltyObligation): string => {
+    if (o.terminated) return t('validPenalties.terminated');
     const paid = o.paidAmount != null && o.paidAmount > 0;
     if (!o.fulfilled && !paid && o.receipts.length === 0) return t('validPenalties.fulfilmentMissing');
     const parts: string[] = [];
@@ -76,9 +81,10 @@ export function ValidPenaltiesResultView({ result }: { result: ValidPenaltiesRes
         </Alert>
       )}
       <Text className="mb-1">
-        {t('validPenalties.count')}: {result.obligations.length}; {t('validPenalties.unfulfilled')}:{' '}
-        {result.obligations.filter((o) => !o.fulfilled).length}
-        {totalOf(result.obligations) && `; ${t('validPenalties.total')}: ${totalOf(result.obligations)}`}
+        {t('validPenalties.count')}: {active.length}; {t('validPenalties.unfulfilled')}:{' '}
+        {active.filter((o) => !o.fulfilled).length}
+        {totalOf(active) && `; ${t('validPenalties.total')}: ${totalOf(active)}`}
+        {terminatedCount > 0 && `; ${t('validPenalties.terminatedCount')}: ${terminatedCount}`}
       </Text>
       <div className={styles.tableWrap}>
         <table className={styles.table}>
