@@ -56,7 +56,7 @@ export function DesktopPage() {
     summaryError,
     refetch,
     overdueCompoundKeys,
-    overdueSubFormKeys,
+    overdueFormKeys,
   } = useDashboard();
 
   const goTo = useCallback(
@@ -155,7 +155,10 @@ export function DesktopPage() {
       }),
       compoundColumnHelper.accessor('status', {
         header: t('dashboard.columns.status'),
-        cell: (info) => <FormStatusBadge status={info.getValue()} />,
+        cell: (info) => <FormStatusBadge
+            status={info.getValue()}
+            overdue={overdueCompoundKeys.has(info.row.original.compoundFormKey)}
+          />,
       }),
       compoundColumnHelper.display({
         id: 'published',
@@ -188,7 +191,7 @@ export function DesktopPage() {
         ),
       }),
     ],
-    [t, navigate],
+    [t, navigate, overdueCompoundKeys],
   );
 
   const standaloneColumns = useMemo(
@@ -214,7 +217,14 @@ export function DesktopPage() {
       }),
       standaloneColumnHelper.accessor('status', {
         header: t('dashboard.columns.status'),
-        cell: (info) => <FormStatusBadge status={info.getValue()} />,
+        cell: (info) => (
+          <FormStatusBadge
+            status={info.getValue()}
+            overdue={overdueFormKeys.has(
+              `${info.row.original.formType}-${info.row.original.formKey}`,
+            )}
+          />
+        ),
       }),
       standaloneColumnHelper.display({
         id: 'action',
@@ -238,7 +248,7 @@ export function DesktopPage() {
         ),
       }),
     ],
-    [t, goTo],
+    [t, goTo, overdueFormKeys],
   );
 
   const rowClass = (c: { compoundFormKey: number }) =>
@@ -483,7 +493,7 @@ export function DesktopPage() {
             renderSubComponent={(row) => (
               <div className={styles.subForms}>
                 {row.subForms.map((sf) => {
-                  const overdue = overdueSubFormKeys.has(
+                  const overdue = overdueFormKeys.has(
                     `${sf.formType}-${sf.formKey}`,
                   );
                   const open = () =>
@@ -543,6 +553,11 @@ export function DesktopPage() {
                 columns={standaloneColumns}
                 isLoading={summaryLoading}
                 getRowId={(row) => `${row.formType}-${row.formKey}`}
+                rowClassName={(row) =>
+                  overdueFormKeys.has(`${row.formType}-${row.formKey}`)
+                    ? styles.rowOverdue
+                    : undefined
+                }
                 onRowClick={(row) =>
                   goTo(buildContinueRoute(row.formType, row.formKey))
                 }

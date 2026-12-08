@@ -12,6 +12,12 @@
 - Isik sobitatakse Eesti või välisriigi isikukoodi või eesnime, perekonnanime ja sünniaja järgi. Juhi sõidu- ja puhkeaja vorm kuulub nimekirja ainult siis, kui isik oli sellel kontrollil juht, meeskonnaliikme vorm siis, kui vorm on koostatud tema kohta.
 - Uus päring `POST /v1/control-forms/compound-form/read/related-by-person`, uus DSL-test `DSL-tests/forms/related-by-person.test.yml`.
 
+### Töölaud: väärteomenetluse tähtaja ületanud kontrollkaardid punaseks
+
+- Salvestatud või kinnitatud kontrollkaardi rida on töölaual punane alates 15. päevast (kiirmenetlus) või 45. päevast (üldmenetlus) pärast sõiduki kontrolli kuupäeva (Eesti kalendri järgi). Kiirmenetluse tähtaega loeti seni menetluse alustamisest.
+- Reegel kehtib nüüd ka sõidu- ja puhkeaja alamvormidele (seni ei arvutatud neile tähtaega) ja Transpordiameti kontrollkaardile.
+- LJVIS1-st üle toodud avaldamata vormid, millel on kiir- või üldmenetlus, on samuti punased, seega võib ridu olla alguses palju.
+
 ### E-toimiku X-tee alamsüsteem on keskkonnapõhine
 
 - Uus konstant `ETOIMIK_SUBSYSTEM_CODE` (vaikimisi `etoimik`, dev keskkonnas `etoimik-arendus`). Ruuter saadab selle XTR-ile kõigis e-toimiku päringutes: kvalifikatsioonid, kehtivad karistused, klassifikaatorid ja otsuste öine sünk.
@@ -42,6 +48,13 @@
 - Kasutajale nähtavat muudatust ei ole.
 
 ## 2026-11-30
+
+### ERRU: järjekorra cron käivitub iga 5 s (varem iga sekund)
+
+- CronManager käivitab `erru-xtr-async-requests` nüüd iga 5 sekundi järel. Cron on pärast accept+detach muudatust ainult taastamiseks, sest CGR/CTUD töötaja käivitub sisenemisvoos. Koormustestis 30.11 algasid kõik 1898 töötaja käivitust sisenemisvoost ja 0 cron'ist.
+- Iga sekund käivitus tegi ühe `xml-inbox/claim-due` päringu sekundis. Testi jooksul kasvas cron'i keskmine käivituse aeg 29 ms-lt 45 ms-ni ja `claim-due` p95 33 ms-lt 46 ms-ni (päring skaneerib 6 tunni akent).
+- Taastamine ei aeglustu: töötaja kadumise korral hoiab rida lease (3 või 15 minutit), seega ei mõjuta 5 s tick Hubi 18 s akent.
+- Hoiatus: kui keskkonnas pole accept+detach voogu, on cron ainus töötaja ja läbilase on väiksem (kuni 10 rida 5 s kohta). Sel juhul tuleb enne deploy'd kontrollida, et detach on peal.
 
 ### ERRU: CGR/CTUD töötaja käivitub kohe vastuvõtul, mitte järjekorra kaudu
 
