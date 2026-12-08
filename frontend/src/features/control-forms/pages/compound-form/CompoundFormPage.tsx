@@ -47,6 +47,7 @@ import type {
 } from '../../types';
 import { useContainerWidth } from '../../../../hooks/useContainerWidth';
 import { CompoundFormViewCard } from '../../components/CompoundForm/CompoundFormViewCard';
+import { ValidPenaltiesCard } from '../../components/ValidPenaltiesCard/ValidPenaltiesCard';
 import { CompoundFormEditCard } from '../../components/CompoundForm/CompoundFormEditCard';
 import { DriveRestFormViewCard } from '../../components/DriveRestForm/DriveRestFormViewCard';
 import {
@@ -880,6 +881,14 @@ export function CompoundFormPage() {
         <Heading element="h1">{headingLabel}</Heading>
         {addFormDropdown}
       </div>
+
+      {/* Kehtivate karistuste päring e-toimikust: ainult karistusregistri õigusega kasutajale, salvestatud koondvormilt. */}
+      {form?.id && (
+        <ValidPenaltiesCard
+          drivers={form.drivers}
+          company={{ name: form.companyName, regCode: form.companyRegCode, countryCode: form.companyCountryCode }}
+          sourceType="compound_form" sourceRecordId={form.id} />
+      )}
 
       <Tabs value={activeTab} onChange={setActiveTab}>
         <Tabs.List

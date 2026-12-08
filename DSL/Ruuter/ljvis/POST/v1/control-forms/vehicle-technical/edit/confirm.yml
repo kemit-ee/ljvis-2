@@ -50,7 +50,7 @@ declaration:
 extractRequestData:
   assign:
     id: "${incoming.body.id}"
-    notify_carrier: "${String(incoming.body.notifyCarrier) === 'true' ? 'true' : 'false'}"
+    notify_carrier: "${String(incoming.body.notifyCarrier) === 'true' && auth_user.permissions != null && auth_user.permissions.includes('carrier_notification.send') ? 'true' : 'false'}"
     parts_summary: "${incoming.body.partsSummary || '[]'}"
     parts_defects: "${incoming.body.partsDefects || '[]'}"
     result_type: "${incoming.body.resultType || 'ok'}"
