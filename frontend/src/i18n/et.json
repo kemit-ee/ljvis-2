@@ -1857,6 +1857,18 @@
     "registryCode": "Registrikood"
   },
   "validPenalties": {
+    "penalty": "Karistus",
+    "caseNumber": "Menetluse nr",
+    "remarks": "Märkused",
+    "deadline": "Tähtaeg",
+    "count": "Kehtivaid karistusi",
+    "unfulfilled": "Täitmata",
+    "total": "Mõistetud summa kokku",
+    "dayRates": "päevamäära",
+    "years": "a",
+    "months": "k",
+    "days": "p",
+    "hours": "t",
     "subject": "Päritav subjekt",
     "subjectPerson": "Isik",
     "subjectCompany": "Ettevõte",

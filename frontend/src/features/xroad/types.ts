@@ -147,25 +147,6 @@ export interface PenaltyQualification {
   label?: string | null;
 }
 
-export interface PenaltyConvictionPoint {
-  offenceStartDate?: string | null;
-  offenceEndDate?: string | null;
-  verdictDate?: string | null;
-  closureDate?: string | null;
-  reference?: string | null;
-  qualifications: PenaltyQualification[];
-}
-
-export interface PenaltySanction {
-  typeCode?: number | null;
-  typeName?: string | null;
-  subTypeCode?: number | null;
-  subTypeName?: string | null;
-  subSubTypeCode?: number | null;
-  subSubTypeName?: string | null;
-  convictionPoints: PenaltyConvictionPoint[];
-}
-
 export interface PenaltyReceipt {
   date?: string | null;
   paidDate?: string | null;
@@ -179,9 +160,23 @@ export interface PenaltyObligation {
   statusCode?: number | null;
   statusName?: string | null;
   statusDate?: string | null;
+  typeCode?: number | null;
+  typeName?: string | null;
+  subTypeCode?: number | null;
+  subTypeName?: string | null;
+  qualifications: PenaltyQualification[];
+  offenceDate?: string | null;
+  caseNumbers: string[];
+  remarks: string[];
+  /** Mõistetud rahaline karistus. */
   amount?: number | null;
   currencyCode?: number | null;
   currencyName?: string | null;
+  dayRates?: number | null;
+  durationYears?: number | null;
+  durationMonths?: number | null;
+  durationDays?: number | null;
+  durationHours?: number | null;
   paidAmount?: number | null;
   fulfilled: boolean;
   fulfilmentDetailCode?: number | null;
@@ -194,11 +189,6 @@ export interface PenaltyObligation {
   enforcementDeadline?: string | null;
   closureDate?: string | null;
   receipts: PenaltyReceipt[];
-  decision: {
-    actionTypeCode?: number | null;
-    legalBasis: PenaltyQualification[];
-    sanctions: PenaltySanction[];
-  };
 }
 
 export interface ValidPenaltiesResult {

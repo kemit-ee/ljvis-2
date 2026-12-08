@@ -4,6 +4,11 @@
 
 ## 2026-12-08
 
+### E-toimiku kehtivate karistuste kaart näitab karistuse andmeid
+
+- Parandatud: kvalifikatsioon, karistuse liik, süüteo aeg ja summa jäid tühjaks, kuigi teenus need tagastas.
+- Uued andmed: menetluse number, märkused, päevamäärad või kestus, tasumise tähtaeg täitmata karistusel ning kokkuvõte (karistuste arv, täitmata arv, mõistetud summa).
+
 ### E-toimiku kehtivate karistuste päring: parandatud viga `Client.InvalidQuery`
 
 - Päring ebaõnnestus, sest teenus nõuab ka järelepärija (asutus) ja kasutaja (ametnik) elemendil isiku tüüpi. Tüüp on nüüd päringus kirjas.

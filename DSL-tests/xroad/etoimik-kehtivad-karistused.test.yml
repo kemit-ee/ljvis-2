@@ -38,30 +38,40 @@ tests:
                     Kood: '36210050000'
                     Kohustised:
                       item:
-                        ObjektID: 77
-                        SeisundKL: 9001
-                        ArvestatudSumma: 1200
-                        ArvestatudSummaValuutaKL: 9002
-                        TasutudSumma: 0
-                        Taidetud: false
-                        RakendumiseAlgusKP: '2026-10-28T00:00:00'
-                        KohustiseMaaranudToiming:
-                          LiikKL: 9003
-                          Toiminguosalised:
+                        - ObjektID: 77
+                          SeisundKL: 9001
+                          TyypKL: 9004
+                          LiikKL: 9005
+                          ArvestatudSumma: {'@xsi:nil': '1'}
+                          MoistetudSumma: 1200
+                          MoistetudSummaValuutaKL: 9002
+                          MoistetudPaevamaaradeArv: 300
+                          MoistetudAastaid: {'@xsi:nil': '1'}
+                          TasutudSumma: {'@xsi:nil': '1'}
+                          Taidetud: false
+                          RakendumiseAlgusKP: '2026-10-28T00:00:00'
+                          RakendamiseTahtaegKP: '2026-11-12T00:00:00'
+                          KohustiseMaaranudToiming: {'@xsi:nil': '1'}
+                          Laekumised: {'@xsi:nil': '1'}
+                          AluseksOlevadSyydistusPunktid:
                             item:
-                              Isik: {Kood: '36210050000'}
-                              Sanktsioonid:
+                              LahendiKP: '2026-10-05T00:00:00'
+                              AlgusKP: {'@xsi:nil': '1'}
+                              SyydistusPunktCSV: 'KarS § 262 lg 1'
+                          AluseksOlevadSyyteosyndmused:
+                            item:
+                              ToimumiseAlgusKP: '2026-09-11T00:00:00'
+                          Toimingud:
+                            item:
+                              Menetlus: {MenetluseNR: 910000000001}
+                              Markused: Testmärkus
+                        - ObjektID: 78
+                          AluseksOlevadSyydistusPunktid:
+                            item:
+                              KvalifikatsiooniParagrahvid:
                                 item:
-                                  TyypKL: 9004
-                                  LiikKL: 9005
-                                  AluseksOlevadSyydistusPunktid:
-                                    item:
-                                      LahendiKP: '2026-10-05T00:00:00'
-                                      AlgusKP: '2026-09-11T00:00:00'
-                                      KvalifikatsiooniParagrahvid:
-                                        item:
-                                          - {SeadustikKL: 9006, Paragrahv: '217', Loige: '1'}
-                                          - {SeadustikKL: 9006, Paragrahv: '249', Loige: '2'}
+                                  - {SeadustikKL: 9006, Paragrahv: 217, Loige: 1}
+                                  - {SeadustikKL: 9006, Paragrahv: 249, Loige: 2}
     - url_matches: /xtr/etoimik/AnnaKlassifikaatorid
       method: POST
       status: 200
@@ -100,18 +110,22 @@ tests:
           classifiersResolved: true
           obligations:
           - statusName: Jõustunud
+            subTypeName: Rahatrahv
             currencyName: EUR
             amount: 1200
+            dayRates: 300
             fulfilled: false
+            offenceDate: '2026-09-11T00:00:00'
             enforcementStartDate: '2026-10-28T00:00:00'
-            decision:
-              sanctions:
-              - subTypeName: Rahatrahv
-                convictionPoints:
-                - offenceStartDate: '2026-09-11T00:00:00'
-                  qualifications:
-                  - label: LS § 217 lg 1
-                  - label: LS § 249 lg 2
+            enforcementDeadline: '2026-11-12T00:00:00'
+            caseNumbers: ['910000000001']
+            remarks: [Testmärkus]
+            qualifications:
+            - label: 'KarS § 262 lg 1'
+          - objectId: 78
+            qualifications:
+            - label: LS § 217 lg 1
+            - label: LS § 249 lg 2
   verify_mocks:
   - url_matches: /xtr/etoimik/LeiaIsikuteKehtivadKaristused
     count: 1

@@ -140,9 +140,9 @@ extractResponseNode:
 
 # Kohustiste kaardistus eesti väljanimedest inglise keelde. Ühe kirjega `item` massiivid
 # muutuvad XML->JSON teisenduses objektiks, mida toArray() normaliseerib. xsi:nil
-# ({"@xsi:nil":"1"}) tähendab tühja vastust, mitte viga. Kohustisi võetakse ainult
-# päritud isiku väljavõtetest; sanktsioonide osalised filtreeritakse isikukoodi järgi,
-# kui see on olemas (välisriigi isikul puudub isikukood, siis jäävad kõik osalised).
+# ({"@xsi:nil":"1"}) tähendab tühja väärtust, mitte viga. Karistuse liik, kvalifikatsioon,
+# süüteo aeg, summa ja menetlus on teenuse vastuses otse kohustise (Sanktsioon) küljes;
+# KohustiseMaaranudToiming on selles teenuses tühi.
 mapObligations:
   assign:
     mapped:
@@ -151,36 +151,40 @@ mapObligations:
         function toArray(x) { return x ? (Array.isArray(x) ? x : [x]) : []; }
         function isNil(x) { return x == null || x['@xsi:nil'] === '1' || x['@xsi:nil'] === true; }
         function val(x) { return (x == null || isNil(x) || typeof x === 'object') ? null : x; }
-        function mapLegalBasis(s) {
+        function items(x) { return toArray(x && x.item).filter(function(i){ return !isNil(i); }); }
+        function first(list) { return list.filter(function(v){ return v != null; })[0] || null; }
+        function unique(list) { return list.filter(function(v, i){ return v != null && list.indexOf(v) === i; }); }
+        function mapParagraph(s) {
           return { codexCode: val(s.SeadustikKL), paragraph: val(s.Paragrahv), paragraphPrim: val(s.ParagrahvPrimm),
                    subsection: val(s.Loige), subsectionPrim: val(s.LoigePrimm), point: val(s.Punkt), pointPrim: val(s.PunktPrimm),
                    text: val(s.Tekst), shortText: val(s.TekstLyhendatult) };
-        }
-        function mapConvictionPoint(cp) {
-          return { offenceStartDate: val(cp.AlgusKP), offenceEndDate: val(cp.LoppKP), verdictDate: val(cp.LahendiKP),
-                   verdictCode: val(cp.LahendKL), closureDate: val(cp.SulgemiseKP), reference: val(cp.SyydistusPunktCSV),
-                   qualifications: toArray(cp.KvalifikatsiooniParagrahvid && cp.KvalifikatsiooniParagrahvid.item).map(mapLegalBasis) };
-        }
-        function mapSanction(s) {
-          return { typeCode: val(s.TyypKL), subTypeCode: val(s.LiikKL), subSubTypeCode: val(s.AlaLiikKL),
-                   convictionPoints: toArray(s.AluseksOlevadSyydistusPunktid && s.AluseksOlevadSyydistusPunktid.item).map(mapConvictionPoint) };
-        }
-        function mapDecision(t) {
-          var parts = toArray(t && t.Toiminguosalised && t.Toiminguosalised.item);
-          var mine = parts.filter(function(p){ var k = p.Isik && val(p.Isik.Kood); var who = personal_code || registry_code; return !who || !k || String(k) === who; });
-          var sanctions = [];
-          mine.forEach(function(p){ toArray(p.Sanktsioonid && p.Sanktsioonid.item).forEach(function(s){ sanctions.push(mapSanction(s)); }); });
-          return { actionTypeCode: val(t && t.LiikKL), actionSubTypeCode: val(t && t.AlaLiikKL),
-                   legalBasis: toArray(t && t.Alus && t.Alus.item).map(mapLegalBasis), sanctions: sanctions };
         }
         function mapReceipt(l) {
           return { date: val(l.LaekumiseKP), paidDate: val(l.MaksmiseKP), amount: val(l.LaekumiseSumma), currencyCode: val(l.LaekumiseSummaValuutaKL) };
         }
         function mapObligation(k) {
+          var points = items(k.AluseksOlevadSyydistusPunktid);
+          var events = items(k.AluseksOlevadSyyteosyndmused);
+          var qualifications = [];
+          points.forEach(function(cp){
+            var reference = val(cp.SyydistusPunktCSV);
+            if (reference) qualifications.push({ label: reference });
+            else items(cp.KvalifikatsiooniParagrahvid).forEach(function(q){ qualifications.push(mapParagraph(q)); });
+          });
+          var imposed = val(k.MoistetudSumma);
           return {
             objectId: val(k.ObjektID),
+            typeCode: val(k.TyypKL), subTypeCode: val(k.LiikKL),
+            qualifications: qualifications,
+            offenceDate: first(events.map(function(e){ return val(e.ToimumiseAlgusKP); }).concat(points.map(function(cp){ return val(cp.AlgusKP); }))),
+            caseNumbers: unique(items(k.Toimingud).map(function(a){ var n = a.Menetlus ? val(a.Menetlus.MenetluseNR) : null; return n == null ? null : String(n); })),
+            remarks: unique(items(k.Toimingud).map(function(a){ return val(a.Markused); }).concat([val(k.Selgitus)])),
             statusCode: val(k.SeisundKL), statusDate: val(k.SeisundKP),
-            amount: val(k.ArvestatudSumma), currencyCode: val(k.ArvestatudSummaValuutaKL),
+            amount: imposed != null ? imposed : val(k.ArvestatudSumma),
+            currencyCode: imposed != null ? val(k.MoistetudSummaValuutaKL) : val(k.ArvestatudSummaValuutaKL),
+            dayRates: val(k.MoistetudPaevamaaradeArv),
+            durationYears: val(k.MoistetudAastaid), durationMonths: val(k.MoistetudKuid),
+            durationDays: val(k.MoistetudPaevi), durationHours: val(k.MoistetudTunde),
             paidAmount: val(k.TasutudSumma), paidCurrencyCode: val(k.TasutudSummaValuutaKL),
             fulfilled: k.Taidetud === 'true' || k.Taidetud === true,
             fulfilmentDetailCode: val(k.TaitmiseTapsustusKL),
@@ -189,8 +193,7 @@ mapObligations:
             enforcementStartDate: val(k.RakendumiseAlgusKP), enforcementEndDate: val(k.RakendumiseLoppKP),
             enforcementDeadline: val(k.RakendamiseTahtaegKP), closureDate: val(k.SulgemiseKP),
             explanation: val(k.Selgitus),
-            receipts: toArray(k.Laekumised && k.Laekumised.item).map(mapReceipt),
-            decision: mapDecision(k.KohustiseMaaranudToiming)
+            receipts: items(k.Laekumised).map(mapReceipt)
           };
         }
         var out = [];
@@ -281,15 +284,9 @@ resolveClassifierNames:
           o.currencyName = label(o.currencyCode);
           o.fulfilmentDetailName = label(o.fulfilmentDetailCode);
           o.receipts.forEach(function(r){ r.currencyName = label(r.currencyCode); });
-          o.decision.sanctions.forEach(function(s){
-            s.typeName = label(s.typeCode);
-            s.subTypeName = label(s.subTypeCode);
-            s.subSubTypeName = label(s.subSubTypeCode);
-            s.convictionPoints.forEach(function(cp){
-              cp.qualifications.forEach(function(q){ q.label = qualLabel(q); });
-            });
-          });
-          o.decision.legalBasis.forEach(function(q){ q.label = qualLabel(q); });
+          o.typeName = label(o.typeCode);
+          o.subTypeName = label(o.subTypeCode);
+          o.qualifications.forEach(function(q){ if (!q.label) q.label = qualLabel(q); });
         });
         return { queriedAt: mapped.queriedAt, obligations: mapped.obligations, classifiersResolved: ok };
       })()}
