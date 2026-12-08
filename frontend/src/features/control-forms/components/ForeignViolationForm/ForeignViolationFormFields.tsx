@@ -26,6 +26,8 @@ import {
   FOREIGN_VIOLATION_RECOMMENDED_MEASURE_OPTIONS,
   effectiveRecommendedMeasures,
 } from '../../../../constants/constants';
+import { useAuth } from '../../../auth/AuthContext';
+import { PERMISSIONS } from '../../../../constants/constants';
 import { useClassifiers } from '../../../classifiers/ClassifierProvider';
 import type { XRoadCompany, XRoadAssociatedPerson } from '../../../xroad/types';
 import styles from '../../../control-forms/pages/foreign-violation-form/ForeignViolationFormPage.module.css';
@@ -115,6 +117,8 @@ export function ForeignViolationFormFields({
   showAdminSection,
 }: ForeignViolationFormFieldsProps) {
   const { t } = useTranslation();
+  const { hasPermission } = useAuth();
+  const canNotifyCarrier = hasPermission(PERMISSIONS.CARRIER_NOTIFICATION_SEND);
   const { getByCode } = useClassifiers();
   const { values, errors, touched, setFieldValue } = formik;
   const [showAdditionalSanctions, setShowAdditionalSanctions] = useState(false);
@@ -1439,14 +1443,18 @@ export function ForeignViolationFormFields({
                 value: 'foreignAuthorityProposal',
                 disabled: readOnly || Boolean(values.foreignAuthorityProposal),
               },
-              {
-                id: 'notifyCarrier',
-                label: t(
-                  'forms.foreign_violation.notifications.notifyCarrier',
-                ),
-                value: 'notifyCarrier',
-                disabled: readOnly,
-              },
+              ...(canNotifyCarrier
+                ? [
+                    {
+                      id: 'notifyCarrier',
+                      label: t(
+                        'forms.foreign_violation.notifications.notifyCarrier',
+                      ),
+                      value: 'notifyCarrier',
+                      disabled: readOnly,
+                    },
+                  ]
+                : []),
             ]}
             onChange={(val) => {
               if (!readOnly) {
@@ -1462,7 +1470,9 @@ export function ForeignViolationFormFields({
                 // Backend (publish.yml) saadab teavituse avalikustamisel ja
                 // võtab linnukese pärast saatmist maha; muudatuse korral
                 // märgitakse see uuesti. Ajalugu: notifications.outbound_log.
-                setFieldValue('notifyCarrier', vals.includes('notifyCarrier'));
+                if (canNotifyCarrier) {
+                  setFieldValue('notifyCarrier', vals.includes('notifyCarrier'));
+                }
               }
             }}
           />

@@ -10,6 +10,13 @@
 - Reegel kehtib nüüd ka sõidu- ja puhkeaja alamvormidele (seni ei arvutatud neile tähtaega) ja Transpordiameti kontrollkaardile.
 - LJVIS1-st üle toodud avaldamata vormid, millel on kiir- või üldmenetlus, on samuti punased, seega võib ridu olla alguses palju.
 
+### Uus õigus „Ettevõtte raskest rikkumisest teavitamine“
+
+- Vedaja teavitamiseks on nüüd eraldi õigus `carrier_notification.send`. Ilma selleta ei näe kasutaja linnukest ega nuppu „Teavita vedajat rikkumisest“ ja server teavitust ei telli. Varem käis teavitamine kaasas vormi täitmise õigusega.
+- Kehtib sõidu- ja puhkeaja vormidel (juht, kaasjuht), TRAM-i kontrollkaardil, mootorsõiduki ja haagise tehnovormil ning välisriigi rikkumise kaardil. Vormi täitmiseks on endiselt vaja vormi kirjutusõigust.
+- Välisriigi rikkumise kaardil jääb õiguseta kasutaja salvestamisel ja kinnitamisel varem märgitud linnuke muutmata. Juba tellitud teavitus läheb avalikustamisel teele ka siis, kui avalikustajal õigust ei ole.
+- **Pärast paigaldust:** õigus lisatakse automaatselt ainult grupile „Super Admin Group“. Teistele gruppidele, kes peavad vedajat teavitama (näiteks Transpordiameti grupid), lisab haldur selle grupihalduse vaates.
+
 ## 2026-12-02
 
 ### Kehtivate karistuste päring e-toimikust (asendab MISP2 karistusregistri päringu)
