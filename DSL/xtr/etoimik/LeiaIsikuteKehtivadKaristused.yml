@@ -14,8 +14,8 @@ method: POST
 
 # e-Toimik LeiaIsikuteKehtivadKaristused/v6 (WSDL 1262, e-toimiku versioon 3.46).
 # Asendab MISP2 karistusregistri päringu. Sama pakkuja ja vaikimisi alamsüsteem/versioon
-# nagu AnnaIsikuKvalifikatsioonid.yml; ee-dev'is tuleb subsystem_code=etoimik-arendus anda
-# väljastpoolt.
+# nagu AnnaIsikuKvalifikatsioonid.yml; subsystem_code tuleb Ruuteri konstandist
+# ETOIMIK_SUBSYSTEM_CODE (dev keskkonnas `etoimik-arendus`).
 #
 # Päringu element-järjekord on XSD sequence: Jareleparija, Kasutaja, KontrollitavIsik,
 # ParinguAndmed. Isik-tüübi sees on baastüübi väljad (Kood, Nimi) enne FyysilineIsik

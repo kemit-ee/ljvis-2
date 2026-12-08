@@ -12,6 +12,11 @@
 - Isik sobitatakse Eesti või välisriigi isikukoodi või eesnime, perekonnanime ja sünniaja järgi. Juhi sõidu- ja puhkeaja vorm kuulub nimekirja ainult siis, kui isik oli sellel kontrollil juht, meeskonnaliikme vorm siis, kui vorm on koostatud tema kohta.
 - Uus päring `POST /v1/control-forms/compound-form/read/related-by-person`, uus DSL-test `DSL-tests/forms/related-by-person.test.yml`.
 
+### E-toimiku X-tee alamsüsteem on keskkonnapõhine
+
+- Uus konstant `ETOIMIK_SUBSYSTEM_CODE` (vaikimisi `etoimik`, dev keskkonnas `etoimik-arendus`). Ruuter saadab selle XTR-ile kõigis e-toimiku päringutes: kvalifikatsioonid, kehtivad karistused, klassifikaatorid ja otsuste öine sünk.
+- Kui konstant seadetest puudub, kasutatakse `etoimik`.
+
 ### Uus õigus „Ettevõtte raskest rikkumisest teavitamine“
 
 - Vedaja teavitamiseks on nüüd eraldi õigus `carrier_notification.send`. Ilma selleta ei näe kasutaja linnukest ega nuppu „Teavita vedajat rikkumisest“ ja server teavitust ei telli. Varem käis teavitamine kaasas vormi täitmise õigusega.

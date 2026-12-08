@@ -5,6 +5,7 @@ mode: mock-http
 constants:
   LJVIS_RESQL: '{MOCK}/resql'
   LJVIS_XTR: '{MOCK}/xtr'
+  ETOIMIK_SUBSYSTEM_CODE: etoimik-arendus
   INTERNAL_COMMUNICATION_KEY: test-secret
 tests:
 - name: code lookup finds the decision, no second request
@@ -65,6 +66,7 @@ tests:
   - url_matches: /xtr/etoimik/AnnaIsikuKvalifikatsioonid
     count: 1
     body_matches:
+      subsystem_code: etoimik-arendus
       reference_number: '910025000361'
       personal_code: '36306240638'
 
