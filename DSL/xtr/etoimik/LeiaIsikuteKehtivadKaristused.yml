@@ -1,0 +1,74 @@
+params:
+  - registry_code
+  - personal_code
+  - first_name
+  - last_name
+  - birth_date
+  - inquirer_code
+  - user_code
+  - userId
+  - subsystem_code
+  - service_version
+
+method: POST
+
+# e-Toimik LeiaIsikuteKehtivadKaristused/v6 (WSDL 1262, e-toimiku versioon 3.46).
+# Asendab MISP2 karistusregistri päringu. Sama pakkuja ja vaikimisi alamsüsteem/versioon
+# nagu AnnaIsikuKvalifikatsioonid.yml; ee-dev'is tuleb subsystem_code=etoimik-arendus anda
+# väljastpoolt.
+#
+# Päringu element-järjekord on XSD sequence: Jareleparija, Kasutaja, KontrollitavIsik,
+# ParinguAndmed. Isik-tüübi sees on baastüübi väljad (Kood, Nimi) enne FyysilineIsik
+# laiendusvälju (Eesnimi, SynniKP), seega järjekord Kood, Nimi, Eesnimi, SynniKP on õige.
+# Eesti isikukoodiga isik: ainult Kood. Välisriigi isik: Eesnimi + Nimi + SynniKP.
+# Juriidiline isik (registry_code): xsi:type JuriidilineIsik, ainult Kood (registrikood).
+envelope: >
+  <?xml version="1.0" encoding="UTF-8"?>
+  <soapenv:Envelope xmlns:soapenv="http://schemas.xmlsoap.org/soap/envelope/"
+                    xmlns:xroad="http://x-road.eu/xsd/xroad.xsd"
+                    xmlns:id="http://x-road.eu/xsd/identifiers"
+                    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+                    xmlns:et="http://etoimik.x-road.eu/">
+  <soapenv:Header>
+  <xroad:protocolVersion>{{generate.protocol_version}}</xroad:protocolVersion>
+  <xroad:id>{{generate.uuid}}</xroad:id>
+  <xroad:userId>{{userId}}</xroad:userId>
+  {{{generate.client}}}
+  <xroad:service id:objectType="SERVICE">
+  <id:xRoadInstance>{{generate.instance}}</id:xRoadInstance>
+  <id:memberClass>GOV</id:memberClass>
+  <id:memberCode>70000310</id:memberCode>
+  <id:subsystemCode>{{#if subsystem_code}}{{subsystem_code}}{{else}}etoimik{{/if}}</id:subsystemCode>
+  <id:serviceCode>LeiaIsikuteKehtivadKaristused</id:serviceCode>
+  <id:serviceVersion>{{#if service_version}}{{service_version}}{{else}}v6{{/if}}</id:serviceVersion>
+  </xroad:service>
+  <et:userName>ljvis</et:userName>
+  </soapenv:Header>
+  <soapenv:Body>
+  <et:LeiaIsikuteKehtivadKaristused>
+  <request>
+  {{#if inquirer_code}}<Jareleparija><Kood>{{inquirer_code}}</Kood></Jareleparija>{{else}}<Jareleparija xsi:nil="true"/>{{/if}}
+  {{#if user_code}}<Kasutaja><Kood>{{user_code}}</Kood></Kasutaja>{{else}}<Kasutaja xsi:nil="true"/>{{/if}}
+  <KontrollitavIsik>
+  {{#if registry_code}}
+  <item xsi:type="et:JuriidilineIsik">
+  <Kood>{{registry_code}}</Kood>
+  </item>
+  {{else}}
+  <item xsi:type="et:FyysilineIsik">
+  {{#if personal_code}}<Kood>{{personal_code}}</Kood>{{/if}}
+  {{#if last_name}}<Nimi>{{last_name}}</Nimi>{{/if}}
+  {{#if first_name}}<Eesnimi>{{first_name}}</Eesnimi>{{/if}}
+  {{#if birth_date}}<SynniKP>{{birth_date}}T00:00:00</SynniKP>{{/if}}
+  </item>
+  {{/if}}
+  </KontrollitavIsik>
+  <ParinguAndmed>
+  <Infosysteem>LJVIS2</Infosysteem>
+  <Salastatud>false</Salastatud>
+  <Tasuline>false</Tasuline>
+  </ParinguAndmed>
+  </request>
+  </et:LeiaIsikuteKehtivadKaristused>
+  </soapenv:Body>
+  </soapenv:Envelope>

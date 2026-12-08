@@ -1,0 +1,407 @@
+declaration:
+  internal: false
+  returns: []
+
+  version: "1.0"
+  description: >-
+    Isiku kehtivate karistusandmete päring e-Toimikust (X-tee teenus
+    LeiaIsikuteKehtivadKaristused/v6), mis asendab MISP2 karistusregistri päringu.
+    Käivitatakse täidetud andmevormilt. Eesti isikukoodiga isiku puhul on sisend
+    personalCode, välisriigi füüsilise isiku puhul firstName + lastName + birthDate,
+    juriidilise isiku puhul registryCode (täpselt üks neist kolmest). Nõuab õigust control_form.punishment_register. Päring
+    läheb XTR-i kaudu (DSL/xtr/etoimik/LeiaIsikuteKehtivadKaristused.yml). Vastuse
+    *KL koodide nimed lahendatakse teise XTR päringuga (AnnaKlassifikaatorid);
+    kui see ebaõnnestub, tagastatakse koodid ilma nimedeta. Tagastab kohustiste
+    (obligations) loendi, kus igal kohustisel on seisund, summa, jõustumise
+    kuupäev, täitmise andmed (tasutud summa, laekumised) ja otsused (karistuse liik,
+    süüteo toimepanemise aeg, kvalifikatsioonid). Tühi loend tähendab, et kehtivaid
+    karistusi ei ole. Iga päring logitakse tabelisse xroad.xroad_integration_log
+    (isikukood ainult isikukoodi harus, mitte nime+sünniaja harus).
+  namespace: xroad
+  allowlist:
+    body:
+      - field: registryCode
+        type: string
+        description: "Juriidilise isiku registrikood. Välistab isikukoodi ja nime+sünniaja."
+      - field: personalCode
+        type: string
+        description: "Eesti isikukood. Täpselt üks: personalCode või (firstName+lastName+birthDate)."
+      - field: firstName
+        type: string
+      - field: lastName
+        type: string
+      - field: birthDate
+        type: string
+        description: "ISO kuupäev (yyyy-MM-dd). Nõutud koos firstName+lastName väärtustega välisriigi isiku puhul."
+      - field: sourceType
+        type: string
+        description: "Päringu allikas logis, nt 'compound_form' või 'tram_control_card'."
+      - field: sourceRecordId
+        type: string
+        description: "Allikvormi kirje võti logis."
+
+extractRequestData:
+  assign:
+    registry_code: "${(incoming.body.registryCode || '').trim()}"
+    personal_code: "${(incoming.body.personalCode || '').trim()}"
+    first_name: "${(incoming.body.firstName || '').trim().toUpperCase()}"
+    last_name: "${(incoming.body.lastName || '').trim().toUpperCase()}"
+    birth_date: "${(incoming.body.birthDate || '').trim()}"
+    source_type: "${(incoming.body.sourceType || '').trim()}"
+    source_record_id: "${(incoming.body.sourceRecordId || '').trim()}"
+  next: checkPermission
+
+# Õigus on kehtivate karistusandmete lugemiseks (sama mis menetluse tulemuse sisestamisel).
+checkPermission:
+  switch:
+    - condition: "${auth_user.permissions != null && auth_user.permissions.includes('control_form.punishment_register')}"
+      next: assignPersonGroups
+  next: returnForbidden
+
+assignPersonGroups:
+  assign:
+    has_name_group_any: "${!!(first_name || last_name || birth_date)}"
+    has_name_group_complete: "${!!(first_name && last_name && birth_date)}"
+  next: checkPersonIdentification
+
+checkPersonIdentification:
+  switch:
+    - condition: "${!!registry_code && (!!personal_code || has_name_group_any)}"
+      next: returnPersonIdBothMethods
+    - condition: "${!!registry_code && !/^\\d{8}$/.test(registry_code)}"
+      next: returnRegistryCodeInvalid
+    - condition: "${!!registry_code}"
+      next: assignXtrParams
+    - condition: "${!!personal_code && has_name_group_any}"
+      next: returnPersonIdBothMethods
+    - condition: "${!personal_code && !has_name_group_any}"
+      next: returnPersonIdRequired
+    - condition: "${has_name_group_any && !has_name_group_complete}"
+      next: returnPersonIdIncompleteNameGroup
+    - condition: "${!!birth_date && !/^\\d{4}-\\d{2}-\\d{2}$/.test(birth_date)}"
+      next: returnBirthDateInvalid
+  next: assignXtrParams
+
+assignXtrParams:
+  assign:
+    x_road_user_id: "${'EE' + (auth_user.personalcode || '')}"
+    user_code: "${auth_user.personalcode || ''}"
+    inquirer_code: "${auth_user.organisationcode || ''}"
+    start_time: "${new Date().getTime()}"
+  next: buildXtrRequestBody
+
+buildXtrRequestBody:
+  assign:
+    xtr_request_body:
+      registry_code: ${registry_code}
+      personal_code: ${personal_code}
+      first_name: ${first_name}
+      last_name: ${last_name}
+      birth_date: ${birth_date}
+      inquirer_code: ${inquirer_code}
+      user_code: ${user_code}
+      userId: ${x_road_user_id}
+  next: callXtr
+
+callXtr:
+  call: http.post
+  args:
+    url: "[#LJVIS_XTR]/etoimik/LeiaIsikuteKehtivadKaristused"
+    headers:
+      x-internal-service-token: "[#INTERNAL_COMMUNICATION_KEY]"
+      type: json
+    body: ${xtr_request_body}
+  result: xtrResponse
+  next: checkXtrStatus
+
+checkXtrStatus:
+  switch:
+    - condition: "${xtrResponse.response.status < 200 || xtrResponse.response.status >= 300}"
+      next: logFailure
+  next: extractSoapBody
+
+extractSoapBody:
+  assign:
+    soap_body: "${(xtrResponse.response.body && xtrResponse.response.body.body) ? xtrResponse.response.body.body : (xtrResponse.response.body || {})}"
+  next: findResponseKey
+
+# Nimeruumi prefiks säilib XML->JSON teisenduses, seetõttu otsitakse võtit sufiksi järgi.
+findResponseKey:
+  assign:
+    response_key: "${Object.keys(soap_body).find(k => k.endsWith('LeiaIsikuteKehtivadKaristusedResponse'))}"
+  next: extractResponseNode
+
+extractResponseNode:
+  assign:
+    response_node: "${response_key ? soap_body[response_key] : {}}"
+    response_data: "${(response_key && soap_body[response_key]) ? (soap_body[response_key].response || null) : null}"
+  next: mapObligations
+
+# Kohustiste kaardistus eesti väljanimedest inglise keelde. Ühe kirjega `item` massiivid
+# muutuvad XML->JSON teisenduses objektiks, mida toArray() normaliseerib. xsi:nil
+# ({"@xsi:nil":"1"}) tähendab tühja vastust, mitte viga. Kohustisi võetakse ainult
+# päritud isiku väljavõtetest; sanktsioonide osalised filtreeritakse isikukoodi järgi,
+# kui see on olemas (välisriigi isikul puudub isikukood, siis jäävad kõik osalised).
+mapObligations:
+  assign:
+    mapped:
+      >-
+      ${(function(){
+        function toArray(x) { return x ? (Array.isArray(x) ? x : [x]) : []; }
+        function isNil(x) { return x == null || x['@xsi:nil'] === '1' || x['@xsi:nil'] === true; }
+        function val(x) { return (x == null || isNil(x) || typeof x === 'object') ? null : x; }
+        function mapLegalBasis(s) {
+          return { codexCode: val(s.SeadustikKL), paragraph: val(s.Paragrahv), paragraphPrim: val(s.ParagrahvPrimm),
+                   subsection: val(s.Loige), subsectionPrim: val(s.LoigePrimm), point: val(s.Punkt), pointPrim: val(s.PunktPrimm),
+                   text: val(s.Tekst), shortText: val(s.TekstLyhendatult) };
+        }
+        function mapConvictionPoint(cp) {
+          return { offenceStartDate: val(cp.AlgusKP), offenceEndDate: val(cp.LoppKP), verdictDate: val(cp.LahendiKP),
+                   verdictCode: val(cp.LahendKL), closureDate: val(cp.SulgemiseKP), reference: val(cp.SyydistusPunktCSV),
+                   qualifications: toArray(cp.KvalifikatsiooniParagrahvid && cp.KvalifikatsiooniParagrahvid.item).map(mapLegalBasis) };
+        }
+        function mapSanction(s) {
+          return { typeCode: val(s.TyypKL), subTypeCode: val(s.LiikKL), subSubTypeCode: val(s.AlaLiikKL),
+                   convictionPoints: toArray(s.AluseksOlevadSyydistusPunktid && s.AluseksOlevadSyydistusPunktid.item).map(mapConvictionPoint) };
+        }
+        function mapDecision(t) {
+          var parts = toArray(t && t.Toiminguosalised && t.Toiminguosalised.item);
+          var mine = parts.filter(function(p){ var k = p.Isik && val(p.Isik.Kood); var who = personal_code || registry_code; return !who || !k || String(k) === who; });
+          var sanctions = [];
+          mine.forEach(function(p){ toArray(p.Sanktsioonid && p.Sanktsioonid.item).forEach(function(s){ sanctions.push(mapSanction(s)); }); });
+          return { actionTypeCode: val(t && t.LiikKL), actionSubTypeCode: val(t && t.AlaLiikKL),
+                   legalBasis: toArray(t && t.Alus && t.Alus.item).map(mapLegalBasis), sanctions: sanctions };
+        }
+        function mapReceipt(l) {
+          return { date: val(l.LaekumiseKP), paidDate: val(l.MaksmiseKP), amount: val(l.LaekumiseSumma), currencyCode: val(l.LaekumiseSummaValuutaKL) };
+        }
+        function mapObligation(k) {
+          return {
+            objectId: val(k.ObjektID),
+            statusCode: val(k.SeisundKL), statusDate: val(k.SeisundKP),
+            amount: val(k.ArvestatudSumma), currencyCode: val(k.ArvestatudSummaValuutaKL),
+            paidAmount: val(k.TasutudSumma), paidCurrencyCode: val(k.TasutudSummaValuutaKL),
+            fulfilled: k.Taidetud === 'true' || k.Taidetud === true,
+            fulfilmentDetailCode: val(k.TaitmiseTapsustusKL),
+            cancelled: k.Tyhistatud === 'true' || k.Tyhistatud === true,
+            released: k.Vabastatud === 'true' || k.Vabastatud === true,
+            enforcementStartDate: val(k.RakendumiseAlgusKP), enforcementEndDate: val(k.RakendumiseLoppKP),
+            enforcementDeadline: val(k.RakendamiseTahtaegKP), closureDate: val(k.SulgemiseKP),
+            explanation: val(k.Selgitus),
+            receipts: toArray(k.Laekumised && k.Laekumised.item).map(mapReceipt),
+            decision: mapDecision(k.KohustiseMaaranudToiming)
+          };
+        }
+        var out = [];
+        if (response_data && !isNil(response_data)) {
+          toArray(response_data.KarrIsikuteValjavote && response_data.KarrIsikuteValjavote.item).forEach(function(v){
+            toArray(v.Isik && v.Isik.Kohustised && v.Isik.Kohustised.item).forEach(function(k){ out.push(mapObligation(k)); });
+          });
+        }
+        return { queriedAt: (response_data && !isNil(response_data)) ? val(response_data.ParinguTegemiseAeg) : null, obligations: out };
+      })()}
+  next: collectClassifierIds
+
+# Kogub kõik *Code väljad, mille nimed tuleb klassifikaatorist leida.
+collectClassifierIds:
+  assign:
+    classifier_ids: >-
+      ${(function(){
+        var ids = {};
+        function walk(x){
+          if (x == null || typeof x !== 'object') return;
+          if (Array.isArray(x)) { x.forEach(walk); return; }
+          Object.keys(x).forEach(function(k){
+            var v = x[k];
+            if (/Code$/.test(k) && (typeof v === 'number' || (typeof v === 'string' && /^\\d+$/.test(v)))) ids[v] = true;
+            else walk(v);
+          });
+        }
+        walk(mapped.obligations);
+        return Object.keys(ids).map(Number);
+      })()}
+  next: checkHasObligations
+
+checkHasObligations:
+  switch:
+    - condition: "${mapped.obligations.length === 0}"
+      next: logSuccessNotFound
+  next: callClassifiers
+
+callClassifiers:
+  call: http.post
+  args:
+    url: "[#LJVIS_XTR]/etoimik/AnnaKlassifikaatorid"
+    headers:
+      x-internal-service-token: "[#INTERNAL_COMMUNICATION_KEY]"
+      type: json
+    body:
+      userId: ${x_road_user_id}
+  result: classifierResponse
+  next: resolveClassifierNames
+
+# Klassifikaatorite ebaõnnestumine ei riku päringut: nimed jäävad tühjaks ja UI näitab koode.
+resolveClassifierNames:
+  assign:
+    result_data: >-
+      ${(function(){
+        function toArray(x) { return x ? (Array.isArray(x) ? x : [x]) : []; }
+        var ok = classifierResponse.response.status >= 200 && classifierResponse.response.status < 300;
+        var names = {};
+        if (ok) {
+          var body = classifierResponse.response.body || {};
+          var sb = body.body ? body.body : body;
+          var key = Object.keys(sb).find(function(k){ return k.endsWith('AnnaKlassifikaatoridResponse'); });
+          var resp = key ? sb[key] : null;
+          var items = toArray(resp && resp.response && resp.response.item);
+          var wanted = {};
+          classifier_ids.forEach(function(id){ wanted[id] = true; });
+          items.forEach(function(kl){
+            toArray(kl.KLVaartused && kl.KLVaartused.item).forEach(function(v){
+              var id = Number(v.ObjektID);
+              if (wanted[id]) names[id] = { name: v.Vaartus, shortName: v.LyhiVaartus };
+            });
+          });
+        }
+        function label(code) { return (code != null && names[code]) ? names[code].name : null; }
+        function qualLabel(q) {
+          var codex = (q.codexCode != null && names[q.codexCode]) ? (names[q.codexCode].shortName || names[q.codexCode].name) : null;
+          if (q.paragraph && codex) {
+            var s = codex + ' § ' + q.paragraph + (q.paragraphPrim || '');
+            if (q.subsection) s += ' lg ' + q.subsection + (q.subsectionPrim || '');
+            if (q.point) s += ' p ' + q.point + (q.pointPrim || '');
+            return s;
+          }
+          return q.shortText || q.text || null;
+        }
+        mapped.obligations.forEach(function(o){
+          o.statusName = label(o.statusCode);
+          o.currencyName = label(o.currencyCode);
+          o.fulfilmentDetailName = label(o.fulfilmentDetailCode);
+          o.receipts.forEach(function(r){ r.currencyName = label(r.currencyCode); });
+          o.decision.sanctions.forEach(function(s){
+            s.typeName = label(s.typeCode);
+            s.subTypeName = label(s.subTypeCode);
+            s.subSubTypeName = label(s.subSubTypeCode);
+            s.convictionPoints.forEach(function(cp){
+              cp.qualifications.forEach(function(q){ q.label = qualLabel(q); });
+            });
+          });
+          o.decision.legalBasis.forEach(function(q){ q.label = qualLabel(q); });
+        });
+        return { queriedAt: mapped.queriedAt, obligations: mapped.obligations, classifiersResolved: ok };
+      })()}
+  next: logSuccessFound
+
+logSuccessFound:
+  call: http.post
+  args:
+    url: "[#LJVIS_RESQL]/xroad/log_integration"
+    headers:
+      Authorization: "Bearer [#RESQL_INTER_SERVICE_TOKEN]"
+      x-internal-service-token: "[#INTERNAL_COMMUNICATION_KEY]"
+      type: json
+    body:
+      service_code: "etoimik.LeiaIsikuteKehtivadKaristused.v6"
+      request_xml: "${JSON.stringify(xtr_request_body)}"
+      response_xml: "${JSON.stringify(xtrResponse.response.body)}"
+      duration_ms: "${new Date().getTime() - start_time}"
+      success: true
+      error_message: ""
+      person_identifier: "${personal_code || registry_code || ''}"
+      source_type: ${source_type}
+      source_record_id: ${source_record_id}
+      result_status: "found"
+  result: logResult
+  next: returnFoundResult
+
+returnFoundResult:
+  status: 200
+  return: "${({data: result_data})}"
+  next: end
+
+# Kehtivaid karistusi ei ole: kehtiv, mitte-veaga tulemus. Andmed on tühja loendiga,
+# et UI saaks näidata "kehtivaid karistusi ei leitud".
+logSuccessNotFound:
+  call: http.post
+  args:
+    url: "[#LJVIS_RESQL]/xroad/log_integration"
+    headers:
+      Authorization: "Bearer [#RESQL_INTER_SERVICE_TOKEN]"
+      x-internal-service-token: "[#INTERNAL_COMMUNICATION_KEY]"
+      type: json
+    body:
+      service_code: "etoimik.LeiaIsikuteKehtivadKaristused.v6"
+      request_xml: "${JSON.stringify(xtr_request_body)}"
+      response_xml: "${JSON.stringify(xtrResponse.response.body)}"
+      duration_ms: "${new Date().getTime() - start_time}"
+      success: true
+      error_message: ""
+      person_identifier: "${personal_code || registry_code || ''}"
+      source_type: ${source_type}
+      source_record_id: ${source_record_id}
+      result_status: "not_found"
+  result: logResult
+  next: returnNotFoundResult
+
+returnNotFoundResult:
+  status: 200
+  return: "${({data: {queriedAt: mapped.queriedAt, obligations: [], classifiersResolved: true}})}"
+  next: end
+
+logFailure:
+  call: http.post
+  args:
+    url: "[#LJVIS_RESQL]/xroad/log_integration"
+    headers:
+      Authorization: "Bearer [#RESQL_INTER_SERVICE_TOKEN]"
+      x-internal-service-token: "[#INTERNAL_COMMUNICATION_KEY]"
+      type: json
+    body:
+      service_code: "etoimik.LeiaIsikuteKehtivadKaristused.v6"
+      request_xml: "${JSON.stringify(xtr_request_body)}"
+      response_xml: "${JSON.stringify(xtrResponse.response.body)}"
+      duration_ms: "${new Date().getTime() - start_time}"
+      success: false
+      error_message: "${'XTR HTTP ' + xtrResponse.response.status}"
+      person_identifier: "${personal_code || registry_code || ''}"
+      source_type: ${source_type}
+      source_record_id: ${source_record_id}
+      result_status: "error"
+  result: logResult
+  next: returnXtrError
+
+returnXtrError:
+  status: 502
+  return: '{"error": "XTR_ERROR", "message": "e-Toimiku päring ebaõnnestus"}'
+  next: end
+
+returnForbidden:
+  status: 403
+  return: '{"error": "FORBIDDEN", "message": "Karistusregistri õigus puudub"}'
+  next: end
+
+returnPersonIdBothMethods:
+  status: 400
+  return: '{"error": "PERSON_ID_AMBIGUOUS", "message": "Only one of personalCode or firstName+lastName+birthDate may be provided"}'
+  next: end
+
+returnPersonIdRequired:
+  status: 400
+  return: '{"error": "PERSON_ID_REQUIRED", "message": "One of personalCode or firstName+lastName+birthDate is required"}'
+  next: end
+
+returnPersonIdIncompleteNameGroup:
+  status: 400
+  return: '{"error": "PERSON_ID_INCOMPLETE_NAME_GROUP", "message": "firstName, lastName and birthDate must all be provided together"}'
+  next: end
+
+returnRegistryCodeInvalid:
+  status: 400
+  return: '{"error": "REGISTRY_CODE_INVALID", "message": "registryCode must be 8 digits"}'
+  next: end
+
+returnBirthDateInvalid:
+  status: 400
+  return: '{"error": "BIRTH_DATE_INVALID", "message": "birthDate must be yyyy-MM-dd"}'
+  next: end
