@@ -100,6 +100,97 @@
       ]
     },
     {
+      "name": "POST compound-form/read/related-by-person — no permission → 403",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "Cookie",
+            "value": "{{cookie_noperm}}"
+          }
+        ],
+        "url": {
+          "raw": "{{api_url}}/ljvis/v1/control-forms/compound-form/read/related-by-person",
+          "host": [
+            "{{api_url}}"
+          ],
+          "path": [
+            "ljvis",
+            "v1",
+            "control-forms",
+            "compound-form",
+            "read",
+            "related-by-person"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\"personalCodeEe\": \"38001010000\", \"firstName\": \"CI\", \"lastName\": \"Tester\"}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('status 403', () => pm.response.to.have.status(403));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "POST compound-form/read/related-by-person — happy path → 200, array",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "Cookie",
+            "value": "{{cookie_admin}}"
+          }
+        ],
+        "url": {
+          "raw": "{{api_url}}/ljvis/v1/control-forms/compound-form/read/related-by-person",
+          "host": [
+            "{{api_url}}"
+          ],
+          "path": [
+            "ljvis",
+            "v1",
+            "control-forms",
+            "compound-form",
+            "read",
+            "related-by-person"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\"personalCodeEe\": \"38001010000\", \"firstName\": \"CI\", \"lastName\": \"Tester\"}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('status 200', () => pm.response.to.have.status(200));",
+              "pm.test('array', () => pm.expect(pm.response.json().response).to.be.an('array'));"
+            ]
+          }
+        }
+      ]
+    },
+    {
       "name": "POST compound-form/edit/save — create (happy path) → 200, koond- number, version 1",
       "request": {
         "method": "POST",

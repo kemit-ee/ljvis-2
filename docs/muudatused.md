@@ -2,6 +2,16 @@
 
 Ülevaade LJVIS2 kasutajale nähtavatest muudatustest, uusim üleval.
 
+## 2026-12-08
+
+### Koondvorm: juhi andmete kõrval kuvatakse sama isiku varasemad kontrollkaardid
+
+- Kui juht või meeskonnaliige on tuvastatud (nimi ja isikukood või sünniaeg, nt pärast rahvastikuregistri otsingut), kuvatakse tema andmete kõrval isikuga seotud koondkontrollkaartide arv ja nimekiri. Alamvormid on koondkaardi all taandega. Nimekiri on nähtav vormi loomisel, vaatamisel ja muutmisel.
+- Näidatakse ainult kinnitatud ja avalikustatud alamvorme. Link on ainult avalikustatud vormil ja avaneb uues brauserikaardis.
+- Rikkumisega alamvorm ja selle koondkaart on punased ja märgitud sõnaga „Rikkumisega“.
+- Isik sobitatakse Eesti või välisriigi isikukoodi või eesnime, perekonnanime ja sünniaja järgi. Juhi sõidu- ja puhkeaja vorm kuulub nimekirja ainult siis, kui isik oli sellel kontrollil juht, meeskonnaliikme vorm siis, kui vorm on koostatud tema kohta.
+- Uus päring `POST /v1/control-forms/compound-form/read/related-by-person`, uus DSL-test `DSL-tests/forms/related-by-person.test.yml`.
+
 ## 2026-11-30
 
 ### ERRU: CGR/CTUD töötaja käivitub kohe vastuvõtul, mitte järjekorra kaudu

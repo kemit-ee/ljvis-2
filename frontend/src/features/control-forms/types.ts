@@ -649,3 +649,25 @@ export interface FormSearchFilters {
   /** VR only - applied sanction code, exact match */
   vrSanctionCode: string;
 }
+
+/** Üks rida päringust related-by-person: isiku varasema koondkaardi kinnitatud alamvorm. */
+export interface RelatedDriverSubForm {
+  compoundFormKey: number;
+  compoundFormNumber: string | null;
+  compoundStatus: string;
+  controlDate: string | null;
+  formType: string;
+  formKey: number;
+  formNumber: string | null;
+  status: string;
+  hasViolation: boolean;
+}
+
+export interface RelatedDriverQuery {
+  personalCodeEe: string;
+  personalCodeForeign: string;
+  firstName: string;
+  lastName: string;
+  birthDate: string;
+  excludeFormKey: string;
+}
