@@ -32,6 +32,11 @@ const obligation = {
   offenceDate: '2026-09-11T00:00:00',
   enforcementDeadline: '2026-11-12T00:00:00',
   caseNumbers: ['910000000001'],
+  decisionDate: '2026-10-05T00:00:00',
+  decisions: [{ number: '9100,26,000001/1', typeName: 'Kiirmenetluse otsus' }],
+  replaces: [{ subTypeName: 'Arest', durationDays: 2 }],
+  probation: true,
+  collectionStatusName: 'Sundtäitmisel',
   authorities: ['Testamet Testtalitus'],
   remarks: ['Testmärkus'],
   qualifications: [{ label: 'LS § 217 lg 1' }, { label: 'LS § 249 lg 2' }],
@@ -89,6 +94,7 @@ describe('ValidPenaltiesCard', () => {
 
   it('marks a terminated penalty and leaves it out of the totals', async () => {
     vi.mocked(queryValidPenalties).mockResolvedValue({
+      subjects: [{ name: 'TEST ISIK', birthDate: '1962-10-05T00:00:00', sexName: 'Mees' }],
       obligations: [obligation, { ...obligation, objectId: 78, amount: 300, terminated: true }],
       classifiersResolved: true,
     });
@@ -96,6 +102,12 @@ describe('ValidPenaltiesCard', () => {
     fireEvent.click(screen.getByText('validPenalties.queryButton'));
     await waitFor(() => expect(screen.getByText('validPenalties.terminated')).toBeTruthy());
     expect(screen.getByText(/validPenalties.count: 1;.*validPenalties.total: 1\s?200,00\sEUR.*terminatedCount: 1/)).toBeTruthy();
+    expect(screen.getByText(/^TEST ISIK.*05\.10\.1962$/)).toBeTruthy();
+    expect(screen.getAllByText('Kiirmenetluse otsus 9100,26,000001/1')).toHaveLength(2);
+    expect(screen.getAllByText(/validPenalties.replaces: Arest 2 validPenalties.days/)).toHaveLength(2);
+    expect(screen.getAllByText('validPenalties.probation')).toHaveLength(2);
+    expect(screen.getAllByText(/Sundtäitmisel/)).toHaveLength(2);
+    expect(screen.getByText('validPenalties.sex: Mees')).toBeTruthy();
   });
 
   it('queries by name and birth date for a foreign person', async () => {

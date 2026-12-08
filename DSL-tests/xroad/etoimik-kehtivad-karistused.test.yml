@@ -36,6 +36,9 @@ tests:
                 item:
                   Isik:
                     Kood: '36210050000'
+                    Koosnimi: TEST ISIK
+                    SuguKL: 9009
+                    SynniKP: '1962-10-05T00:00:00'
                     Kohustised:
                       item:
                         - ObjektID: 79
@@ -45,6 +48,9 @@ tests:
                         - ObjektID: 77
                           SeisundKL: 9001
                           TyypKL: 9004
+                          AllutadaKaitumiskontrollile: true
+                          OsaMaksed:
+                            item: {SundtaitmiseSeisundKL: 9007}
                           LiikKL: 9005
                           ArvestatudSumma: {'@xsi:nil': '1'}
                           MoistetudSumma: 1200
@@ -68,6 +74,9 @@ tests:
                           Toimingud:
                             item:
                               Menetlus: {MenetluseNR: 910000000001}
+                              ToiminguNR: '9100,26,000001/1'
+                              LiikKL: 9008
+                              AlgusKP: '2026-10-06T00:00:00'
                               Markused: Testmärkus
                               ToiminguMenetlejad:
                                 item: {Isik: {OrganisatsiooniyksusCSV: Testamet Testtalitus}}
@@ -75,7 +84,7 @@ tests:
                                 item: {OlekKL: 102540, AlgusKP: '2026-11-13T00:00:00'}
                         - ObjektID: 78
                           LopetatavadKohustised:
-                            item: {ObjektID: 79}
+                            item: {ObjektID: 79, MoistetudSumma: 300, MoistetudSummaValuutaKL: 9002}
                           AluseksOlevadSyydistusPunktid:
                             item:
                               KvalifikatsiooniParagrahvid:
@@ -95,6 +104,9 @@ tests:
                     - {ObjektID: 9001, Vaartus: Jõustunud, LyhiVaartus: Jõust}
                     - {ObjektID: 9002, Vaartus: EUR, LyhiVaartus: EUR}
                     - {ObjektID: 9005, Vaartus: Rahatrahv, LyhiVaartus: RT}
+                    - {ObjektID: 9007, Vaartus: Sundtäitmisel, LyhiVaartus: ST}
+                    - {ObjektID: 9008, Vaartus: Kiirmenetluse otsus, LyhiVaartus: KO}
+                    - {ObjektID: 9009, Vaartus: Mees, LyhiVaartus: M}
                     - {ObjektID: 9006, Vaartus: Liiklusseadus, LyhiVaartus: LS}
     - url_matches: /resql/xroad/log_integration
       method: POST
@@ -118,8 +130,15 @@ tests:
       response:
         data:
           classifiersResolved: true
+          subjects:
+          - {name: TEST ISIK, identifier: '36210050000', birthDate: '1962-10-05T00:00:00', sexName: Mees}
           obligations:
-          - statusName: Jõustunud
+          - decisionDate: '2026-10-06T00:00:00'
+            decisions:
+            - {number: '9100,26,000001/1', typeName: Kiirmenetluse otsus}
+            probation: true
+            collectionStatusName: Sundtäitmisel
+            statusName: Jõustunud
             subTypeName: Rahatrahv
             currencyName: EUR
             amount: 1200
@@ -137,6 +156,8 @@ tests:
             terminated: true
           - objectId: 78
             terminated: false
+            replaces:
+            - {amount: 300, currencyName: EUR}
             qualifications:
             - label: LS § 217 lg 1
             - label: LS § 249 lg 2

@@ -143,6 +143,7 @@ extractResponseNode:
 # ({"@xsi:nil":"1"}) tähendab tühja väärtust, mitte viga. Karistuse liik, kvalifikatsioon,
 # süüteo aeg, summa ja menetlus on teenuse vastuses otse kohustise (Sanktsioon) küljes;
 # KohustiseMaaranudToiming on selles teenuses tühi.
+# Otsuse kuupäev on toimingu AlgusKP: süüdistuspunkti LahendiKP võib kuuluda hilisemale lahendile.
 # Otsuse jõustumise kuupäev on toimingu olek 102540 (jõustunud); RakendumiseAlgusKP on
 # tavaliselt otsuse tegemise päev. Kohustis, mis on mõne teise kohustise
 # LopetatavadKohustised loetelus, on lõpetatud (nt trahv asendatud teise karistusega).
@@ -181,6 +182,18 @@ mapObligations:
           });
           return unique(out);
         }
+        // Põhiväljad, mis on ühised kohustisel ja selle poolt lõpetatud kohustisel.
+        function mapPenalty(k) {
+          var imposed = val(k.MoistetudSumma);
+          return {
+            typeCode: val(k.TyypKL), subTypeCode: val(k.LiikKL),
+            amount: imposed != null ? imposed : val(k.ArvestatudSumma),
+            currencyCode: imposed != null ? val(k.MoistetudSummaValuutaKL) : val(k.ArvestatudSummaValuutaKL),
+            dayRates: val(k.MoistetudPaevamaaradeArv),
+            durationYears: val(k.MoistetudAastaid), durationMonths: val(k.MoistetudKuid),
+            durationDays: val(k.MoistetudPaevi), durationHours: val(k.MoistetudTunde)
+          };
+        }
         function mapObligation(k) {
           var points = items(k.AluseksOlevadSyydistusPunktid);
           var events = items(k.AluseksOlevadSyyteosyndmused);
@@ -190,21 +203,19 @@ mapObligations:
             if (reference) qualifications.push({ label: reference });
             else items(cp.KvalifikatsiooniParagrahvid).forEach(function(q){ qualifications.push(mapParagraph(q)); });
           });
-          var imposed = val(k.MoistetudSumma);
-          return {
+          return Object.assign(mapPenalty(k), {
             objectId: val(k.ObjektID),
-            typeCode: val(k.TyypKL), subTypeCode: val(k.LiikKL),
             qualifications: qualifications,
             offenceDate: first(events.map(function(e){ return val(e.ToimumiseAlgusKP); }).concat(points.map(function(cp){ return val(cp.AlgusKP); }))),
+            decisionDate: first(items(k.Toimingud).map(function(a){ return val(a.AlgusKP); }).concat(points.map(function(cp){ return val(cp.LahendiKP); }))),
+            decisions: items(k.Toimingud).map(function(a){ return { number: val(a.ToiminguNR) == null ? null : String(val(a.ToiminguNR)), typeCode: val(a.LiikKL) }; }),
+            replaces: items(k.LopetatavadKohustised).map(mapPenalty),
+            probation: k.AllutadaKaitumiskontrollile === 'true' || k.AllutadaKaitumiskontrollile === true,
+            collectionStatusCode: first(items(k.OsaMaksed).map(function(m){ return val(m.SundtaitmiseSeisundKL); })),
             caseNumbers: unique(items(k.Toimingud).map(function(a){ var n = a.Menetlus ? val(a.Menetlus.MenetluseNR) : null; return n == null ? null : String(n); })),
             authorities: authorities(k),
             remarks: unique(items(k.Toimingud).map(function(a){ return val(a.Markused); }).concat([val(k.Selgitus)])),
             statusCode: val(k.SeisundKL), statusDate: val(k.SeisundKP),
-            amount: imposed != null ? imposed : val(k.ArvestatudSumma),
-            currencyCode: imposed != null ? val(k.MoistetudSummaValuutaKL) : val(k.ArvestatudSummaValuutaKL),
-            dayRates: val(k.MoistetudPaevamaaradeArv),
-            durationYears: val(k.MoistetudAastaid), durationMonths: val(k.MoistetudKuid),
-            durationDays: val(k.MoistetudPaevi), durationHours: val(k.MoistetudTunde),
             paidAmount: val(k.TasutudSumma), paidCurrencyCode: val(k.TasutudSummaValuutaKL),
             fulfilled: k.Taidetud === 'true' || k.Taidetud === true,
             fulfilmentDetailCode: val(k.TaitmiseTapsustusKL),
@@ -214,9 +225,10 @@ mapObligations:
             enforcementDeadline: val(k.RakendamiseTahtaegKP), closureDate: val(k.SulgemiseKP),
             explanation: val(k.Selgitus),
             receipts: items(k.Laekumised).map(mapReceipt)
-          };
+          });
         }
         var out = [];
+        var subjects = [];
         var terminated = {};
         function collectTerminated(k) {
           items(k.LopetatavadKohustised).forEach(function(t){
@@ -226,13 +238,24 @@ mapObligations:
         }
         if (response_data && !isNil(response_data)) {
           toArray(response_data.KarrIsikuteValjavote && response_data.KarrIsikuteValjavote.item).forEach(function(v){
+            if (v.Isik && (val(v.Isik.Koosnimi) || val(v.Isik.Nimi))) {
+              var p = v.Isik;
+              // Isikukood ei tohi lõppeda "Code"-ga, muidu otsitaks seda klassifikaatorist.
+              subjects.push({
+                name: val(p.Koosnimi) || val(p.Nimi), identifier: val(p.Kood) == null ? null : String(val(p.Kood)),
+                birthDate: val(p.SynniKP), deathDate: val(p.SurmaKP), birthPlace: val(p.Synnikoht),
+                previousNames: val(p.EelnevadKoosnimedCSV),
+                sexCode: val(p.SuguKL), citizenshipCode: val(p.KodakondsusKL), motherTongueCode: val(p.EmakeelKL),
+                educationCode: val(p.HaridusKL), maritalStatusCode: val(p.PerekonnaseisKL)
+              });
+            }
             toArray(v.Isik && v.Isik.Kohustised && v.Isik.Kohustised.item).forEach(function(k){ collectTerminated(k); out.push(mapObligation(k)); });
           });
         }
         out.forEach(function(o){ o.terminated = o.objectId != null && terminated[o.objectId] === true; });
         // Uuemad süüteod ees, kuupäevata kirjed lõpus.
         out.sort(function(a, b){ return String(b.offenceDate || '').localeCompare(String(a.offenceDate || '')); });
-        return { queriedAt: (response_data && !isNil(response_data)) ? val(response_data.ParinguTegemiseAeg) : null, obligations: out };
+        return { queriedAt: (response_data && !isNil(response_data)) ? val(response_data.ParinguTegemiseAeg) : null, subjects: subjects, obligations: out };
       })()}
   next: collectClassifierIds
 
@@ -252,6 +275,7 @@ collectClassifierIds:
           });
         }
         walk(mapped.obligations);
+        walk(mapped.subjects);
         return Object.keys(ids).map(Number);
       })()}
   next: checkHasObligations
@@ -309,6 +333,9 @@ resolveClassifierNames:
           }
           return q.shortText || q.text || null;
         }
+        mapped.subjects.forEach(function(p){
+          ['sex', 'citizenship', 'motherTongue', 'education', 'maritalStatus'].forEach(function(f){ p[f + 'Name'] = label(p[f + 'Code']); });
+        });
         mapped.obligations.forEach(function(o){
           o.statusName = label(o.statusCode);
           o.currencyName = label(o.currencyCode);
@@ -316,9 +343,12 @@ resolveClassifierNames:
           o.receipts.forEach(function(r){ r.currencyName = label(r.currencyCode); });
           o.typeName = label(o.typeCode);
           o.subTypeName = label(o.subTypeCode);
+          o.collectionStatusName = label(o.collectionStatusCode);
+          o.decisions.forEach(function(d){ d.typeName = label(d.typeCode); });
+          o.replaces.forEach(function(r){ r.typeName = label(r.typeCode); r.subTypeName = label(r.subTypeCode); r.currencyName = label(r.currencyCode); });
           o.qualifications.forEach(function(q){ if (!q.label) q.label = qualLabel(q); });
         });
-        return { queriedAt: mapped.queriedAt, obligations: mapped.obligations, classifiersResolved: ok };
+        return { queriedAt: mapped.queriedAt, subjects: mapped.subjects, obligations: mapped.obligations, classifiersResolved: ok };
       })()}
   next: logSuccessFound
 
