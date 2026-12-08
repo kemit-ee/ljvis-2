@@ -4,6 +4,10 @@
 
 ## 2026-12-08
 
+### E-toimiku kehtivad karistused: menetleja asutus
+
+- Karistuste tabelis on uus veerg „Menetleja asutus“.
+
 ### E-toimiku kehtivad karistused: jõustumise kuupäev, lõpetatud karistused ja järjestus
 
 - Parandatud: „Otsuse jõustumise kuupäev“ näitab jõustumise päeva, mitte otsuse tegemise päeva.
