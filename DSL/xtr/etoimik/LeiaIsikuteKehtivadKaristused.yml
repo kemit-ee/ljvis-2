@@ -17,6 +17,9 @@ method: POST
 # nagu AnnaIsikuKvalifikatsioonid.yml; subsystem_code tuleb Ruuteri konstandist
 # ETOIMIK_SUBSYSTEM_CODE (dev keskkonnas `etoimik-arendus`).
 #
+# WSDL-is on Isik abstraktne tüüp: igal Isik-elemendil peab olema xsi:type
+# (Jareleparija = asutus, Kasutaja = ametnik), muidu vastab teenus Client.InvalidQuery.
+#
 # Päringu element-järjekord on XSD sequence: Jareleparija, Kasutaja, KontrollitavIsik,
 # ParinguAndmed. Isik-tüübi sees on baastüübi väljad (Kood, Nimi) enne FyysilineIsik
 # laiendusvälju (Eesnimi, SynniKP), seega järjekord Kood, Nimi, Eesnimi, SynniKP on õige.
@@ -47,8 +50,8 @@ envelope: >
   <soapenv:Body>
   <et:LeiaIsikuteKehtivadKaristused>
   <request>
-  {{#if inquirer_code}}<Jareleparija><Kood>{{inquirer_code}}</Kood></Jareleparija>{{else}}<Jareleparija xsi:nil="true"/>{{/if}}
-  {{#if user_code}}<Kasutaja><Kood>{{user_code}}</Kood></Kasutaja>{{else}}<Kasutaja xsi:nil="true"/>{{/if}}
+  {{#if inquirer_code}}<Jareleparija xsi:type="et:JuriidilineIsik"><Kood>{{inquirer_code}}</Kood></Jareleparija>{{else}}<Jareleparija xsi:nil="true"/>{{/if}}
+  {{#if user_code}}<Kasutaja xsi:type="et:FyysilineIsik"><Kood>{{user_code}}</Kood></Kasutaja>{{else}}<Kasutaja xsi:nil="true"/>{{/if}}
   <KontrollitavIsik>
   {{#if registry_code}}
   <item xsi:type="et:JuriidilineIsik">
