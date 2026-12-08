@@ -2,7 +2,7 @@
 
 Ülevaade LJVIS2 kasutajale nähtavatest muudatustest, uusim üleval.
 
-## 2026-12-01
+## 2026-12-08
 
 ### Uus õigus „Ettevõtte raskest rikkumisest teavitamine“
 
@@ -10,6 +10,14 @@
 - Kehtib sõidu- ja puhkeaja vormidel (juht, kaasjuht), TRAM-i kontrollkaardil, mootorsõiduki ja haagise tehnovormil ning välisriigi rikkumise kaardil. Vormi täitmiseks on endiselt vaja vormi kirjutusõigust.
 - Välisriigi rikkumise kaardil jääb õiguseta kasutaja salvestamisel ja kinnitamisel varem märgitud linnuke muutmata. Juba tellitud teavitus läheb avalikustamisel teele ka siis, kui avalikustajal õigust ei ole.
 - **Pärast paigaldust:** õigus lisatakse automaatselt ainult grupile „Super Admin Group“. Teistele gruppidele, kes peavad vedajat teavitama (näiteks Transpordiameti grupid), lisab haldur selle grupihalduse vaates.
+
+## 2026-12-02
+
+### ERRU: sissetulevate CTUD ja CGR päringute MTR-otsing kasutab päris MTR-i
+
+- Dev, test, prelive ja live keskkonnas vastab sissetulev CTUD ja CGR päringule nüüd päris MTR (X-tee `checkCommunityLicence` ja `checkTransportManagerGoodRepute` XTR-i kaudu), mitte Ruuteri mock. Konstandid `ERRU_MTR_ENDPOINT` ja `ERRU_CGR_MTR_ENDPOINT` osutavad `erru/ctud/lookup-mtr` ja `erru/cgr/lookup-mtr` endpointidele; väärtused kirjutab devops repo.
+- Lokaalne compose ja CI jäävad mockile. MTR-i tehniline tõrge annab 502 ja päring jääb korratavaks (mitte vale "ei leitud" vastus).
+- Kasutajale nähtavat muudatust ei ole.
 
 ## 2026-11-30
 
