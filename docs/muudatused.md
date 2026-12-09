@@ -2,6 +2,12 @@
 
 Ülevaade LJVIS2 kasutajale nähtavatest muudatustest, uusim üleval.
 
+## 2026-12-09
+
+### TIM 0.5.0-alpha
+
+- Autentimisteenus (TIM) uuendati versioonile 0.5.0-alpha (varem 0.4.1-alpha). Sessiooni- ja JWT-küpsis on nüüd `SameSite=Strict` (oli `Lax`) ning TIM kontrollib käivitumisel nõrku vaikeväärtusi (`APP_ENV=prod|staging` korral keeldub käivitumast; meie keskkondades `APP_ENV` TIM-ile seatud ei ole, seega ainult hoiatused). Sisselogimise vool tuleb pärast paigaldust testis üle kontrollida.
+
 ## 2026-12-08
 
 ### E-toimiku kehtivad karistused: täiendavad andmed

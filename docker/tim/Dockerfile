@@ -1,7 +1,7 @@
-# TIM 0.4.1+ on distroless (no shell, no apt, no tini, runs as UID 65532).
+# TIM 0.5.0+ on distroless (no shell, no apt, no tini, runs as UID 65532).
 # Anything that needs a shell (RSA key generation, TARA-Mock CA hand-off) is
 # done by the tim-init one-shot service (docker/tim/Dockerfile.init); TIM
 # itself only gets the config file.
-FROM turnerrainer/tim:0.4.1-alpha@sha256:8eadeb9075bd6b7ab948787e054178e6b072556c8a3197b258796d5a5a9e6117
+FROM turnerrainer/tim:0.5.0-alpha@sha256:025c58e220b01f6eb8259581cc8e60159db1163a240abde3ebda5b64b1f3a901
 
 COPY docker/tim/tim.yaml /app/tim.yaml

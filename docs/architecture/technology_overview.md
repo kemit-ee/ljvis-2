@@ -13,7 +13,7 @@ Sellel lehel on ülevaade infosüsteemis kasutatavatest peamistest tehnoloogiate
 | Resql | SQL-päringute teenus | 0.3.0-alpha | `turnerrainer/resql:0.3.0-alpha` + digest | 2026-09-10 | DEV/CI | |
 | DataMapper | Andmete teisendamine | 0.2.1-alpha | `turnerrainer/datamapper:0.2.1-alpha` + digest | 2026-09-18 | DEV/CI | `APP_ENV=dev` lisatud env_safety gate'i tõttu (vt versiooniajalugu). |
 | XTR | X-tee väljumispunkt; LJVIS1 SOAP-lepingu pakkumine | 0.5.0-rc | `turnerrainer/xtr:0.5.0-rc` (lokaal); release Dockerfile digest `sha256:634b1147…` | 2026-10-05 | DEV/CI/PROD | Versioon on fikseeritud nii lokaalses Compose'is kui release-image'is. Release-image sisaldab `DSL/xtr` (`/DSL`) ja WSDL-i (`/wsdl`); vt [XTR SOAP juhend](../xtee/09-xtr-soap.md). |
-| TIM | TARA identiteediteenus | 0.3.0-alpha | `turnerrainer/tim:0.3.0-alpha` + digest | 2026-09-07 | DEV/CI | |
+| TIM | TARA identiteediteenus | 0.5.0-alpha | `turnerrainer/tim:0.5.0-alpha` + digest | 2026-12-03 | DEV/CI | |
 | Nysiis | ERRU sõnumite teenus | määramata | `eclipse-temurin:21-jdk-alpine` / `eclipse-temurin:21-jre-alpine` | 2026-08-19 | DEV/CI | Rakenduse versiooni projekt ei määra. |
 | TARA mock | Arenduse autentimise mock | määramata | `golang:latest`, `debian:bookworm-slim` | 2026-09-07 | DEV/CI | Ainult arendus- ja CI-keskkonnas. |
 | S3 proxy | Manuste objektisalvestuse API | 22 | `node:22-alpine` | 2026-07-13 | DEV/CI | |
