@@ -1,4 +1,4 @@
-FROM turnerrainer/ruuter:0.12.1-rc@sha256:2ab9ee4137bde226fa736d4f43a3f13fe55a6807f261bf62245f08e485b90ff3
+FROM turnerrainer/ruuter:0.14.0-rc@sha256:80962f226a49dfee6c8ba9a71c6d18aa02b170deceece2e87007613abcebc2b1
 
 # Upstream base is Debian 12 and lags behind security fixes (Trivy: libbrotli1
 # CVE-2026-111497 etc.). Pull in the available Debian updates on top of the
