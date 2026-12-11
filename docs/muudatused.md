@@ -2,6 +2,12 @@
 
 Ülevaade LJVIS2 kasutajale nähtavatest muudatustest, uusim üleval.
 
+## 2026-12-09
+
+### Resql 0.6.0-alpha
+
+- Andmebaasikiht (Resql) uuendati versioonile 0.6.0-alpha (varem 0.5.1-alpha). Lisandub valikuline jälgimise (OTLP) eksport, mis on vaikimisi väljas, ning turvaparandus sõltuvuses. Kasutajale muutust ei ole.
+
 ## 2026-12-08
 
 ### E-toimiku kehtivad karistused: täiendavad andmed
