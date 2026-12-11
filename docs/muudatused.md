@@ -4,6 +4,10 @@
 
 ## 2026-12-09
 
+### CronManager 0.3.0-alpha
+
+- Ajastatud tööde teenus (CronManager) uuendati versioonile 0.3.0-alpha (varem 0.2.4-alpha). Uus turvakontroll keeldub mitte-dev keskkonnas käivitumast, kui tööde kaustas on arenduse/mocki nimega faile; meie tööde nimed on kontrollitud ja sobivad. Kasutajale muutust ei ole.
+
 ### Ruuter 0.14.0-rc
 
 - Ruuter uuendati versioonile 0.14.0-rc (varem 0.12.1-rc). Muudatused: Ruuteri sammude logides ei kuvata enam konstantide (nt tokenite) lahendatud väärtusi, vaid sümbolkuju, ning lisandub valikuline jälgimise (OTLP) eksport, mis on vaikimisi väljas. Kasutajale muutust ei ole.
