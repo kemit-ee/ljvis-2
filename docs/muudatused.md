@@ -4,6 +4,10 @@
 
 ## 2026-12-09
 
+### XTR 0.6.1-rc
+
+- X-tee väljumispunkt (XTR) uuendati versioonile 0.6.1-rc (varem 0.5.0-rc). Upstream sisaldab nüüd XML-olemite (`&quot;` jt) parandust, seega kohalik XTR-i lähtekoodiehitus ja plaaster eemaldati. Uus XTR ei loe proxy keskkonnamuutujaid (`HTTP(S)_PROXY`, `ALL_PROXY`); meie keskkondades neid ei kasutata. Kasutajale muutust ei ole.
+
 ### CronManager 0.3.0-alpha
 
 - Ajastatud tööde teenus (CronManager) uuendati versioonile 0.3.0-alpha (varem 0.2.4-alpha). Uus turvakontroll keeldub mitte-dev keskkonnas käivitumast, kui tööde kaustas on arenduse/mocki nimega faile; meie tööde nimed on kontrollitud ja sobivad. Kasutajale muutust ei ole.

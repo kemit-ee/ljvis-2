@@ -1,6 +1,6 @@
 # XTR: SOAP mõlemas suunas
 
-Kasutame avaldatud `turnerrainer/xtr:0.5.0-rc` image'it. Olemasolevad väljuvate päringute DSL-id (`DSL/xtr`) jäävad kasutusse; SOAP-teenuste pakkumine lisandub samasse XTR-i.
+Kasutame avaldatud `turnerrainer/xtr:0.6.1-rc` image'it. Olemasolevad väljuvate päringute DSL-id (`DSL/xtr`) jäävad kasutusse; SOAP-teenuste pakkumine lisandub samasse XTR-i.
 
 ## Kuidas see töötab
 
@@ -159,7 +159,7 @@ XTR järgib XSD struktuuri, kuid ei valideeri kõiki kohustuslikke välju ega en
 
 ## Tootmisse paigaldus
 
-**Image.** `docker/xtr/Dockerfile` (GitLab `image-build`, nimi `xtr`) põhineb `turnerrainer/xtr:0.5.0-rc` digestil ning sisaldab `DSL/xtr` → `/DSL` ja `docker/xtr-inbound/wsdl` → `/wsdl` (failid loetavad mitte-root `xtr` kasutajale). Kontrolli pärast ehitamist, et XTR-i logis on `inbound SOAP endpoint registered … operations=[…6 operatsiooni…]`.
+**Image.** `docker/xtr/Dockerfile` (GitLab `image-build`, nimi `xtr`) põhineb `turnerrainer/xtr:0.6.1-rc` digestil ning sisaldab `DSL/xtr` → `/DSL` ja `docker/xtr-inbound/wsdl` → `/wsdl` (failid loetavad mitte-root `xtr` kasutajale). Kontrolli pärast ehitamist, et XTR-i logis on `inbound SOAP endpoint registered … operations=[…6 operatsiooni…]`.
 
 **`xtr.yaml` (paigalduskeskkonna konfiguratsioon, mitte see repo):**
 
@@ -202,7 +202,7 @@ Kohalik ringtest kinnitab sõnumite teisenduse ja rakenduse töötlemise. Päris
 
 Parandatud lepinguerinevused: Resql-i camelCase → vana WSDL-i väljad, `soiduki_nimi`/`soiduki_perekonnanimi`, suur algustäht `Kontrollid`, kuupäev → dateTime, kohustuslike stringide tühiväärtused ning tehnokontrolli täpsustusvalikute WSDL enum-id. V2 saab oma töötleja: algne S/V, `koostatud_ettekirjutus`, korduvad rikkumised ja pesastatud menetlusandmed. V1 nullidega reisijaloendurid ei tähenda enam automaatselt reisijatevedu.
 
-05.10.2026 (parandused): eraldi sünteetilises `ljvis-xtr-fix` teststendis (`docker-compose.ci.yml` koos teenusega `xtr-inbound`; avaldatud `turnerrainer/xtr:0.5.0-rc`, Ruuter.internal, Resql, PostgreSQL 17):
+05.10.2026 (parandused): eraldi sünteetilises `ljvis-xtr-fix` teststendis (`docker-compose.ci.yml` koos teenusega `xtr-inbound`; avaldatud `turnerrainer/xtr:0.6.1-rc`, Ruuter.internal, Resql, PostgreSQL 17):
 
 - SOAP-kollektsioon 118/118 ja `verify.py` (10 XSD-paari, 5 salvestatud kontrollvormi registri kaudu); REST-pakkujad 42 + 41; `labour-inspection` UI-kollektsioon 51/51 (`update.sql` hoiab nüüd `external_inspection_id`-d alles).
 - `repeat_test.py` 55 kontrolli: täpne, muudetud ja lukustatud kordus v1/v2 (409 → `Client` Fault, midagi ei salvestata); 16 samaaegset identset esmast päringut → üks kontrollvorm (v1, v2); 8 samaaegset erineva sisuga päringut → kõik 8 rakendatud ühe kontrollvormi hetktõmmistena; REST v3 12 samaaegset → üks kontrollvorm, leping muutmata; v1 `inspection_type` 8 loendurikombinatsiooni; arhiveerimisel eemaldatud kontrollvormi muudetud kordus → 409 (`archived`), uut kontrollvormi ei teki; sünteetiline RavenDB V2 → `07-transform-labour-inspection.sql` → SOAP kordus leiab migreeritud kontrollvormi; sama numbriline ID v1/v2 lepingus jääb kaheks kontrollvormiks.

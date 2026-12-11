@@ -386,7 +386,7 @@ services:
       context: .
       dockerfile: docker/xtr/Dockerfile
       args:
-        XTR_RUNTIME_IMAGE: turnerrainer/xtr@sha256:634b11471ff9c709f6b46cab18f7e85711d18df334a8b9a368f399a62bf1a9ca
+        XTR_RUNTIME_IMAGE: turnerrainer/xtr@sha256:3354b15007c0fb876c522a2f8069b4dbb209ecf0e5e5ea120f3abfb0e4428f14
     environment:
       - RUST_LOG=debug
       - XTR_KEYSTORE_PASSWORD=${XTR_KEYSTORE_PASSWORD:-defaultpassword}

@@ -56,7 +56,7 @@ PGPASSWORD=01234 psql -h localhost -p 5433 -U ljvis -d ljvis_db -c "
 
 ### XTR SOAP in both directions
 
-The CI stack service `xtr-inbound` runs the published `turnerrainer/xtr:0.5.0-rc`
+The CI stack service `xtr-inbound` runs the published `turnerrainer/xtr:0.6.1-rc`
 image: inbound SOAP on port **9095**, internal outbound JSON on **9094**
 (the `xtr` service stays a mock for the other X-tee dependencies).
 The CI outbound route loops back through the SOAP provider and real LJVIS2 handlers.
