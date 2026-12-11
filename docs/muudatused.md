@@ -8,6 +8,10 @@
 
 - Ruuter uuendati versioonile 0.14.0-rc (varem 0.12.1-rc). Muudatused: Ruuteri sammude logides ei kuvata enam konstantide (nt tokenite) lahendatud väärtusi, vaid sümbolkuju, ning lisandub valikuline jälgimise (OTLP) eksport, mis on vaikimisi väljas. Kasutajale muutust ei ole.
 
+### Resql 0.6.0-alpha
+
+- Andmebaasikiht (Resql) uuendati versioonile 0.6.0-alpha (varem 0.5.1-alpha). Lisandub valikuline jälgimise (OTLP) eksport, mis on vaikimisi väljas, ning turvaparandus sõltuvuses. Kasutajale muutust ei ole.
+
 ## 2026-12-08
 
 ### E-toimiku kehtivad karistused: täiendavad andmed
