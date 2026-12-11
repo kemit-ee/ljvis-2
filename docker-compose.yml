@@ -418,7 +418,7 @@ services:
 
   cronmanager:
     container_name: cronmanager
-    image: turnerrainer/cronmanager:0.2.4-alpha@sha256:3ab67dc6adc68b927ff00454dd9c24fb8f61e907b57621f885a220c7d3228cd6
+    image: turnerrainer/cronmanager:0.3.0-alpha@sha256:c14f8198f3bcf360a45cca077710d26eb20d6946aed0815e3fe8570073b17d53
     environment:
       - CRONMANAGER_CONFIG=/app/cronmanager.yaml
       # Required when binding outside loopback.
