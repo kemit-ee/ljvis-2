@@ -4,6 +4,10 @@
 
 ## 2026-12-09
 
+### TIM 0.5.0-alpha
+
+- Autentimisteenus (TIM) uuendati versioonile 0.5.0-alpha (varem 0.4.1-alpha). Sessiooni- ja JWT-küpsis on nüüd `SameSite=Strict` (oli `Lax`) ning TIM kontrollib käivitumisel nõrku vaikeväärtusi (`APP_ENV=prod|staging` korral keeldub käivitumast; meie keskkondades `APP_ENV` TIM-ile seatud ei ole, seega ainult hoiatused). Sisselogimise vool tuleb pärast paigaldust testis üle kontrollida.
+
 ### XTR 0.6.1-rc
 
 - X-tee väljumispunkt (XTR) uuendati versioonile 0.6.1-rc (varem 0.5.0-rc). Upstream sisaldab nüüd XML-olemite (`&quot;` jt) parandust, seega kohalik XTR-i lähtekoodiehitus ja plaaster eemaldati. Uus XTR ei loe proxy keskkonnamuutujaid (`HTTP(S)_PROXY`, `ALL_PROXY`); meie keskkondades neid ei kasutata. Kasutajale muutust ei ole.
