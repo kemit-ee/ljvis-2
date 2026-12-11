@@ -3,7 +3,7 @@
 # ei vaja enam kohalikku Rust-ehitust ega paigatud binaari) + ERRU 3.5 XSD-d + lane'i sidecar.
 # Kasutusel olev xtr.yaml ja per-keskkonna `erru.xml.yaml` (URL-id) tulevad chart'i ConfigMap'ist
 # (devops charts/erru-xml-adapter) ja asendavad siin küpsetatud dev-koopia.
-ARG XTR_RUNTIME_IMAGE=turnerrainer/xtr@sha256:babfaa902d09772af77caca0f7daa18f7ef7991e62e619a6ca8769f59b9f9c0b
+ARG XTR_RUNTIME_IMAGE=turnerrainer/xtr@sha256:3354b15007c0fb876c522a2f8069b4dbb209ecf0e5e5ea120f3abfb0e4428f14
 FROM ${XTR_RUNTIME_IMAGE}
 USER root
 COPY contracts/erru/3.5/*.xsd /erru/wsdl/erru/

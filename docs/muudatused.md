@@ -8,6 +8,22 @@
 
 - Autentimisteenus (TIM) uuendati versioonile 0.5.0-alpha (varem 0.4.1-alpha). Sessiooni- ja JWT-küpsis on nüüd `SameSite=Strict` (oli `Lax`) ning TIM kontrollib käivitumisel nõrku vaikeväärtusi (`APP_ENV=prod|staging` korral keeldub käivitumast; meie keskkondades `APP_ENV` TIM-ile seatud ei ole, seega ainult hoiatused). Sisselogimise vool tuleb pärast paigaldust testis üle kontrollida.
 
+### XTR 0.6.1-rc
+
+- X-tee väljumispunkt (XTR) uuendati versioonile 0.6.1-rc (varem 0.5.0-rc). Upstream sisaldab nüüd XML-olemite (`&quot;` jt) parandust, seega kohalik XTR-i lähtekoodiehitus ja plaaster eemaldati. Uus XTR ei loe proxy keskkonnamuutujaid (`HTTP(S)_PROXY`, `ALL_PROXY`); meie keskkondades neid ei kasutata. Kasutajale muutust ei ole.
+
+### CronManager 0.3.0-alpha
+
+- Ajastatud tööde teenus (CronManager) uuendati versioonile 0.3.0-alpha (varem 0.2.4-alpha). Uus turvakontroll keeldub mitte-dev keskkonnas käivitumast, kui tööde kaustas on arenduse/mocki nimega faile; meie tööde nimed on kontrollitud ja sobivad. Kasutajale muutust ei ole.
+
+### Ruuter 0.14.0-rc
+
+- Ruuter uuendati versioonile 0.14.0-rc (varem 0.12.1-rc). Muudatused: Ruuteri sammude logides ei kuvata enam konstantide (nt tokenite) lahendatud väärtusi, vaid sümbolkuju, ning lisandub valikuline jälgimise (OTLP) eksport, mis on vaikimisi väljas. Kasutajale muutust ei ole.
+
+### Resql 0.6.0-alpha
+
+- Andmebaasikiht (Resql) uuendati versioonile 0.6.0-alpha (varem 0.5.1-alpha). Lisandub valikuline jälgimise (OTLP) eksport, mis on vaikimisi väljas, ning turvaparandus sõltuvuses. Kasutajale muutust ei ole.
+
 ## 2026-12-08
 
 ### E-toimiku kehtivad karistused: täiendavad andmed

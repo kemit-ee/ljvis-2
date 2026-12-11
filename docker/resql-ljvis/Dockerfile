@@ -1,3 +1,3 @@
-FROM turnerrainer/resql:0.5.1-alpha@sha256:fed15efd63e0f3409b932dc68fd02d02c6d2b16fa1d7c796f01a49d2ad3bfb5c
+FROM turnerrainer/resql:0.6.0-alpha@sha256:4de6d98b56ab7a74ac854a94fbb720eead7d521370b35d061653d06f9b4f79df
 COPY docker/resql-ljvis/resql.yaml /app/resql.yaml
 COPY DSL/Resql /DSL
