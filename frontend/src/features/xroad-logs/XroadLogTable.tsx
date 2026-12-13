@@ -96,15 +96,11 @@ export function XroadLogTable() {
         enableSorting: false,
         cell: (info) => info.getValue() ?? '—',
       }),
-      ...(allServices
-        ? [
-            columnHelper.accessor('serviceCode', {
-              header: t('xroadLogs.column.serviceCode'),
-              enableSorting: false,
-              cell: (info) => info.getValue() ?? '—',
-            }),
-          ]
-        : []),
+      columnHelper.accessor('serviceCode', {
+        header: t('xroadLogs.column.serviceCode'),
+        enableSorting: false,
+        cell: (info) => info.getValue() ?? '—',
+      }),
       columnHelper.accessor('resultStatus', {
         header: t('xroadLogs.column.status'),
         enableSorting: false,
@@ -146,7 +142,7 @@ export function XroadLogTable() {
         ),
       }),
     ],
-    [t, allServices],
+    [t],
   );
 
   return (

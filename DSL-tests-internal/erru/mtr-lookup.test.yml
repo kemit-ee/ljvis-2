@@ -102,6 +102,8 @@ tests:
     count: 1
     body_matches:
       error_message: AmbiguousTransportManager
+      result_status: error
+      response_xml: '{"companies":"","faultCode":"AmbiguousTransportManager","faultString":"Leiti mitu veokorraldajat."}'
 - name: 'CGR inbound: ambiguous MTR match is a ServerError, never NotFound'
   setup:
     mocks:

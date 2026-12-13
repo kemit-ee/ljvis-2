@@ -1767,7 +1767,7 @@
     },
     "scope": {
       "prefix": "Showing",
-      "etoimik": "e-Toimik",
+      "etoimik": "e-Toimik and MTR good repute",
       "all": "all",
       "suffix": "X-Road logs"
     },
@@ -1787,6 +1787,7 @@
       "response": "Incoming response"
     },
     "sourceType": {
+      "erru_cgr_inbound": "Incoming ERRU good repute request (CGR)",
       "compound_form": "Transport supervision and vehicle technical condition control card",
       "labour_inspection_form": "Labour inspection control card",
       "vehicle_technical_form": "Motor vehicle technical compliance control form",

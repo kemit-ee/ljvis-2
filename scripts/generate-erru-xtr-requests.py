@@ -173,11 +173,17 @@ LICENCE_STATUSES = "['Active', 'Suspended', 'Withdrawn', 'Expired', 'LostOrStole
 
 CGR_BUILD = ("(function() { var ans = inbound_json; " + BLANK +
              "var licenceOk = " + LICENCE_STATUSES + "; "
+             # MTR may omit the birth date and certificate fields that ERRU requires: take them from the request only when the search
+             # matched on them. Still missing -> no answer can be built and the requester gets an ErrorNotification.
+             "var first = function(v) { return (Array.isArray(v) ? v[0] : v) || {}; }; var stm = first(bdy.SearchedTransportManager); "
+             "var qn = first(stm.TransportManagerNameDetails); var qc = first(stm.TransportManagerCertificateDetails); "
+             "var from = function(v, q, used) { return blank(v) && used ? s(q) : s(v); }; "
              "var details = function(d) { var out = {'@respondingAuthority': blank(d.respondingAuthority) ? 'EE-TRAM' : s(d.respondingAuthority), '@searchMethod': blank(d.searchMethod) ? 'NYSIIS' : s(d.searchMethod)}; "
-             "if (d.nameDetails != null) { var n = d.nameDetails; var no = {'@firstName': s(n.firstName), '@familyName': s(n.familyName), '@dateOfBirth': s(n.dateOfBirth)}; opt(no, '@placeOfBirth', n.placeOfBirth); out.TransportManagerNameDetails = no; } "
+             "if (d.nameDetails != null) { var n = d.nameDetails; var no = {'@firstName': s(n.firstName), '@familyName': s(n.familyName), '@dateOfBirth': from(n.dateOfBirth, qn['@dateOfBirth'], d.searchMethod === 'NYSIIS')}; if (blank(no['@dateOfBirth'])) { return null; } opt(no, '@placeOfBirth', n.placeOfBirth); out.TransportManagerNameDetails = no; } "
              "if (d.addressDetails != null) { var ad = addr(d.addressDetails); if (ad !== null) { out.TransportManagerAddressDetails = ad; } } "
-             "if (d.certificateDetails != null) { var c = d.certificateDetails; var co = {'@certificateNumber': s(c.certificateNumber), '@certificateIssueDate': s(c.certificateIssueDate), "
-             "'@certificateIssueCountry': s(c.certificateIssueCountry), '@certificateValidity': blank(c.certificateValidity) ? 'Valid' : s(c.certificateValidity)}; "
+             "if (d.certificateDetails != null) { var c = d.certificateDetails; var cpc = d.searchMethod === 'CPC'; var co = {'@certificateNumber': from(c.certificateNumber, qc['@certificateNumber'], cpc), '@certificateIssueDate': from(c.certificateIssueDate, qc['@certificateIssueDate'], cpc), "
+             "'@certificateIssueCountry': from(c.certificateIssueCountry, qc['@certificateIssueCountry'], cpc), '@certificateValidity': blank(c.certificateValidity) ? 'Valid' : s(c.certificateValidity)}; "
+             "if (blank(co['@certificateNumber']) || blank(co['@certificateIssueDate']) || blank(co['@certificateIssueCountry'])) { return null; } "
              "if (c.fitness != null) { var fo = {'@fitnessStatus': s(c.fitness.fitnessStatus)}; opt(fo, '@unfitStartDate', c.fitness.unfitStartDate); opt(fo, '@unfitEndDate', c.fitness.unfitEndDate); co.Fitness = fo; } "
              "out.TransportManagerCertificateDetails = co; } "
              "var tu = d.transportUndertakings; var tus = {'@totalManagedUndertakings': ii(tu == null ? null : tu.totalManagedUndertakings), '@totalManagedVehicles': ii(tu == null ? null : tu.totalManagedVehicles)}; "

@@ -159,11 +159,12 @@ test.describe('E-toimiku X-tee logid', () => {
     await page.goto('/admin/xroad-logs', { waitUntil: 'domcontentloaded' });
     await expect(page.getByText('5 tulemust')).toBeVisible({ timeout: 20_000 });
 
-    await test.step('vaikimisi e-toimiku vaade: "Teenus" veergu pole', async () => {
+    await test.step('vaikimisi vaade: "Teenus" veerg on nähtav, RR päringut pole', async () => {
       await expect(page.getByText(/Näidatakse/)).toBeVisible();
-      await expect(page.getByRole('columnheader', { name: 'Teenus' })).toHaveCount(0);
+      await expect(page.getByRole('columnheader', { name: 'Teenus' })).toBeVisible();
+      await expect(page.locator('#xroad-log-table').getByText('rr.dde.v1')).toHaveCount(0);
     });
-    await test.step('lülita "kõiki" — lisandub "Teenus" veerg ja RR päring', async () => {
+    await test.step('lülita "kõiki" — lisandub RR päring', async () => {
       await page.getByRole('button', { name: 'e-toimiku' }).click();
       await expect(page.getByRole('button', { name: 'kõiki' })).toBeVisible();
       await expect(page.getByRole('columnheader', { name: 'Teenus' })).toBeVisible();
@@ -172,7 +173,7 @@ test.describe('E-toimiku X-tee logid', () => {
     await test.step('tagasi e-toimiku vaatesse', async () => {
       await page.getByRole('button', { name: 'kõiki' }).click();
       await expect(page.getByText('5 tulemust')).toBeVisible();
-      await expect(page.getByRole('columnheader', { name: 'Teenus' })).toHaveCount(0);
+      await expect(page.locator('#xroad-log-table').getByText('rr.dde.v1')).toHaveCount(0);
     });
   });
 

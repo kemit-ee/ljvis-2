@@ -2,6 +2,12 @@
 
 Ülevaade LJVIS2 kasutajale nähtavatest muudatustest, uusim üleval.
 
+## 2026-12-14
+
+### ERRU: sissetulevate päringute MTR-otsingu tõrge päris MTR-i seadistusega
+
+- Kui sissetulevate CTUD ja CGR päringute MTR-otsing on suunatud päris MTR-ile, ei lisanud süsteem sisemisele otsingule teenusetokenit ja otsing lükati tagasi (403). Nüüd saadetakse token ka meie enda `lookup-mtr` aadressile. Muudel aadressidel tokenit endiselt ei saadeta.
+
 ## 2026-12-13
 
 ### MTR veokorraldaja hea maine päringu muudatus
@@ -10,6 +16,8 @@
 - Kui MTR leiab mitu veokorraldajat, ei vasta süsteem küsivale riigile enam „ei leitud“, vaid saadab veateate.
 - Ühenduse veoloa staatus teisendatakse MTR-i eestikeelsest väärtusest ERRU väärtuseks (aktiivne → Active, peatatud → Suspended, tühistatud ja kehtetu → Withdrawn, aegunud → Expired). See puudutab hea maine (CGR) ja veoettevõtja andmete (CTUD) vastuseid.
 - Kui registris on ettevõtte aadress puudulik, ei jää CGR ja CTUD vastus enam saatmata: puuduvale aadressiväljale märgitakse `-` ning veokorraldaja puudulik aadress jäetakse vastusest välja.
+- Kui MTR ei anna sünniaega või pädevustunnistuse andmeid, võetakse need küsija päringust (ainult siis, kui otsing käis nende järgi). Muul juhul saab küsiv riik veateate.
+- „E-toimiku X-tee logid“ lehel on vaikimisi näha ka MTR-i hea maine päringud koos saadetud päringu ja saabunud vastusega. Teenuse veerg on nüüd alati nähtav.
 
 ## 2026-12-09
 

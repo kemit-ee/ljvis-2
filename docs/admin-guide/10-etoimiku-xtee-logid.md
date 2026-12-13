@@ -15,6 +15,11 @@ administraator saaks kontrollida, mida süsteem eToimikuga täpselt
 vahetas. Kuna sisu sisaldab isikuandmeid (isikukood, X-tee päringu/
 vastuse täissisu), on iga avamine logitud auditisse.
 
+Vaikevaates on näha ka veokorraldaja hea maine päringud MTR-i
+(`mtr.checkTransportManagerGoodRepute.v1`). Lüliti lehe ülaosas
+(`e-toimiku ja MTR hea maine` / `kõiki`) lisab soovi korral kõigi teiste
+X-tee teenuste päringud.
+
 ## Vajalikud õigused
 
 | Tegevus | Õigus | Selgitus |
@@ -57,7 +62,8 @@ Filtrid rakenduvad "Otsi" nupu vajutamisel.
 
 | Veerg | Sisu |
 |-------|------|
-| Päringu aeg | Millal päring eToimikule tehti. |
+| Päringu aeg | Millal päring tehti. |
+| Teenus | X-tee teenuse kood, mille vastu päring tehti. |
 | Vorm | Kontrollkaart/vorm, mille andmete põhjal päring tehti — link vormile, kui see on tuvastatav. |
 | Staatus | Vaste leitud / Vastuseta / Vastus saabus, vajab ülevaatust / Vigane (vt eespool). |
 | Väljuv päring | Nupp "Vaata päringut" — avab akna eToimikule saadetud päringu täissisuga (JSON). |

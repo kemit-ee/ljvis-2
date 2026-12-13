@@ -1,7 +1,7 @@
 /*
 description: 'Haldus > eToimiku X-tee logid: eToimiku AnnaIsikuKvalifikatsioonid
   integratsioonipäringute logi (xroad.xroad_integration_log, service_code
-  ''etoimik.%''). Filtrid: date_from/date_to (created_at, poolavatud
+  ''etoimik.%'') ja MTR veokorraldaja hea maine päringud. Filtrid: date_from/date_to (created_at, poolavatud
   intervall nagu list_outbound_log.sql-is), ja neli sõltumatut
   include_found/include_not_found/include_unmapped/include_error lippu (checkbox-grupi
   filter, mitte massiiv-parameeter - Resql-is puudub sellele siiani
@@ -131,7 +131,8 @@ SELECT
     END AS form_number,
     (COUNT(*) OVER ())::INTEGER AS total
 FROM xroad.xroad_integration_log
-WHERE (COALESCE(:all_services::BOOLEAN, false) OR service_code LIKE 'etoimik.%')
+WHERE (COALESCE(:all_services::BOOLEAN, false) OR service_code LIKE 'etoimik.%'
+       OR service_code = 'mtr.checkTransportManagerGoodRepute.v1')
   AND created_at >= COALESCE(NULLIF(:date_from, '')::TIMESTAMPTZ, '-infinity'::TIMESTAMPTZ)
   AND created_at <  COALESCE(NULLIF(:date_to, '')::TIMESTAMPTZ + INTERVAL '1 day', 'infinity'::TIMESTAMPTZ)
   AND (

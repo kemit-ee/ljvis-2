@@ -149,6 +149,17 @@ checkXtrStatus:
   switch:
     - condition: "${xtrResponse.response.status < 200 || xtrResponse.response.status >= 300}"
       next: logFailure
+  next: extractLogResponse
+
+# The integration log keeps what was asked and what MTR answered (Haldus > X-tee logid).
+extractLogResponse:
+  assign:
+    log_body: "${(xtrResponse.response.body && xtrResponse.response.body.body) ? xtrResponse.response.body.body : (xtrResponse.response.body || {})}"
+  next: findLogResponse
+
+findLogResponse:
+  assign:
+    log_response: "${(function(){ var k = Object.keys(log_body).find(function(x){ return x.endsWith('checkTransportManagerGoodReputeResponse'); }); return (k && log_body[k].response) || log_body; })()}"
   next: logSuccess
 
 logSuccess:
@@ -161,11 +172,12 @@ logSuccess:
       type: json
     body:
       service_code: "mtr.checkTransportManagerGoodRepute.v1"
-      request_xml: "${'firstName=' + first_name_nysiis + ';lastName=' + last_name_nysiis + ';birthDate=' + birth_date + ';cpcDocumentNumber=' + cpc_document_number}"
-      response_xml: "${JSON.stringify({ received: (xtrResponse.response.body) != null, count: (Array.isArray(xtrResponse.response.body) ? (xtrResponse.response.body).length : null) })}"
+      request_xml: "${JSON.stringify({ firstName: first_name_nysiis, lastName: last_name_nysiis, birthDate: birth_date, birthPlace: birth_place, cpcDocumentNumber: cpc_document_number, cpcDocumentIssueCountry: cpc_document_issue_country, cpcDocumentIssueDate: cpc_document_issue_date })}"
+      response_xml: "${JSON.stringify(log_response)}"
       duration_ms: "${new Date().getTime() - start_time}"
       success: true
-      error_message: "${(function(b){ var k = Object.keys(b).find(function(x){ return x.endsWith('checkTransportManagerGoodReputeResponse'); }); return String((k && b[k].response && b[k].response.faultCode) || ''); })((xtrResponse.response.body && xtrResponse.response.body.body) ? xtrResponse.response.body.body : (xtrResponse.response.body || {}))}"
+      error_message: "${String(log_response.faultCode || '')}"
+      result_status: "${log_response.faultCode ? 'error' : (log_response.transportManager ? 'found' : 'not_found')}"
       person_identifier: ""
       source_type: "erru_cgr_inbound"
       source_record_id: ""
@@ -263,10 +275,11 @@ logFailure:
       type: json
     body:
       service_code: "mtr.checkTransportManagerGoodRepute.v1"
-      request_xml: "${'firstName=' + first_name_nysiis + ';lastName=' + last_name_nysiis + ';birthDate=' + birth_date + ';cpcDocumentNumber=' + cpc_document_number}"
-      response_xml: "${JSON.stringify({ received: (xtrResponse.response.body) != null, count: (Array.isArray(xtrResponse.response.body) ? (xtrResponse.response.body).length : null) })}"
+      request_xml: "${JSON.stringify({ firstName: first_name_nysiis, lastName: last_name_nysiis, birthDate: birth_date, birthPlace: birth_place, cpcDocumentNumber: cpc_document_number, cpcDocumentIssueCountry: cpc_document_issue_country, cpcDocumentIssueDate: cpc_document_issue_date })}"
+      response_xml: "${JSON.stringify(xtrResponse.response.body || null)}"
       duration_ms: "${new Date().getTime() - start_time}"
       success: false
+      result_status: "error"
       error_message: "${'XTR HTTP ' + xtrResponse.response.status}"
       person_identifier: ""
       source_type: "erru_cgr_inbound"

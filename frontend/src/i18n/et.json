@@ -1798,7 +1798,7 @@
     },
     "scope": {
       "prefix": "Näidatakse",
-      "etoimik": "e-toimiku",
+      "etoimik": "e-toimiku ja MTR hea maine",
       "all": "kõiki",
       "suffix": "X-tee logisid"
     },
@@ -1818,6 +1818,7 @@
       "response": "Saabunud vastus"
     },
     "sourceType": {
+      "erru_cgr_inbound": "Sissetulev ERRU mainepäring (CGR)",
       "compound_form": "Veondusjärelevalve ja sõiduki tehnoseisundi kontrollkaart",
       "labour_inspection_form": "Tööinspektsiooni kontrollkaart",
       "vehicle_technical_form": "Mootorsõiduki tehnonõuetele vastavuse kontrollvorm",
