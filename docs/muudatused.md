@@ -11,6 +11,7 @@
 - Ühenduse veoloa staatus teisendatakse MTR-i eestikeelsest väärtusest ERRU väärtuseks (aktiivne → Active, peatatud → Suspended, tühistatud ja kehtetu → Withdrawn, aegunud → Expired). See puudutab hea maine (CGR) ja veoettevõtja andmete (CTUD) vastuseid.
 - Kui registris on ettevõtte aadress puudulik, ei jää CGR ja CTUD vastus enam saatmata: puuduvale aadressiväljale märgitakse `-` ning veokorraldaja puudulik aadress jäetakse vastusest välja.
 - Kui MTR ei anna sünniaega või pädevustunnistuse andmeid, võetakse need küsija päringust (ainult siis, kui otsing käis nende järgi). Muul juhul saab küsiv riik veateate.
+- „E-toimiku X-tee logid“ lehel on vaikimisi näha ka MTR-i hea maine päringud koos saadetud päringu ja saabunud vastusega. Teenuse veerg on nüüd alati nähtav.
 
 ## 2026-12-09
 
