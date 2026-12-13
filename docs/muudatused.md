@@ -2,6 +2,12 @@
 
 Ülevaade LJVIS2 kasutajale nähtavatest muudatustest, uusim üleval.
 
+## 2026-12-14
+
+### ERRU: sissetulevate päringute MTR-otsingu tõrge päris MTR-i seadistusega
+
+- Kui sissetulevate CTUD ja CGR päringute MTR-otsing on suunatud päris MTR-ile, ei lisanud süsteem sisemisele otsingule teenusetokenit ja otsing lükati tagasi (403). Nüüd saadetakse token ka meie enda `lookup-mtr` aadressile. Muudel aadressidel tokenit endiselt ei saadeta.
+
 ## 2026-12-13
 
 ### MTR veokorraldaja hea maine päringu muudatus
