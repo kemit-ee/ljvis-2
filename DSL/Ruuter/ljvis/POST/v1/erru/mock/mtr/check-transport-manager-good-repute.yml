@@ -23,6 +23,8 @@ declaration:
 
 selectScenario:
   switch:
+    - condition: ${('' + (incoming.body.lastName || '')).toUpperCase() === 'MITU'}
+      next: returnAmbiguous
     - condition: ${incoming.body.cpcDocumentNumber === 'EE-CPC-SLOW'}
       next: simulateSlowRegister
   next: selectTestPackScenario
@@ -72,9 +74,14 @@ returnNotFound:
     result: "${(function(){ return { transportManager: null, companies: [] }; })()}"
   next: returnResult
 
+returnAmbiguous:
+  assign:
+    result: "${(function(){ return { transportManager: null, companies: [], faultCode: 'AmbiguousTransportManager', faultString: 'Leiti mitu veokorraldajat. Täpsustage otsingut, näiteks kasutage pädevustunnistuse andmeid.' }; })()}"
+  next: returnResult
+
 returnResult:
   status: 200
-  return: "${result}"
+  return: "${(function(r){ if (r.transportManager) { r.transportManager.searchMethod = incoming.body.lastName ? 'NYSIIS' : 'CPC'; } return r; })(result)}"
   next: end
 
 simulateSlowRegister:

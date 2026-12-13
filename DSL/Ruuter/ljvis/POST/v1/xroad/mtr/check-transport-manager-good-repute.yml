@@ -19,25 +19,25 @@ declaration:
     body:
       - field: firstName
         type: string
-        description: "Required. Transport manager's first name (raw, not NYSIIS-encoded)."
+        description: "Name search (with the other two name fields). Transport manager's first name (raw, not NYSIIS-encoded)."
       - field: lastName
         type: string
-        description: "Required. Transport manager's last name (raw, not NYSIIS-encoded)."
+        description: "Name search (with the other two name fields). Transport manager's last name (raw, not NYSIIS-encoded)."
       - field: birthDate
         type: string
-        description: "Required. ISO date (yyyy-MM-dd)."
+        description: "Name search (with the other two name fields). ISO date (yyyy-MM-dd)."
       - field: birthPlace
         type: string
         description: "Optional. Place of birth."
       - field: cpcDocumentNumber
         type: string
-        description: "Required. CPC (competence certificate) document number."
+        description: "Certificate search (with the other two cpc fields). CPC (competence certificate) document number."
       - field: cpcDocumentIssueCountry
         type: string
-        description: "Required. 2-letter ISO country code of the CPC issuing country."
+        description: "Certificate search. 2-letter ISO country code of the CPC issuing country."
       - field: cpcDocumentIssueDate
         type: string
-        description: "Required. ISO date (yyyy-MM-dd) the CPC was issued."
+        description: "Certificate search. ISO date (yyyy-MM-dd) the CPC was issued."
       - field: personIdentifier
         type: string
         description: "Optional: the subject's Estonian personal code, when known to the caller - logged as-is on xroad_integration_log.person_identifier. Leave blank when the lookup is purely by name+birthdate (matches log_integration.sql's own convention)."
@@ -50,7 +50,7 @@ declaration:
 
 validateInput:
   switch:
-    - condition: "${!(incoming.body.firstName || '').trim() || !(incoming.body.lastName || '').trim() || !(incoming.body.birthDate || '').trim() || !(incoming.body.cpcDocumentNumber || '').trim() || !(incoming.body.cpcDocumentIssueCountry || '').trim() || !(incoming.body.cpcDocumentIssueDate || '').trim()}"
+    - condition: "${!((incoming.body.firstName || '').trim() && (incoming.body.lastName || '').trim() && (incoming.body.birthDate || '').trim()) && !((incoming.body.cpcDocumentNumber || '').trim() && (incoming.body.cpcDocumentIssueCountry || '').trim() && (incoming.body.cpcDocumentIssueDate || '').trim())}"
       next: returnMissingParam
   next: get_user_context
 
@@ -66,18 +66,33 @@ get_user_context:
 
 assignParams:
   assign:
-    first_name: "${(incoming.body.firstName || '').trim()}"
-    last_name: "${(incoming.body.lastName || '').trim()}"
-    birth_date: "${(incoming.body.birthDate || '').trim()}"
+    has_name: "${!!((incoming.body.firstName || '').trim() && (incoming.body.lastName || '').trim() && (incoming.body.birthDate || '').trim())}"
+    has_cpc: "${!!((incoming.body.cpcDocumentNumber || '').trim() && (incoming.body.cpcDocumentIssueCountry || '').trim() && (incoming.body.cpcDocumentIssueDate || '').trim())}"
+  next: assignSearchFields
+
+assignSearchFields:
+  assign:
+    first_name: "${has_name ? (incoming.body.firstName || '').trim() : ''}"
+    last_name: "${has_name ? (incoming.body.lastName || '').trim() : ''}"
+    birth_date: "${has_name ? (incoming.body.birthDate || '').trim() : ''}"
     birth_place: "${(incoming.body.birthPlace || '').trim()}"
-    cpc_document_number: "${(incoming.body.cpcDocumentNumber || '').trim()}"
-    cpc_document_issue_country: "${(incoming.body.cpcDocumentIssueCountry || '').trim().toUpperCase()}"
-    cpc_document_issue_date: "${(incoming.body.cpcDocumentIssueDate || '').trim()}"
+    cpc_document_number: "${has_cpc ? (incoming.body.cpcDocumentNumber || '').trim() : ''}"
+    cpc_document_issue_country: "${has_cpc ? (incoming.body.cpcDocumentIssueCountry || '').trim().toUpperCase() : ''}"
+    cpc_document_issue_date: "${has_cpc ? (incoming.body.cpcDocumentIssueDate || '').trim() : ''}"
     person_identifier: "${(incoming.body.personIdentifier || '').trim()}"
     source_type: "${(incoming.body.sourceType || '').trim()}"
     source_record_id: "${(incoming.body.sourceRecordId || '').trim()}"
     x_road_user_id: "${'EE' + (auth_user.personalcode || '')}"
-  next: computeNysiisFirst
+    first_name_nysiis: ""
+    last_name_nysiis: ""
+  next: checkNameSearch
+
+# 7b (certificate only) has no name to encode.
+checkNameSearch:
+  switch:
+    - condition: ${has_name}
+      next: computeNysiisFirst
+  next: startXtrCall
 
 # Call NYSIIS sidecar directly (not via `template:`) - same reasoning as
 # erru/cgr/send.yml: the template mechanism is unreliable for GET+body in
@@ -126,11 +141,15 @@ checkNysiisLastOk:
   switch:
     - condition: ${nysiisLastRes.response == null || nysiisLastRes.response.status !== 200 || nysiisLastRes.response.body == null || nysiisLastRes.response.body.length === 0}
       next: returnNysiisError
-  next: storeNysiisLastKeyAndCallXtr
+  next: storeNysiisLastKey
 
-storeNysiisLastKeyAndCallXtr:
+storeNysiisLastKey:
   assign:
     last_name_nysiis: "${nysiisLastRes.response.body.searchKey || ''}"
+  next: startXtrCall
+
+startXtrCall:
+  assign:
     start_time: "${new Date().getTime()}"
   next: callXtr
 
@@ -178,7 +197,7 @@ logSuccess:
       response_xml: "${JSON.stringify({ received: (xtrResponse.response.body) != null, count: (Array.isArray(xtrResponse.response.body) ? (xtrResponse.response.body).length : null) })}"
       duration_ms: "${new Date().getTime() - start_time}"
       success: true
-      error_message: ""
+      error_message: "${(function(b){ var k = Object.keys(b).find(function(x){ return x.endsWith('checkTransportManagerGoodReputeResponse'); }); return String((k && b[k].response && b[k].response.faultCode) || ''); })((xtrResponse.response.body && xtrResponse.response.body.body) ? xtrResponse.response.body.body : (xtrResponse.response.body || {}))}"
       person_identifier: ${person_identifier}
       source_type: ${source_type}
       source_record_id: ${source_record_id}
@@ -236,6 +255,10 @@ buildResult:
   assign:
     result: >-
       ${(function(){
+        function mapStatus(s) {
+          var map = { 'aktiivne': 'Active', 'peatatud': 'Suspended', 'tühistatud': 'Withdrawn', 'kehtetu': 'Withdrawn', 'aegunud': 'Expired' };
+          return map[s] || s || '';
+        }
         function toArray(x) { return x == null ? [] : (Array.isArray(x) ? x : [x]); }
         function isNilOrEmpty(v) {
           // XTR's xsi:nil serialisation isn't consistent across responses
@@ -246,7 +269,7 @@ buildResult:
         function mapLicense(l) {
           return {
             communityLicenceNumber: l.communityLicenceNumber || '',
-            communityLicenceStatus: l.communityLicenceStatus || ''
+            communityLicenceStatus: mapStatus(l.communityLicenceStatus)
           };
         }
         function mapCompany(c) {
@@ -276,11 +299,18 @@ buildResult:
           cpcDocumentIssueDate: tm.cpcDocumentIssueDate || '',
           companyCount: tm.companyCount != null ? Number(tm.companyCount) : 0,
           carCount: tm.carCount != null ? Number(tm.carCount) : 0,
+          searchMethod: tm.searchMethod || '',
           fitness: tm.fitness || '',
           unfitUntil: isNilOrEmpty(tm.unfitUntil) ? null : tm.unfitUntil
         } : null;
         var companiesRaw = response_node.companies && response_node.companies.company;
-        return { transportManager: transportManager, companies: toArray(companiesRaw).map(mapCompany) };
+        var out = { transportManager: transportManager, companies: toArray(companiesRaw).map(mapCompany) };
+        // MTR reports e.g. AmbiguousTransportManager inside a successful response: not the same as "not found".
+        if (response_node.faultCode) {
+          out.faultCode = String(response_node.faultCode);
+          out.faultString = String(response_node.faultString || '');
+        }
+        return out;
       })()}
   next: returnResult
 
@@ -322,5 +352,5 @@ returnNysiisError:
 
 returnMissingParam:
   status: 400
-  return: '{"error": "MISSING_PARAMETER", "message": "firstName, lastName, birthDate, cpcDocumentNumber, cpcDocumentIssueCountry and cpcDocumentIssueDate are required"}'
+  return: '{"error": "MISSING_PARAMETER", "message": "Provide firstName, lastName and birthDate, or cpcDocumentNumber, cpcDocumentIssueCountry and cpcDocumentIssueDate"}'
   next: end

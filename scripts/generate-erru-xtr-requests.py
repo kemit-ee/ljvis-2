@@ -148,7 +148,10 @@ BLANK = ("var s = function(v) { return v == null ? '' : String(v); }; var blank 
          "var ii = function(v) { var x = s(v).trim(); if (x === '') { return '0'; } var n = Number(x); return isNaN(n) ? '0' : String(Math.trunc(n)); }; "
          "var addr = function(a) { if (a == null || blank(a.address) || blank(a.postCode) || blank(a.city) || blank(a.country)) { return null; } "
          "return {'@address': s(a.address), '@postCode': s(a.postCode), '@city': s(a.city), '@country': s(a.country)}; }; "
-         "var opt = function(o, k, v) { if (!blank(v)) { o[k] = s(v); } }; ")
+         "var opt = function(o, k, v) { if (!blank(v)) { o[k] = s(v); } }; "
+         # A register can lack parts of a mandatory undertaking address: mark them '-' (ERRU needs a non-empty value). The country is a code and is never filled in.
+         "var fill = function(v) { return blank(v) || typeof v === 'object' ? '-' : s(v); }; "
+         "var uaddr = function(a) { return a == null || blank(a.country) ? null : {'@address': fill(a.address), '@postCode': fill(a.postCode), '@city': fill(a.city), '@country': s(a.country)}; }; ")
 HEADER_OUT = ("Header: {'@version': '3.5', '@technicalId': accepted.responseTechnicalId, '@workflowId': workflow_id, "
               "'@sentAt': new Date().toISOString().substring(0, 19) + 'Z', '@from': 'EE', '@to': from_state}")
 
@@ -172,13 +175,13 @@ CGR_BUILD = ("(function() { var ans = inbound_json; " + BLANK +
              "var licenceOk = " + LICENCE_STATUSES + "; "
              "var details = function(d) { var out = {'@respondingAuthority': blank(d.respondingAuthority) ? 'EE-TRAM' : s(d.respondingAuthority), '@searchMethod': blank(d.searchMethod) ? 'NYSIIS' : s(d.searchMethod)}; "
              "if (d.nameDetails != null) { var n = d.nameDetails; var no = {'@firstName': s(n.firstName), '@familyName': s(n.familyName), '@dateOfBirth': s(n.dateOfBirth)}; opt(no, '@placeOfBirth', n.placeOfBirth); out.TransportManagerNameDetails = no; } "
-             "if (d.addressDetails != null) { var ad = addr(d.addressDetails); if (ad === null) { return null; } out.TransportManagerAddressDetails = ad; } "
+             "if (d.addressDetails != null) { var ad = addr(d.addressDetails); if (ad !== null) { out.TransportManagerAddressDetails = ad; } } "
              "if (d.certificateDetails != null) { var c = d.certificateDetails; var co = {'@certificateNumber': s(c.certificateNumber), '@certificateIssueDate': s(c.certificateIssueDate), "
              "'@certificateIssueCountry': s(c.certificateIssueCountry), '@certificateValidity': blank(c.certificateValidity) ? 'Valid' : s(c.certificateValidity)}; "
              "if (c.fitness != null) { var fo = {'@fitnessStatus': s(c.fitness.fitnessStatus)}; opt(fo, '@unfitStartDate', c.fitness.unfitStartDate); opt(fo, '@unfitEndDate', c.fitness.unfitEndDate); co.Fitness = fo; } "
              "out.TransportManagerCertificateDetails = co; } "
              "var tu = d.transportUndertakings; var tus = {'@totalManagedUndertakings': ii(tu == null ? null : tu.totalManagedUndertakings), '@totalManagedVehicles': ii(tu == null ? null : tu.totalManagedVehicles)}; "
-             "if (tu != null && Array.isArray(tu.undertaking)) { var list = []; for (var i = 0; i < tu.undertaking.length; i++) { var u = tu.undertaking[i]; var ua = addr(u.address); "
+             "if (tu != null && Array.isArray(tu.undertaking)) { var list = []; for (var i = 0; i < tu.undertaking.length; i++) { var u = tu.undertaking[i]; var ua = uaddr(u.address); "
              "if (blank(u.transportUndertakingName) || u.numberOfVehicles == null || blank(u.communityLicenceNumber) || u.communityLicenceStatus == null || licenceOk.indexOf(u.communityLicenceStatus) < 0 || ua === null) { return null; } "
              "list.push({'@transportUndertakingName': s(u.transportUndertakingName), '@numberOfVehicles': ii(u.numberOfVehicles), '@communityLicenceNumber': s(u.communityLicenceNumber), "
              "'@communityLicenceStatus': s(u.communityLicenceStatus), TransportUndertakingAddress: ua}); } if (list.length > 0) { tus.TransportUndertaking = list; } } "
@@ -204,7 +207,7 @@ CTUD_BUILD = ("(function() { var ans = inbound_json; " + BLANK +
               "var o = {'@trueCopyNumber': s(tc.trueCopyNumber), '@trueCopyIssueDate': s(tc.trueCopyIssueDate), '@trueCopyExpiryDate': s(tc.trueCopyExpiryDate)}; "
               "opt(o, '@trueCopySuspensionDate', tc.trueCopySuspensionDate); opt(o, '@trueCopySuspensionExpiryDate', tc.trueCopySuspensionExpiryDate); "
               "opt(o, '@trueCopyWithdrawalDate', tc.trueCopyWithdrawalDate); return o; }; "
-              "var found = function() { var a = addr(ans.address); if (blank(ans.transportUndertakingName) || ans.numberOfVehicles == null || ans.numberOfEmployees == null || a === null "
+              "var found = function() { var a = uaddr(ans.address); if (blank(ans.transportUndertakingName) || ans.numberOfVehicles == null || ans.numberOfEmployees == null || a === null "
               "|| !Array.isArray(ans.communityLicenceDetails) || ans.communityLicenceDetails.length === 0) { return null; } "
               "var lic = []; for (var i = 0; i < ans.communityLicenceDetails.length; i++) { var l = licence(ans.communityLicenceDetails[i]); if (l === null) { return null; } lic.push(l); } "
               "var o = {'@transportUndertakingName': s(ans.transportUndertakingName)}; opt(o, '@legalForm', ans.legalForm); o['@numberOfVehicles'] = ii(ans.numberOfVehicles); "

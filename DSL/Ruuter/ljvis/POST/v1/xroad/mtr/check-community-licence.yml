@@ -149,6 +149,10 @@ buildResult:
   assign:
     result: >-
       ${(function(){
+        function mapStatus(s) {
+          var map = { 'aktiivne': 'Active', 'peatatud': 'Suspended', 'tühistatud': 'Withdrawn', 'kehtetu': 'Withdrawn', 'aegunud': 'Expired' };
+          return map[s] || s || '';
+        }
         function toArray(x) { return x == null ? [] : (Array.isArray(x) ? x : [x]); }
         function isNilOrEmpty(v) {
           // XTR's xsi:nil serialisation isn't consistent across responses
@@ -164,7 +168,7 @@ buildResult:
           if (!l) return null;
           return {
             communityLicenceNumber: l.communityLicenceNumber || '',
-            communityLicenceStatus: l.communityLicenceStatus || '',
+            communityLicenceStatus: mapStatus(l.communityLicenceStatus),
             communityLicenceType: l.communityLicenceType || '',
             licencingAuthority: l.licencingAuthority || '',
             startDate: l.startDate || '',
