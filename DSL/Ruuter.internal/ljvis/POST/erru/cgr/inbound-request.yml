@@ -260,6 +260,8 @@ checkMtrStatus:
   switch:
     - condition: "${mtr_res.response == null || mtr_res.response.status == null || mtr_res.response.status >= 400}"
       next: mtrUnavailableAudit
+    - condition: "${mtr_res.response.body != null && mtr_res.response.body.response != null && !!mtr_res.response.body.response.faultCode}"
+      next: mtrFaultAudit
     - condition: "${mtr_res.response.body != null && mtr_res.response.body.response != null && mtr_res.response.body.response.transportManager != null}"
       next: buildMtrFoundResponse
   next: buildNotFoundResponse
@@ -280,11 +282,11 @@ assignMtrFoundResponse:
   assign:
     resp_status_code: "Found"
     resp_status_message: ""
-    search_method: "${tm_first_name && tm_family_name ? 'NYSIIS' : 'CPC'}"
+    search_method: "${tm.searchMethod || (tm_first_name && tm_family_name ? 'NYSIIS' : 'CPC')}"
     resp_details: >-
       ${JSON.stringify({
         respondingAuthority: 'EE-TRAM',
-        searchMethod: tm_first_name && tm_family_name ? 'NYSIIS' : 'CPC',
+        searchMethod: tm.searchMethod || (tm_first_name && tm_family_name ? 'NYSIIS' : 'CPC'),
         nameDetails: { firstName: tm.firstName, familyName: tm.lastName, dateOfBirth: tm.birthDate, placeOfBirth: tm.birthPlace || null },
         addressDetails: company0 ? company0.address : null,
         certificateDetails: {
@@ -427,4 +429,41 @@ logMtrUnavailableAudit:
 returnMtrUnavailable:
   status: 502
   return: '{"statusCode":"Error","statusMessage":"Estonian transport manager register (MTR) is temporarily unavailable, please retry"}'
+  next: end
+
+# MTR answered but could not identify one person (e.g. AmbiguousTransportManager). Answering NotFound would be false and a
+# retry returns the same result: a non-retryable ServerError makes the XTR worker send an ErrorNotification.
+mtrFaultAudit:
+  assign:
+    event_id: "" # Allocate the canonical ID in the audit INSERT transaction.
+    audit_description: "CGR sissetuleva päringu teenindamine ebaõnnestus: juhtum ${business_case_id}, küsiv riik ${cgr_from}, MTR ei andnud ühest vastust (${mtr_res.response.body.response.faultCode}), otsitud isik ${tm_first_name} ${tm_family_name}"
+    audit_log_content: "${JSON.stringify(Object.fromEntries([['businessCaseId', business_case_id || null], ['cgrFrom', cgr_from || null], ['requestSource', request_source || null], ['requestPurpose', request_purpose || null], ['tmFirstName', tm_first_name || null], ['tmFamilyName', tm_family_name || null], ['mtrFaultCode', mtr_res.response.body.response.faultCode], ['resultStatus', 'Error']]))}"
+  next: logMtrFaultAudit
+
+logMtrFaultAudit:
+  call: http.post
+  args:
+    url: "[#LJVIS_RESQL]/log/insert_audit_event"
+    headers:
+      Authorization: "Bearer [#RESQL_INTER_SERVICE_TOKEN]"
+      x-internal-service-token: "[#INTERNAL_COMMUNICATION_KEY]"
+      type: json
+    body:
+      event_id: ${event_id}
+      event_type: "cgr.inbound_request.serve"
+      event_category: "erru_message_exchange"
+      actor_name: "ERRU CGR inbound service"
+      actor_personal_code: ""
+      description: ${audit_description}
+      log_content: ${audit_log_content}
+      organisation_id: ""
+      created_by: "system"
+      trace_id: ""
+      span_id: ""
+  result: audit_result
+  next: returnMtrFault
+
+returnMtrFault:
+  status: 409
+  return: '{"statusCode":"ServerError","statusMessage":"Estonian transport manager register (MTR) could not identify a single transport manager"}'
   next: end

@@ -50,13 +50,13 @@ envelope: >
   <soapenv:Body>
   <prod:checkTransportManagerGoodRepute>
   <request>
-  <firstName>{{firstName}}</firstName>
-  <lastName>{{lastName}}</lastName>
-  <birthDate>{{birthDate}}</birthDate>
+  {{#if firstName}}<firstName>{{firstName}}</firstName>{{/if}}
+  {{#if lastName}}<lastName>{{lastName}}</lastName>{{/if}}
+  {{#if birthDate}}<birthDate>{{birthDate}}</birthDate>{{/if}}
   {{#if birthPlace}}<birthPlace>{{birthPlace}}</birthPlace>{{/if}}
-  <cpcDocumentNumber>{{cpcDocumentNumber}}</cpcDocumentNumber>
-  <cpcDocumentIssueCountry>{{cpcDocumentIssueCountry}}</cpcDocumentIssueCountry>
-  <cpcDocumentIssueDate>{{cpcDocumentIssueDate}}</cpcDocumentIssueDate>
+  {{#if cpcDocumentNumber}}<cpcDocumentNumber>{{cpcDocumentNumber}}</cpcDocumentNumber>{{/if}}
+  {{#if cpcDocumentIssueCountry}}<cpcDocumentIssueCountry>{{cpcDocumentIssueCountry}}</cpcDocumentIssueCountry>{{/if}}
+  {{#if cpcDocumentIssueDate}}<cpcDocumentIssueDate>{{cpcDocumentIssueDate}}</cpcDocumentIssueDate>{{/if}}
   </request>
   </prod:checkTransportManagerGoodRepute>
   </soapenv:Body>

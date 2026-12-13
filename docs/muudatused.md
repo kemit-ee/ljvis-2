@@ -2,6 +2,14 @@
 
 Ülevaade LJVIS2 kasutajale nähtavatest muudatustest, uusim üleval.
 
+## 2026-12-13
+
+### MTR veokorraldaja hea maine päringu muudatus
+
+- MTR-ist saab veokorraldajat otsida ainult nime ja sünniaja järgi (7a), ainult pädevustunnistuse järgi (7b) või mõlemaga. Varem pidid kõik andmed korraga olemas olema ja teise liikmesriigi osaliste andmetega päring jäi vastuseta.
+- Kui MTR leiab mitu veokorraldajat, ei vasta süsteem küsivale riigile enam „ei leitud“, vaid saadab veateate.
+- Ühenduse veoloa staatus teisendatakse MTR-i eestikeelsest väärtusest ERRU väärtuseks (aktiivne → Active, peatatud → Suspended, tühistatud ja kehtetu → Withdrawn, aegunud → Expired). See puudutab hea maine (CGR) ja veoettevõtja andmete (CTUD) vastuseid.
+
 ## 2026-12-09
 
 ### TIM 0.5.0-alpha
