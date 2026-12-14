@@ -4,6 +4,10 @@
 
 ## 2026-12-14
 
+### ERRU: pika linnanimega aadress ei jäta enam CGR ja CTUD päringut vastuseta
+
+- MTR annab ettevõtte aadressi linnaväljal kogu haldusüksuse (nt „Väike-Maarja alevik, Väike-Maarja vald, Lääne-Viru maakond"), ERRU lubab seal kuni 50 märki. Sellise ettevõtte puhul jäi vastus küsivale riigile saatmata ja päring lõppes ajalõpuga. Nüüd jääb linnaks esimene osa ja ülejäänu lisatakse tänava-aadressi järele. Lühemaid aadresse ei muudeta.
+
 ### Konteineri image'ite uuendused
 
 - Uuendati CronManageri, DataMapperi, Liquibase'i, PDF-teenuse ja s3-proxy image'ite süsteemipakid ja sõltuvused (sh WeasyPrint 66 → 70 ja PostgreSQL JDBC draiver 42.7.12). Runtime image'itest eemaldati kasutamata tööriistad (npm, pip, lpm, üleliigsed JDBC draiverid). Kasutajale muutust ei ole.

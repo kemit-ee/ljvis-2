@@ -146,12 +146,17 @@ TYPES["RoadSideInspection_Request"] = {
 # ---- CGR / CTUD: answered asynchronously (MTR takes up to 35 s) -------------------------------------------------------
 BLANK = ("var s = function(v) { return v == null ? '' : String(v); }; var blank = function(v) { return v == null || String(v).trim() === ''; }; "
          "var ii = function(v) { var x = s(v).trim(); if (x === '') { return '0'; } var n = Number(x); return isNaN(n) ? '0' : String(Math.trunc(n)); }; "
+         # ERRU limits the city to 50 characters; MTR gives the whole administrative unit there ("Väike-Maarja alevik,
+         # Väike-Maarja vald, Lääne-Viru maakond"). Keep the first part as the city, move the rest to the street (max 150).
+         "var fit = function(o) { var city = s(o['@city']).trim(); if (city.length <= 50) { return o; } var parts = city.split(','); "
+         "o['@city'] = (parts[0].trim() || city).substring(0, 50); var street = s(o['@address']) === '-' ? '' : s(o['@address']).trim(); "
+         "o['@address'] = [street, parts.slice(1).join(',').trim()].filter(function(p) { return p !== ''; }).join(', ').substring(0, 150) || '-'; return o; }; "
          "var addr = function(a) { if (a == null || blank(a.address) || blank(a.postCode) || blank(a.city) || blank(a.country)) { return null; } "
-         "return {'@address': s(a.address), '@postCode': s(a.postCode), '@city': s(a.city), '@country': s(a.country)}; }; "
+         "return fit({'@address': s(a.address), '@postCode': s(a.postCode), '@city': s(a.city), '@country': s(a.country)}); }; "
          "var opt = function(o, k, v) { if (!blank(v)) { o[k] = s(v); } }; "
          # A register can lack parts of a mandatory undertaking address: mark them '-' (ERRU needs a non-empty value). The country is a code and is never filled in.
          "var fill = function(v) { return blank(v) || typeof v === 'object' ? '-' : s(v); }; "
-         "var uaddr = function(a) { return a == null || blank(a.country) ? null : {'@address': fill(a.address), '@postCode': fill(a.postCode), '@city': fill(a.city), '@country': s(a.country)}; }; ")
+         "var uaddr = function(a) { return a == null || blank(a.country) ? null : fit({'@address': fill(a.address), '@postCode': fill(a.postCode), '@city': fill(a.city), '@country': s(a.country)}); }; ")
 HEADER_OUT = ("Header: {'@version': '3.5', '@technicalId': accepted.responseTechnicalId, '@workflowId': workflow_id, "
               "'@sentAt': new Date().toISOString().substring(0, 19) + 'Z', '@from': 'EE', '@to': from_state}")
 
