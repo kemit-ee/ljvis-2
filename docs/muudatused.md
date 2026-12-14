@@ -4,6 +4,10 @@
 
 ## 2026-12-14
 
+### Konteineri image'ite uuendused
+
+- Uuendati CronManageri, DataMapperi, Liquibase'i, PDF-teenuse ja s3-proxy image'ite süsteemipakid ja sõltuvused (sh WeasyPrint 66 → 70 ja PostgreSQL JDBC draiver 42.7.12). Runtime image'itest eemaldati kasutamata tööriistad (npm, pip, lpm, üleliigsed JDBC draiverid). Kasutajale muutust ei ole.
+
 ### ERRU: sissetulevate päringute MTR-otsingu tõrge päris MTR-i seadistusega
 
 - Kui sissetulevate CTUD ja CGR päringute MTR-otsing on suunatud päris MTR-ile, ei lisanud süsteem sisemisele otsingule teenusetokenit ja otsing lükati tagasi (403). Nüüd saadetakse token ka meie enda `lookup-mtr` aadressile. Muudel aadressidel tokenit endiselt ei saadeta.

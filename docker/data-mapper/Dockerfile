@@ -6,6 +6,13 @@ COPY DSL/DMapper/ljvis /tmp/ljvis
 RUN find /tmp/ljvis -name '*.handlebars' -exec sh -c 'mv "$1" "${1%.handlebars}.hbs"' _ {} \;
 
 FROM turnerrainer/datamapper:0.2.1-alpha@sha256:b1286c486da7ddb033a76bf0fd95aa01c605332f8ed6d6b1e633810fa1d06eeb
+# Pull in the available Debian updates on top of the pinned upstream image
+# (same approach as docker/ruuter); the app files are unchanged.
+USER root
+RUN apt-get update -qq \
+ && apt-get upgrade -y --no-install-recommends \
+ && rm -rf /var/lib/apt/lists/*
+USER datamapper
 COPY docker/data-mapper/datamapper.yaml /app/datamapper.yaml
 COPY --from=prep /tmp/ljvis /app/DSL/ljvis
 
