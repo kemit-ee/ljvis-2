@@ -1855,8 +1855,7 @@
     "failed": "Päring ebaõnnestus",
     "serviceAnswer": "Teenuse vastus (JSON)",
     "rawJson": "Kogu X-tee vastus (JSON)",
-    "rawXml": "Algne X-tee vastus (XML)",
-    "noXml": "Algset XML-i ei tagastatud: XTR selles keskkonnas seda ei võimalda.",
+    "serviceError": "Teenus teatas veast",
     "copy": "Kopeeri",
     "nysiisHint": "Nimed kodeeritakse enne saatmist NYSIIS-kujule nagu vormidel. Mittetäielikult täidetud plokki päringusse ei panda.",
     "queries": {

@@ -8,7 +8,7 @@
 
 - Lehel saab valida X-tee päringu, täita selle kohustuslikud ja vabatahtlikud väljad ning näha kogu vastust. Esimesed päringud on isiku karistused (e-toimik) ja veokorraldaja hea maine (MTR).
 - Eraldi menüüpunkt „Isiku karistused“ on eemaldatud, vana aadress suunab uuele lehele.
-- Algne XML kuvatakse alles siis, kui XTR seda tagastab (vajab uuemat XTR-i ja seadistust `allow_raw_xml`); seni näidatakse vastust JSON-ina. XML-i ei logita.
+- Vastus kuvatakse JSON-ina (XTR algset XML-i ei tagasta). Kui päring ebaõnnestub, näidatakse X-tee veateadet.
 - Isiku karistuste päring lisab nüüd Eesti isikukoodiga isiku kohta Andmejälgija kirje.
 
 ### ERRU: pika linnanimega aadress ei jäta enam CGR ja CTUD päringut vastuseta

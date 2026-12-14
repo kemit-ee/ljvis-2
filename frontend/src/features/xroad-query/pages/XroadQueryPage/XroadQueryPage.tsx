@@ -8,7 +8,7 @@ import { MaskedDateField } from '../../../control-forms/components/shared/Masked
 import { ValidPenaltiesResultView } from '../../../control-forms/components/ValidPenaltiesCard/ValidPenaltiesResultView';
 import type { ValidPenaltiesResult } from '../../../xroad/types';
 import { canSubmit, touchedGroups, XROAD_QUERIES, type XroadQueryField, type XroadQueryValues } from '../../catalogue';
-import { runXroadQuery, type XroadQueryOutcome } from '../../api';
+import { errorText, runXroadQuery, type XroadQueryOutcome } from '../../api';
 import styles from './XroadQueryPage.module.css';
 
 function RawBlock({ id, title, text }: Readonly<{ id: string; title: string; text: string }>) {
@@ -28,7 +28,7 @@ function RawBlock({ id, title, text }: Readonly<{ id: string; title: string; tex
 
 /**
  * Haldus > X-tee päringud: choose a query, fill its fields, see the whole X-tee answer
- * (readable view where one exists, JSON and the unchanged XML).
+ * (readable view where one exists, and JSON) or its error message.
  */
 export function XroadQueryPage() {
   const { t } = useTranslation();
@@ -157,26 +157,18 @@ export function XroadQueryPage() {
         )}
         {outcome && (
           <>
-            {!outcome.ok && (
+            {(!outcome.ok || errorText(outcome)) && (
               <Alert type="danger" size="small" className="mt-1">
-                {`${t('xroadQuery.failed')} (HTTP ${outcome.status})`}
+                <Text>{outcome.ok ? t('xroadQuery.serviceError') : `${t('xroadQuery.failed')} (HTTP ${outcome.status})`}</Text>
+                {errorText(outcome) && <Text>{errorText(outcome)}</Text>}
               </Alert>
             )}
             {penalties && <ValidPenaltiesResultView result={penalties} />}
             {outcome.result && (
               <RawBlock id="xroadQueryResult" title={t('xroadQuery.serviceAnswer')} text={JSON.stringify(outcome.result, null, 2)} />
             )}
-            {outcome.raw && (
-              <>
-                <RawBlock id="xroadQueryJson" title={t('xroadQuery.rawJson')} text={JSON.stringify(outcome.raw.json, null, 2)} />
-                {outcome.raw.xml ? (
-                  <RawBlock id="xroadQueryXml" title={t('xroadQuery.rawXml')} text={outcome.raw.xml} />
-                ) : (
-                  <Alert type="info" size="small" className="mt-1">
-                    {t('xroadQuery.noXml')}
-                  </Alert>
-                )}
-              </>
+            {outcome.raw != null && (
+              <RawBlock id="xroadQueryJson" title={t('xroadQuery.rawJson')} text={JSON.stringify(outcome.raw, null, 2)} />
             )}
           </>
         )}

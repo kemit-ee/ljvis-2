@@ -1824,8 +1824,7 @@
     "failed": "The query failed",
     "serviceAnswer": "Service answer (JSON)",
     "rawJson": "Whole X-Road response (JSON)",
-    "rawXml": "Original X-Road response (XML)",
-    "noXml": "The original XML was not returned: XTR does not allow it in this environment.",
+    "serviceError": "The service reported an error",
     "copy": "Copy",
     "nysiisHint": "Names are NYSIIS-encoded before sending, as on the forms. A partly filled block is not sent.",
     "queries": {

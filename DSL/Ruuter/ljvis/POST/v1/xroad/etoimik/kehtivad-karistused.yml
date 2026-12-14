@@ -41,7 +41,7 @@ declaration:
         description: "Allikvormi kirje võti logis."
       - field: includeRaw
         type: boolean
-        description: "Optional, used by Haldus > X-tee päringud: add the whole X-tee response (raw.json, raw.xml) to the answer. raw.xml needs XTR allow_raw_xml."
+        description: "Optional, used by Haldus > X-tee päringud: add the whole X-tee response, or its error, as `raw` to the answer."
 
 extractRequestData:
   assign:
@@ -115,15 +115,8 @@ callXtr:
     headers:
       x-internal-service-token: "[#INTERNAL_COMMUNICATION_KEY]"
       type: json
-      x-xtr-include-raw-xml: "${include_raw ? 'true' : 'false'}"
     body: ${xtr_request_body}
   result: xtrResponse
-  next: buildRawResponse
-
-# The raw XML is only shown to the caller, never logged.
-buildRawResponse:
-  assign:
-    raw_response: "${(function(){ var b = Object.assign({}, xtrResponse.response.body || {}); var xml = b.raw_xml || null; delete b.raw_xml; return { json: b, xml: xml }; })()}"
   next: checkXtrStatus
 
 checkXtrStatus:
@@ -374,7 +367,7 @@ logSuccessFound:
     body:
       service_code: "etoimik.LeiaIsikuteKehtivadKaristused.v6"
       request_xml: "${JSON.stringify(xtr_request_body)}"
-      response_xml: "${JSON.stringify(raw_response.json)}"
+      response_xml: "${JSON.stringify(xtrResponse.response.body)}"
       duration_ms: "${new Date().getTime() - start_time}"
       success: true
       error_message: ""
@@ -417,7 +410,7 @@ returnAfterQuery:
 
 returnFoundResult:
   status: 200
-  return: "${include_raw ? ({data: result_data, raw: raw_response}) : ({data: result_data})}"
+  return: "${include_raw ? ({data: result_data, raw: xtrResponse.response.body}) : ({data: result_data})}"
   next: end
 
 # Kehtivaid karistusi ei ole: kehtiv, mitte-veaga tulemus. Andmed on tühja loendiga,
@@ -433,7 +426,7 @@ logSuccessNotFound:
     body:
       service_code: "etoimik.LeiaIsikuteKehtivadKaristused.v6"
       request_xml: "${JSON.stringify(xtr_request_body)}"
-      response_xml: "${JSON.stringify(raw_response.json)}"
+      response_xml: "${JSON.stringify(xtrResponse.response.body)}"
       duration_ms: "${new Date().getTime() - start_time}"
       success: true
       error_message: ""
@@ -448,7 +441,7 @@ returnNotFoundResult:
   status: 200
   return: >-
     ${include_raw
-      ? ({data: {queriedAt: mapped.queriedAt, obligations: [], classifiersResolved: true}, raw: raw_response})
+      ? ({data: {queriedAt: mapped.queriedAt, obligations: [], classifiersResolved: true}, raw: xtrResponse.response.body})
       : ({data: {queriedAt: mapped.queriedAt, obligations: [], classifiersResolved: true}})}
   next: end
 
@@ -463,7 +456,7 @@ logFailure:
     body:
       service_code: "etoimik.LeiaIsikuteKehtivadKaristused.v6"
       request_xml: "${JSON.stringify(xtr_request_body)}"
-      response_xml: "${JSON.stringify(raw_response.json)}"
+      response_xml: "${JSON.stringify(xtrResponse.response.body)}"
       duration_ms: "${new Date().getTime() - start_time}"
       success: false
       error_message: "${'XTR HTTP ' + xtrResponse.response.status}"
@@ -482,7 +475,7 @@ checkRawErrorWanted:
 
 returnXtrErrorWithRaw:
   status: 502
-  return: "${({error: 'XTR_ERROR', message: 'e-Toimiku päring ebaõnnestus', raw: raw_response})}"
+  return: "${({error: 'XTR_ERROR', message: 'e-Toimiku päring ebaõnnestus', raw: xtrResponse.response.body})}"
   next: end
 
 returnXtrError:

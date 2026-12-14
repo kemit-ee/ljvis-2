@@ -63,15 +63,15 @@ describe('XroadQueryPage', () => {
     expect(screen.getByText('xroadQuery.onlyOneBlockFilled')).toBeTruthy();
   });
 
-  it('sends every field and shows the answer, the raw JSON and the XML', async () => {
+  it('sends every field and shows the answer and the raw JSON', async () => {
     vi.mocked(postSilent).mockResolvedValue({
       data: { obligations: [], classifiersResolved: true },
-      raw: { json: { body: 'b' }, xml: '<Envelope/>' },
+      raw: { body: 'b' },
     });
     show();
     type('personalCode', '49001010000');
     fireEvent.click(submit());
-    await waitFor(() => expect(screen.getByText('<Envelope/>')).toBeTruthy());
+    await waitFor(() => expect(document.getElementById('xroadQueryJson')?.textContent).toContain('"body": "b"'));
     expect(screen.getByText('validPenalties.none')).toBeTruthy();
     expect(postSilent).toHaveBeenCalledWith('/v1/xroad/etoimik/kehtivad-karistused', {
       personalCode: '49001010000',
@@ -85,16 +85,28 @@ describe('XroadQueryPage', () => {
     });
   });
 
-  it('shows the raw answer of a failed MTR query and says when there is no XML', async () => {
+  it('shows the X-tee error message of a failed MTR query', async () => {
     vi.mocked(postSilent).mockRejectedValue(
-      new ApiError('x', 502, { error: 'XTR_ERROR', raw: { json: { error: 'upstream_soap_fault' }, xml: null } }),
+      new ApiError('x', 502, {
+        error: 'XTR_ERROR',
+        raw: { error: 'upstream_soap_fault', code: 'Server.ClientProxy', string: 'Andmekogu ei vasta' },
+      }),
     );
     show('mtrGoodRepute');
     type('cpcDocumentNumber', '02193 K');
     type('cpcDocumentIssueCountry', 'EE');
     type('cpcDocumentIssueDate', '2007-12-11');
     fireEvent.click(submit());
-    await waitFor(() => expect(screen.getByText('xroadQuery.noXml')).toBeTruthy());
-    expect(document.getElementById('xroadQueryJson')?.textContent).toContain('upstream_soap_fault');
+    await waitFor(() => expect(screen.getByText('Server.ClientProxy · Andmekogu ei vasta · upstream_soap_fault')).toBeTruthy());
+  });
+
+  it('shows a fault reported inside a successful answer', async () => {
+    vi.mocked(postSilent).mockResolvedValue({ faultCode: 'AmbiguousTransportManager', faultString: 'Mitu vastet' });
+    show('mtrGoodRepute');
+    type('firstName', 'Mari');
+    type('lastName', 'Maasikas');
+    type('birthDate', '1980-01-01');
+    fireEvent.click(submit());
+    await waitFor(() => expect(screen.getByText('AmbiguousTransportManager · Mitu vastet')).toBeTruthy());
   });
 });
