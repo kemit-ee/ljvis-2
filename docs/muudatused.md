@@ -4,6 +4,21 @@
 
 ## 2026-12-14
 
+### Haldus: uus leht „X-tee päringud“
+
+- Lehel saab valida X-tee päringu, täita selle kohustuslikud ja vabatahtlikud väljad ning näha kogu vastust. Esimesed päringud on isiku karistused (e-toimik) ja veokorraldaja hea maine (MTR).
+- Eraldi menüüpunkt „Isiku karistused“ on eemaldatud, vana aadress suunab uuele lehele.
+- Vastus kuvatakse JSON-ina (XTR algset XML-i ei tagasta). Kui päring ebaõnnestub, näidatakse X-tee veateadet.
+- Isiku karistuste päring lisab nüüd Eesti isikukoodiga isiku kohta Andmejälgija kirje.
+
+### ERRU: pika linnanimega aadress ei jäta enam CGR ja CTUD päringut vastuseta
+
+- MTR annab ettevõtte aadressi linnaväljal kogu haldusüksuse (nt „Väike-Maarja alevik, Väike-Maarja vald, Lääne-Viru maakond"), ERRU lubab seal kuni 50 märki. Sellise ettevõtte puhul jäi vastus küsivale riigile saatmata ja päring lõppes ajalõpuga. Nüüd jääb linnaks esimene osa ja ülejäänu lisatakse tänava-aadressi järele. Lühemaid aadresse ei muudeta.
+
+### CI: ERRU adapteri andmebaasitest ei kuku enam juhuslikult
+
+- Test ootab nüüd, kuni PostgreSQL võtab vastu TCP-ühendusi, mitte ainult Unixi socketi omi. Rakenduse käitumine ei muutu.
+
 ### Konteineri image'ite uuendused
 
 - Uuendati CronManageri, DataMapperi, Liquibase'i, PDF-teenuse ja s3-proxy image'ite süsteemipakid ja sõltuvused (sh WeasyPrint 66 → 70 ja PostgreSQL JDBC draiver 42.7.12). Runtime image'itest eemaldati kasutamata tööriistad (npm, pip, lpm, üleliigsed JDBC draiverid). Kasutajale muutust ei ole.

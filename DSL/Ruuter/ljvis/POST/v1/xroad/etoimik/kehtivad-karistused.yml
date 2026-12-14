@@ -39,6 +39,9 @@ declaration:
       - field: sourceRecordId
         type: string
         description: "Allikvormi kirje võti logis."
+      - field: includeRaw
+        type: boolean
+        description: "Optional, used by Haldus > X-tee päringud: add the whole X-tee response, or its error, as `raw` to the answer."
 
 extractRequestData:
   assign:
@@ -49,6 +52,7 @@ extractRequestData:
     birth_date: "${(incoming.body.birthDate || '').trim()}"
     source_type: "${(incoming.body.sourceType || '').trim()}"
     source_record_id: "${(incoming.body.sourceRecordId || '').trim()}"
+    include_raw: "${incoming.body.includeRaw === true}"
   next: checkPermission
 
 # Õigus on kehtivate karistusandmete lugemiseks (sama mis menetluse tulemuse sisestamisel).
@@ -372,11 +376,41 @@ logSuccessFound:
       source_record_id: ${source_record_id}
       result_status: "found"
   result: logResult
+  next: checkPersonIdentifierForAj
+
+# Andmejälgija: only when the subject's personal code is known.
+checkPersonIdentifierForAj:
+  switch:
+    - condition: "${!personal_code}"
+      next: returnAfterQuery
+  next: logAjUsage
+
+logAjUsage:
+  call: http.post
+  args:
+    url: "[#LJVIS_RESQL]/xroad/aj/log_usage"
+    headers:
+      Authorization: "Bearer [#RESQL_INTER_SERVICE_TOKEN]"
+      x-internal-service-token: "[#INTERNAL_COMMUNICATION_KEY]"
+      type: json
+    body:
+      user_code: "${personal_code}"
+      action: "Kehtivate karistusandmete päring e-Toimikust liiklusjärelevalve käigus"
+      receiver_code: "70001231"
+      receiver_name: "Kliimaministeerium"
+      receiver_system: "Liiklusjärelevalve infosüsteem (LJVIS2)"
+  result: ajLogResult
+  next: returnAfterQuery
+
+returnAfterQuery:
+  switch:
+    - condition: "${mapped.obligations.length === 0}"
+      next: returnNotFoundResult
   next: returnFoundResult
 
 returnFoundResult:
   status: 200
-  return: "${({data: result_data})}"
+  return: "${include_raw ? ({data: result_data, raw: xtrResponse.response.body}) : ({data: result_data})}"
   next: end
 
 # Kehtivaid karistusi ei ole: kehtiv, mitte-veaga tulemus. Andmed on tühja loendiga,
@@ -401,11 +435,14 @@ logSuccessNotFound:
       source_record_id: ${source_record_id}
       result_status: "not_found"
   result: logResult
-  next: returnNotFoundResult
+  next: checkPersonIdentifierForAj
 
 returnNotFoundResult:
   status: 200
-  return: "${({data: {queriedAt: mapped.queriedAt, obligations: [], classifiersResolved: true}})}"
+  return: >-
+    ${include_raw
+      ? ({data: {queriedAt: mapped.queriedAt, obligations: [], classifiersResolved: true}, raw: xtrResponse.response.body})
+      : ({data: {queriedAt: mapped.queriedAt, obligations: [], classifiersResolved: true}})}
   next: end
 
 logFailure:
@@ -428,7 +465,18 @@ logFailure:
       source_record_id: ${source_record_id}
       result_status: "error"
   result: logResult
+  next: checkRawErrorWanted
+
+checkRawErrorWanted:
+  switch:
+    - condition: "${include_raw}"
+      next: returnXtrErrorWithRaw
   next: returnXtrError
+
+returnXtrErrorWithRaw:
+  status: 502
+  return: "${({error: 'XTR_ERROR', message: 'e-Toimiku päring ebaõnnestus', raw: xtrResponse.response.body})}"
+  next: end
 
 returnXtrError:
   status: 502
