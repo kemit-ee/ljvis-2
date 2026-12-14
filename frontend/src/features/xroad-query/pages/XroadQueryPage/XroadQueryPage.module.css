@@ -1,0 +1,15 @@
+.pre {
+  max-height: 32rem;
+  overflow: auto;
+  padding: 0.75rem;
+  border: 1px solid var(--general-border-primary, #d2d3d8);
+  border-radius: 4px;
+  font-size: 0.8125rem;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.summary {
+  cursor: pointer;
+  font-weight: 600;
+}

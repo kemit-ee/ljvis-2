@@ -47,6 +47,9 @@ declaration:
       - field: sourceRecordId
         type: string
         description: "Optional: the specific record identifier within sourceType."
+      - field: includeRaw
+        type: boolean
+        description: "Optional, used by Haldus > X-tee päringud: add the whole X-tee response (raw.json, raw.xml) to the answer. raw.xml needs XTR allow_raw_xml."
 
 validateInput:
   switch:
@@ -82,6 +85,7 @@ assignSearchFields:
     person_identifier: "${(incoming.body.personIdentifier || '').trim()}"
     source_type: "${(incoming.body.sourceType || '').trim()}"
     source_record_id: "${(incoming.body.sourceRecordId || '').trim()}"
+    include_raw: "${incoming.body.includeRaw === true}"
     x_road_user_id: "${'EE' + (auth_user.personalcode || '')}"
     first_name_nysiis: ""
     last_name_nysiis: ""
@@ -161,6 +165,7 @@ callXtr:
     headers:
       x-internal-service-token: "[#INTERNAL_COMMUNICATION_KEY]"
       type: json
+      x-xtr-include-raw-xml: "${include_raw ? 'true' : 'false'}"
     body:
       firstName: ${first_name_nysiis}
       lastName: ${last_name_nysiis}
@@ -171,6 +176,12 @@ callXtr:
       cpcDocumentIssueDate: ${cpc_document_issue_date}
       userId: ${x_road_user_id}
   result: xtrResponse
+  next: buildRawResponse
+
+# The raw XML is only shown to the caller, never logged.
+buildRawResponse:
+  assign:
+    raw_response: "${(function(){ var b = Object.assign({}, xtrResponse.response.body || {}); var xml = b.raw_xml || null; delete b.raw_xml; return { json: b, xml: xml }; })()}"
   next: checkXtrStatus
 
 # XTR maps every failure mode - Security Server unreachable, timeout, and
@@ -328,7 +339,7 @@ buildResult:
 
 returnResult:
   status: 200
-  return: "${result}"
+  return: "${include_raw ? Object.assign({}, result, { raw: raw_response }) : result}"
   next: end
 
 logFailure:
@@ -342,7 +353,7 @@ logFailure:
     body:
       service_code: "mtr.checkTransportManagerGoodRepute.v1"
       request_xml: "${JSON.stringify({ firstName: first_name_nysiis, lastName: last_name_nysiis, birthDate: birth_date, birthPlace: birth_place, cpcDocumentNumber: cpc_document_number, cpcDocumentIssueCountry: cpc_document_issue_country, cpcDocumentIssueDate: cpc_document_issue_date })}"
-      response_xml: "${JSON.stringify(xtrResponse.response.body || null)}"
+      response_xml: "${JSON.stringify(xtrResponse.response.body ? raw_response.json : null)}"
       duration_ms: "${new Date().getTime() - start_time}"
       success: false
       result_status: "error"
@@ -351,7 +362,18 @@ logFailure:
       source_type: ${source_type}
       source_record_id: ${source_record_id}
   result: logResult
+  next: checkRawErrorWanted
+
+checkRawErrorWanted:
+  switch:
+    - condition: "${include_raw}"
+      next: returnXtrErrorWithRaw
   next: returnXtrError
+
+returnXtrErrorWithRaw:
+  status: 502
+  return: "${({error: 'XTR_ERROR', message: 'MTR veokorraldaja hea maine päring ebaõnnestus', raw: raw_response})}"
+  next: end
 
 returnXtrError:
   status: 502

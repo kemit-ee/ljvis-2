@@ -1274,7 +1274,7 @@
     "myCompany": "My company",
     "notifications": "Notifications",
     "xroadLogs": "e-Toimik X-Road logs",
-    "personPenalties": "Person's penalties",
+    "xroadQueries": "X-Road queries",
     "erruAdmin": "ERRU",
     "notificationTemplateMapping": "Postkast template and recipient settings"
   },
@@ -1812,19 +1812,45 @@
     "sanctionTypeCode": "Sanction type",
     "convictionPoint": "Conviction point"
   },
-  "personPenalties": {
-    "title": "Person's penalties",
-    "kind": "Subject type",
-    "kindNatural": "Natural person",
-    "kindLegal": "Legal entity",
-    "naturalKind": "Natural person type",
-    "naturalEe": "Person with an Estonian personal code",
-    "naturalForeign": "Foreign person",
-    "personalCode": "Personal code",
-    "firstName": "First name",
-    "lastName": "Last name",
-    "birthDate": "Date of birth",
-    "registryCode": "Registry code"
+  "xroadQuery": {
+    "title": "X-Road queries",
+    "query": "Query",
+    "required": "Required fields",
+    "optional": "Optional fields",
+    "exactlyOneBlock": "Fill in exactly one block.",
+    "atLeastOneBlock": "Fill in at least one block completely.",
+    "onlyOneBlockFilled": "Values are in several blocks, keep only one filled.",
+    "submit": "Run query",
+    "failed": "The query failed",
+    "serviceAnswer": "Service answer (JSON)",
+    "rawJson": "Whole X-Road response (JSON)",
+    "rawXml": "Original X-Road response (XML)",
+    "noXml": "The original XML was not returned: XTR does not allow it in this environment.",
+    "copy": "Copy",
+    "nysiisHint": "Names are NYSIIS-encoded before sending, as on the forms. A partly filled block is not sent.",
+    "queries": {
+      "penalties": "Person's penalties (e-Toimik)",
+      "mtrGoodRepute": "Transport manager good repute (MTR)"
+    },
+    "groups": {
+      "personalCode": "Person with an Estonian personal code",
+      "foreignPerson": "Foreign person",
+      "company": "Legal person",
+      "mtrName": "Search by name (7a)",
+      "mtrCertificate": "Search by certificate of professional competence (7b)"
+    },
+    "fields": {
+      "personalCode": "Personal code",
+      "firstName": "First name",
+      "lastName": "Last name",
+      "birthDate": "Date of birth",
+      "registryCode": "Registry code",
+      "cpcDocumentNumber": "Certificate number",
+      "cpcDocumentIssueCountry": "Certificate issuing country (2 letters)",
+      "cpcDocumentIssueDate": "Certificate issue date",
+      "birthPlace": "Place of birth",
+      "personIdentifier": "Personal code (for the log only)"
+    }
   },
   "validPenalties": {
     "penalty": "Penalty",

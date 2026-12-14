@@ -4,6 +4,13 @@
 
 ## 2026-12-14
 
+### Haldus: uus leht „X-tee päringud“
+
+- Lehel saab valida X-tee päringu, täita selle kohustuslikud ja vabatahtlikud väljad ning näha kogu vastust. Esimesed päringud on isiku karistused (e-toimik) ja veokorraldaja hea maine (MTR).
+- Eraldi menüüpunkt „Isiku karistused“ on eemaldatud, vana aadress suunab uuele lehele.
+- Algne XML kuvatakse alles siis, kui XTR seda tagastab (vajab uuemat XTR-i ja seadistust `allow_raw_xml`); seni näidatakse vastust JSON-ina. XML-i ei logita.
+- Isiku karistuste päring lisab nüüd Eesti isikukoodiga isiku kohta Andmejälgija kirje.
+
 ### ERRU: pika linnanimega aadress ei jäta enam CGR ja CTUD päringut vastuseta
 
 - MTR annab ettevõtte aadressi linnaväljal kogu haldusüksuse (nt „Väike-Maarja alevik, Väike-Maarja vald, Lääne-Viru maakond"), ERRU lubab seal kuni 50 märki. Sellise ettevõtte puhul jäi vastus küsivale riigile saatmata ja päring lõppes ajalõpuga. Nüüd jääb linnaks esimene osa ja ülejäänu lisatakse tänava-aadressi järele. Lühemaid aadresse ei muudeta.

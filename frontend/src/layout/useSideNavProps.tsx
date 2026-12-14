@@ -194,14 +194,11 @@ export function useSideNavProps(): UseSideNavPropsResult {
       });
     }
 
-    if (
-      hasPermission(PERMISSIONS.XTEE_QUERY) &&
-      hasPermission('control_form.punishment_register')
-    ) {
+    if (hasPermission(PERMISSIONS.XTEE_QUERY)) {
       adminSubItems.push({
-        children: t('nav.personPenalties'),
-        to: '/admin/person-penalties',
-        isActive: pathname.startsWith('/admin/person-penalties'),
+        children: t('nav.xroadQueries'),
+        to: '/admin/xroad-queries',
+        isActive: pathname.startsWith('/admin/xroad-queries'),
       });
     }
 

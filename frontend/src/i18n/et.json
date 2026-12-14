@@ -293,7 +293,7 @@
     "myCompany": "Minu ettevõte",
     "notifications": "Teavitused",
     "xroadLogs": "E-toimiku X-tee logid",
-    "personPenalties": "Isiku karistused",
+    "xroadQueries": "X-tee päringud",
     "erruAdmin": "ERRU",
     "notificationTemplateMapping": "Postkasti mallide ja vastuvõtjate seaded"
   },
@@ -1843,19 +1843,45 @@
     "sanctionTypeCode": "Sanktsiooni liik",
     "convictionPoint": "Süüdistuspunkt"
   },
-  "personPenalties": {
-    "title": "Isiku karistused",
-    "kind": "Subjekti liik",
-    "kindNatural": "Füüsiline isik",
-    "kindLegal": "Juriidiline isik",
-    "naturalKind": "Füüsilise isiku liik",
-    "naturalEe": "Eesti isikukoodiga isik",
-    "naturalForeign": "Välisriigi isik",
-    "personalCode": "Isikukood",
-    "firstName": "Eesnimi",
-    "lastName": "Perekonnanimi",
-    "birthDate": "Sünniaeg",
-    "registryCode": "Registrikood"
+  "xroadQuery": {
+    "title": "X-tee päringud",
+    "query": "Päring",
+    "required": "Kohustuslikud väljad",
+    "optional": "Vabatahtlikud väljad",
+    "exactlyOneBlock": "Täida täpselt üks plokk.",
+    "atLeastOneBlock": "Täida vähemalt üks plokk täielikult.",
+    "onlyOneBlockFilled": "Väärtused on mitmes plokis, jäta täidetuks ainult üks.",
+    "submit": "Tee päring",
+    "failed": "Päring ebaõnnestus",
+    "serviceAnswer": "Teenuse vastus (JSON)",
+    "rawJson": "Kogu X-tee vastus (JSON)",
+    "rawXml": "Algne X-tee vastus (XML)",
+    "noXml": "Algset XML-i ei tagastatud: XTR selles keskkonnas seda ei võimalda.",
+    "copy": "Kopeeri",
+    "nysiisHint": "Nimed kodeeritakse enne saatmist NYSIIS-kujule nagu vormidel. Mittetäielikult täidetud plokki päringusse ei panda.",
+    "queries": {
+      "penalties": "Isiku karistused (e-toimik)",
+      "mtrGoodRepute": "Veokorraldaja hea maine (MTR)"
+    },
+    "groups": {
+      "personalCode": "Eesti isikukoodiga isik",
+      "foreignPerson": "Välisriigi isik",
+      "company": "Juriidiline isik",
+      "mtrName": "Otsing nime järgi (7a)",
+      "mtrCertificate": "Otsing ametipädevuse tunnistuse järgi (7b)"
+    },
+    "fields": {
+      "personalCode": "Isikukood",
+      "firstName": "Eesnimi",
+      "lastName": "Perekonnanimi",
+      "birthDate": "Sünniaeg",
+      "registryCode": "Registrikood",
+      "cpcDocumentNumber": "Tunnistuse number",
+      "cpcDocumentIssueCountry": "Tunnistuse väljastanud riik (2 tähte)",
+      "cpcDocumentIssueDate": "Tunnistuse väljastamise kuupäev",
+      "birthPlace": "Sünnikoht",
+      "personIdentifier": "Isikukood (ainult logi jaoks)"
+    }
   },
   "validPenalties": {
     "penalty": "Karistus",
