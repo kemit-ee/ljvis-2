@@ -2104,7 +2104,8 @@
         "undertakingName": "Transport undertaking name",
         "licenceNumber": "Licence number",
         "licenceStatus": "Licence status",
-        "vehicles": "Number of vehicles"
+        "vehicles": "Number of vehicles",
+        "undertakingAddress": "Undertaking address"
       },
       "validation": {
         "required": "This field is required",

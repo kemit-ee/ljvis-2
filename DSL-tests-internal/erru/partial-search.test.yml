@@ -80,7 +80,7 @@ tests:
     count: 1
     body_matches:
       newStatus: answered
-      memberStates: '[{"memberStateCode":"EE","statusCode":"Found","statusMessage":"","transportManagerDetails":{"respondingAuthority":"EE-TRAM","searchMethod":"NYSIIS","nameDetails":{"firstName":"Leah","familyName":"Brauer","dateOfBirth":"1931-05-06","placeOfBirth":null},"addressDetails":null,"certificateDetails":{"certificateNumber":"CPC001133","certificateIssueDate":"2017-09-14","certificateIssueCountry":"DE","certificateValidity":"Valid","fitness":{"fitnessStatus":"Fit","unfitStartDate":null,"unfitEndDate":null}},"transportUndertakings":{"totalManagedUndertakings":0,"totalManagedVehicles":0,"undertaking":[]}}}]'
+      memberStates: '[{"memberStateCode":"EE","statusCode":"Found","statusMessage":"","transportManagerDetails":{"respondingAuthority":"EE-KLIM","searchMethod":"NYSIIS","nameDetails":{"firstName":"Leah","familyName":"Brauer","dateOfBirth":"1931-05-06","placeOfBirth":null},"addressDetails":null,"certificateDetails":{"certificateNumber":"CPC001133","certificateIssueDate":"2017-09-14","certificateIssueCountry":"DE","certificateValidity":"Valid","fitness":{"fitnessStatus":"Fit","unfitStartDate":null,"unfitEndDate":null}},"transportUndertakings":{"totalManagedUndertakings":0,"totalManagedVehicles":0,"undertaking":[]}}}]'
 - name: 'CGR 7A name only: NotFound'
   setup: &id011
     mocks:
@@ -140,7 +140,7 @@ tests:
     count: 1
     body_matches:
       newStatus: answered
-      memberStates: '[{"memberStateCode":"EE","statusCode":"Found","statusMessage":"","transportManagerDetails":{"respondingAuthority":"EE-TRAM","searchMethod":"CPC","nameDetails":{"firstName":"Leah","familyName":"Brauer","dateOfBirth":"1931-05-06","placeOfBirth":null},"addressDetails":null,"certificateDetails":{"certificateNumber":"CPC001133","certificateIssueDate":"2017-09-14","certificateIssueCountry":"DE","certificateValidity":"Valid","fitness":{"fitnessStatus":"Fit","unfitStartDate":null,"unfitEndDate":null}},"transportUndertakings":{"totalManagedUndertakings":0,"totalManagedVehicles":0,"undertaking":[]}}}]'
+      memberStates: '[{"memberStateCode":"EE","statusCode":"Found","statusMessage":"","transportManagerDetails":{"respondingAuthority":"EE-KLIM","searchMethod":"CPC","nameDetails":{"firstName":"Leah","familyName":"Brauer","dateOfBirth":"1931-05-06","placeOfBirth":null},"addressDetails":null,"certificateDetails":{"certificateNumber":"CPC001133","certificateIssueDate":"2017-09-14","certificateIssueCountry":"DE","certificateValidity":"Valid","fitness":{"fitnessStatus":"Fit","unfitStartDate":null,"unfitEndDate":null}},"transportUndertakings":{"totalManagedUndertakings":0,"totalManagedVehicles":0,"undertaking":[]}}}]'
 - name: 'CGR 7B certificate only: NotFound'
   setup: *id011
   request: *id012
@@ -418,4 +418,4 @@ tests:
     count: 1
     body_matches:
       newStatus: answered
-      memberStates: '[{"memberStateCode":"EE","statusCode":"Found","statusMessage":"","transportManagerDetails":{"respondingAuthority":"EE-TRAM","searchMethod":"Local","nameDetails":{"firstName":"Leah","familyName":"Brauer","dateOfBirth":"1931-05-06","placeOfBirth":null},"addressDetails":null,"certificateDetails":{"certificateNumber":"CPC001133","certificateIssueDate":"2017-09-14","certificateIssueCountry":"DE","certificateValidity":"Valid","fitness":{"fitnessStatus":"Unfit","unfitStartDate":"2026-01-01","unfitEndDate":null}},"transportUndertakings":{"totalManagedUndertakings":0,"totalManagedVehicles":0,"undertaking":[]}}}]'
+      memberStates: '[{"memberStateCode":"EE","statusCode":"Found","statusMessage":"","transportManagerDetails":{"respondingAuthority":"EE-KLIM","searchMethod":"Local","nameDetails":{"firstName":"Leah","familyName":"Brauer","dateOfBirth":"1931-05-06","placeOfBirth":null},"addressDetails":null,"certificateDetails":{"certificateNumber":"CPC001133","certificateIssueDate":"2017-09-14","certificateIssueCountry":"DE","certificateValidity":"Valid","fitness":{"fitnessStatus":"Unfit","unfitStartDate":"2026-01-01","unfitEndDate":null}},"transportUndertakings":{"totalManagedUndertakings":0,"totalManagedVehicles":0,"undertaking":[]}}}]'

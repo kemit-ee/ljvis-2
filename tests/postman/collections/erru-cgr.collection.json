@@ -2311,7 +2311,7 @@
               "pm.test('statusCode Found', () => pm.expect(body.statusCode).to.eql('Found'));",
               "pm.test('TM details present', () => pm.expect(body.transportManagerDetails).to.not.be.null);",
               "pm.test('fitnessStatus Fit', () => pm.expect(body.transportManagerDetails.certificateDetails.fitness.fitnessStatus).to.eql('Fit'));",
-              "pm.test('respondingAuthority EE-TRAM', () => pm.expect(body.transportManagerDetails.respondingAuthority).to.eql('EE-TRAM'));"
+              "pm.test('respondingAuthority EE-KLIM', () => pm.expect(body.transportManagerDetails.respondingAuthority).to.eql('EE-KLIM'));"
             ]
           }
         }
@@ -2357,7 +2357,7 @@
               "  pm.expect(body.memberStateCode).to.eql('EE');",
               "  pm.expect(body.statusCode).to.eql('Found');",
               "  pm.expect(body.transportManagerDetails).to.not.be.null;",
-              "  pm.expect(body.transportManagerDetails.respondingAuthority).to.eql('EE-TRAM');",
+              "  pm.expect(body.transportManagerDetails.respondingAuthority).to.eql('EE-KLIM');",
               "  pm.expect(body.transportManagerDetails.certificateDetails.fitness.fitnessStatus).to.eql('Fit');",
               "});"
             ]
