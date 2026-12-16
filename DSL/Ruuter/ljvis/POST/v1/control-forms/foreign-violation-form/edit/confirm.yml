@@ -165,7 +165,7 @@ extractRequestData:
     foreign_authority_proposal: "${incoming.body.foreignAuthorityProposal}"
     # Kinnitamine ei saada teavitusi - linnukesed salvestatakse ja saatmine
     # toimub avalikustamisel (edit/publish.yml).
-    notify_carrier: "${String(incoming.body.notifyCarrier) === 'true' ? 'true' : 'false'}"
+    notify_carrier: "${String(incoming.body.notifyCarrier) === 'true' && (u.permissions != null && u.permissions.includes('carrier_notification.send')) ? 'true' : 'false'}"
     notify_labor_inspector: "${String(incoming.body.notifyLaborInspector) === 'true' ? 'true' : 'false'}"
     violations: "${incoming.body.violations}"
     data_entry_date: "${incoming.body.dataEntryDate}"
@@ -237,6 +237,12 @@ getOldStatus:
     body:
       id: ${key}
   result: oldFormRes
+  next: keepNotifyCarrier
+
+# Ilma õiguseta carrier_notification.send jääb vedaja linnuke selliseks, nagu see oli.
+keepNotifyCarrier:
+  assign:
+    notify_carrier: "${(u.permissions != null && u.permissions.includes('carrier_notification.send')) ? notify_carrier : (String(oldFormRes.response.body && oldFormRes.response.body[0] && oldFormRes.response.body[0].notifyCarrier) === 'true' ? 'true' : 'false')}"
   next: confirmForm
 
 confirmForm:

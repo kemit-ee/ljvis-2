@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { Alert } from '@tedi-design-system/react/tedi';
 import { AsyncButton } from '../../../../shared/components/AsyncButton';
 import { useAuth } from '../../../auth/AuthContext';
+import { PERMISSIONS } from '../../../../constants/constants';
 import { requestCarrierNotification, type CarrierNotificationFormType } from '../../api';
 import { isAdminUser } from '../../hooks/useSubFormEditActive';
 
@@ -37,6 +38,7 @@ export function RequestCarrierNotification({
   const [outcome, setOutcome] = useState<Outcome>(null);
 
   if (!id || (status !== 'confirmed' && status !== 'published')) return null;
+  if (!hasPermission(PERMISSIONS.CARRIER_NOTIFICATION_SEND)) return null;
   if (!isAdminUser(hasPermission) && !hasPermission(WRITE_PERMISSIONS[formType])) return null;
 
   const handleClick = async () => {

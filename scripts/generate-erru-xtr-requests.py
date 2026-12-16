@@ -146,9 +146,17 @@ TYPES["RoadSideInspection_Request"] = {
 # ---- CGR / CTUD: answered asynchronously (MTR takes up to 35 s) -------------------------------------------------------
 BLANK = ("var s = function(v) { return v == null ? '' : String(v); }; var blank = function(v) { return v == null || String(v).trim() === ''; }; "
          "var ii = function(v) { var x = s(v).trim(); if (x === '') { return '0'; } var n = Number(x); return isNaN(n) ? '0' : String(Math.trunc(n)); }; "
+         # ERRU limits the city to 50 characters; MTR gives the whole administrative unit there ("Väike-Maarja alevik,
+         # Väike-Maarja vald, Lääne-Viru maakond"). Keep the first part as the city, move the rest to the street (max 150).
+         "var fit = function(o) { var city = s(o['@city']).trim(); if (city.length <= 50) { return o; } var parts = city.split(','); "
+         "o['@city'] = (parts[0].trim() || city).substring(0, 50); var street = s(o['@address']) === '-' ? '' : s(o['@address']).trim(); "
+         "o['@address'] = [street, parts.slice(1).join(',').trim()].filter(function(p) { return p !== ''; }).join(', ').substring(0, 150) || '-'; return o; }; "
          "var addr = function(a) { if (a == null || blank(a.address) || blank(a.postCode) || blank(a.city) || blank(a.country)) { return null; } "
-         "return {'@address': s(a.address), '@postCode': s(a.postCode), '@city': s(a.city), '@country': s(a.country)}; }; "
-         "var opt = function(o, k, v) { if (!blank(v)) { o[k] = s(v); } }; ")
+         "return fit({'@address': s(a.address), '@postCode': s(a.postCode), '@city': s(a.city), '@country': s(a.country)}); }; "
+         "var opt = function(o, k, v) { if (!blank(v)) { o[k] = s(v); } }; "
+         # A register can lack parts of a mandatory undertaking address: mark them '-' (ERRU needs a non-empty value). The country is a code and is never filled in.
+         "var fill = function(v) { return blank(v) || typeof v === 'object' ? '-' : s(v); }; "
+         "var uaddr = function(a) { return a == null || blank(a.country) ? null : fit({'@address': fill(a.address), '@postCode': fill(a.postCode), '@city': fill(a.city), '@country': s(a.country)}); }; ")
 HEADER_OUT = ("Header: {'@version': '3.5', '@technicalId': accepted.responseTechnicalId, '@workflowId': workflow_id, "
               "'@sentAt': new Date().toISOString().substring(0, 19) + 'Z', '@from': 'EE', '@to': from_state}")
 
@@ -170,15 +178,21 @@ LICENCE_STATUSES = "['Active', 'Suspended', 'Withdrawn', 'Expired', 'LostOrStole
 
 CGR_BUILD = ("(function() { var ans = inbound_json; " + BLANK +
              "var licenceOk = " + LICENCE_STATUSES + "; "
+             # MTR may omit the birth date and certificate fields that ERRU requires: take them from the request only when the search
+             # matched on them. Still missing -> no answer can be built and the requester gets an ErrorNotification.
+             "var first = function(v) { return (Array.isArray(v) ? v[0] : v) || {}; }; var stm = first(bdy.SearchedTransportManager); "
+             "var qn = first(stm.TransportManagerNameDetails); var qc = first(stm.TransportManagerCertificateDetails); "
+             "var from = function(v, q, used) { return blank(v) && used ? s(q) : s(v); }; "
              "var details = function(d) { var out = {'@respondingAuthority': blank(d.respondingAuthority) ? 'EE-TRAM' : s(d.respondingAuthority), '@searchMethod': blank(d.searchMethod) ? 'NYSIIS' : s(d.searchMethod)}; "
-             "if (d.nameDetails != null) { var n = d.nameDetails; var no = {'@firstName': s(n.firstName), '@familyName': s(n.familyName), '@dateOfBirth': s(n.dateOfBirth)}; opt(no, '@placeOfBirth', n.placeOfBirth); out.TransportManagerNameDetails = no; } "
-             "if (d.addressDetails != null) { var ad = addr(d.addressDetails); if (ad === null) { return null; } out.TransportManagerAddressDetails = ad; } "
-             "if (d.certificateDetails != null) { var c = d.certificateDetails; var co = {'@certificateNumber': s(c.certificateNumber), '@certificateIssueDate': s(c.certificateIssueDate), "
-             "'@certificateIssueCountry': s(c.certificateIssueCountry), '@certificateValidity': blank(c.certificateValidity) ? 'Valid' : s(c.certificateValidity)}; "
+             "if (d.nameDetails != null) { var n = d.nameDetails; var no = {'@firstName': s(n.firstName), '@familyName': s(n.familyName), '@dateOfBirth': from(n.dateOfBirth, qn['@dateOfBirth'], d.searchMethod === 'NYSIIS')}; if (blank(no['@dateOfBirth'])) { return null; } opt(no, '@placeOfBirth', n.placeOfBirth); out.TransportManagerNameDetails = no; } "
+             "if (d.addressDetails != null) { var ad = addr(d.addressDetails); if (ad !== null) { out.TransportManagerAddressDetails = ad; } } "
+             "if (d.certificateDetails != null) { var c = d.certificateDetails; var cpc = d.searchMethod === 'CPC'; var co = {'@certificateNumber': from(c.certificateNumber, qc['@certificateNumber'], cpc), '@certificateIssueDate': from(c.certificateIssueDate, qc['@certificateIssueDate'], cpc), "
+             "'@certificateIssueCountry': from(c.certificateIssueCountry, qc['@certificateIssueCountry'], cpc), '@certificateValidity': blank(c.certificateValidity) ? 'Valid' : s(c.certificateValidity)}; "
+             "if (blank(co['@certificateNumber']) || blank(co['@certificateIssueDate']) || blank(co['@certificateIssueCountry'])) { return null; } "
              "if (c.fitness != null) { var fo = {'@fitnessStatus': s(c.fitness.fitnessStatus)}; opt(fo, '@unfitStartDate', c.fitness.unfitStartDate); opt(fo, '@unfitEndDate', c.fitness.unfitEndDate); co.Fitness = fo; } "
              "out.TransportManagerCertificateDetails = co; } "
              "var tu = d.transportUndertakings; var tus = {'@totalManagedUndertakings': ii(tu == null ? null : tu.totalManagedUndertakings), '@totalManagedVehicles': ii(tu == null ? null : tu.totalManagedVehicles)}; "
-             "if (tu != null && Array.isArray(tu.undertaking)) { var list = []; for (var i = 0; i < tu.undertaking.length; i++) { var u = tu.undertaking[i]; var ua = addr(u.address); "
+             "if (tu != null && Array.isArray(tu.undertaking)) { var list = []; for (var i = 0; i < tu.undertaking.length; i++) { var u = tu.undertaking[i]; var ua = uaddr(u.address); "
              "if (blank(u.transportUndertakingName) || u.numberOfVehicles == null || blank(u.communityLicenceNumber) || u.communityLicenceStatus == null || licenceOk.indexOf(u.communityLicenceStatus) < 0 || ua === null) { return null; } "
              "list.push({'@transportUndertakingName': s(u.transportUndertakingName), '@numberOfVehicles': ii(u.numberOfVehicles), '@communityLicenceNumber': s(u.communityLicenceNumber), "
              "'@communityLicenceStatus': s(u.communityLicenceStatus), TransportUndertakingAddress: ua}); } if (list.length > 0) { tus.TransportUndertaking = list; } } "
@@ -204,7 +218,7 @@ CTUD_BUILD = ("(function() { var ans = inbound_json; " + BLANK +
               "var o = {'@trueCopyNumber': s(tc.trueCopyNumber), '@trueCopyIssueDate': s(tc.trueCopyIssueDate), '@trueCopyExpiryDate': s(tc.trueCopyExpiryDate)}; "
               "opt(o, '@trueCopySuspensionDate', tc.trueCopySuspensionDate); opt(o, '@trueCopySuspensionExpiryDate', tc.trueCopySuspensionExpiryDate); "
               "opt(o, '@trueCopyWithdrawalDate', tc.trueCopyWithdrawalDate); return o; }; "
-              "var found = function() { var a = addr(ans.address); if (blank(ans.transportUndertakingName) || ans.numberOfVehicles == null || ans.numberOfEmployees == null || a === null "
+              "var found = function() { var a = uaddr(ans.address); if (blank(ans.transportUndertakingName) || ans.numberOfVehicles == null || ans.numberOfEmployees == null || a === null "
               "|| !Array.isArray(ans.communityLicenceDetails) || ans.communityLicenceDetails.length === 0) { return null; } "
               "var lic = []; for (var i = 0; i < ans.communityLicenceDetails.length; i++) { var l = licence(ans.communityLicenceDetails[i]); if (l === null) { return null; } lic.push(l); } "
               "var o = {'@transportUndertakingName': s(ans.transportUndertakingName)}; opt(o, '@legalForm', ans.legalForm); o['@numberOfVehicles'] = ii(ans.numberOfVehicles); "
@@ -594,7 +608,7 @@ declaration:
   internal: false
   returns: []
   version: "1.0"
-  description: "XTR (erru-xml-adapter) backend for the incoming @@MSG@@. Answered asynchronously (MTR takes up to 35 s, longer than a safe Hub HTTP wait): durably accepts the request in erru.xml_inbox (idempotent by technicalId + SHA-256, 409 on a conflicting redelivery), parks it for the cron worker (cron/erru-xtr-async-requests -> xtr/worker/@@MSG@@) and returns 202 at once. 202 = durably accepted, 503 = not stored, the Hub redelivers."
+  description: "XTR (erru-xml-adapter) backend for the incoming @@MSG@@. Answered asynchronously (MTR takes up to 35 s, longer than a safe Hub HTTP wait): durably accepts the request in erru.xml_inbox (idempotent by technicalId + SHA-256, 409 on a conflicting redelivery) and takes the claim at once (3 minute lease), starts xtr/worker/@@MSG@@ in a background task (detach) and returns 202. The worker starts within milliseconds, so the Hub response window is not spent waiting in a queue. When the background task cannot be started (Ruuter detach registry full, detach.max_inflight) the step fails and the Hub gets a 500: the claim is not released, the row waits for its 3 minute lease and the cron closes it as expired. The cron (cron/erru-xtr-async-requests) only recovers rows: a worker lost in a restart (lease expired), a row sent back for a retry. 202 = durably accepted, 503 = not stored, the Hub redelivers."
   namespace: erru
   allowlist:
     body:
@@ -653,7 +667,7 @@ accept:
       rawXml: ${raw_xml}
       digest: ${digest}
       deadlineAt: ${deadline_iso}
-      async: "true"
+      async: "false"
       requestJson: ${request_json}
   result: accept_res
   error: returnUnavailable
@@ -664,13 +678,43 @@ parseAccepted:
     accepted: "${accept_res.response.body != null && accept_res.response.body.length === 1 ? JSON.parse(accept_res.response.body[0].result) : null}"
   next: decideAccepted
 
-# Already queued, being worked on or answered: the redelivery is simply acknowledged (the worker owns the answer).
+# claimed = this call took the claim (a new row, or a redelivery of an open row whose claim was free or expired): it starts the worker.
+# Not claimed = queued, being worked on or answered: the redelivery is simply acknowledged (the claim holder owns the answer).
 decideAccepted:
   switch:
     - condition: ${accepted == null}
       next: returnUnavailable
     - condition: ${accepted.digestMatches !== true}
       next: returnConflict
+    - condition: ${accepted.claimed === true}
+      next: startWorker
+  next: returnQueued
+
+# The worker runs in a background task: it starts at once and the 202 does not wait for MTR or the answer to the Hub. One worker run is
+# bounded by its 45 s inbound + 25 s /xml-out timeouts. The inbound call is the only thing that can fail the task as a whole; the
+# worker closes its own row on every other outcome. A task lost in a Ruuter restart, or a detach that is refused because the registry
+# is full (detach.max_inflight, the step then fails with 500: the Hub is told to retry), leaves the claim to expire (3 minutes). The cron
+# then takes the row over (closes it as expired when the Hub window has passed). A detach step has no error: route.
+startWorker:
+  detach:
+    do:
+      - call: http.post
+        args:
+          url: "[#LJVIS_RUUTER_INTERNAL]/erru/xtr/worker/@@MSG@@"
+          headers:
+            x-internal-service-token: "[#INTERNAL_COMMUNICATION_KEY]"
+            type: json
+          body:
+            inboxId: ${accepted.inboxId}
+            attempts: ${accepted.attempts}
+            requestJson: ${request_json}
+            rawXml: ${raw_xml}
+            receivedAt: ${accepted.receivedAt}
+            deadlineAtMs: ${accepted.deadlineAtMs}
+            responseTechnicalId: ${accepted.responseTechnicalId}
+            errorTechnicalId: ${accepted.errorTechnicalId}
+        timeout: 120000
+    timeout_ms: 150000
   next: returnQueued
 
 returnQueued:
@@ -758,7 +802,7 @@ declaration:
   internal: false
   returns: []
   version: "1.0"
-  description: "Cron worker for the ERRU requests: the queue of the asynchronously answered CGR/CTUD and the recovery of the synchronous NU/NCR/RSI (rows sent back for a retry, expired leases, manually reset failed rows). Claims up to 3 due rows (xml-inbox/claim-due) and runs xtr/worker/<message> for each. CronManager calls it every 5 seconds (DSL/CronManager/erru-xtr-async-requests.yaml). Nothing due = no-op."
+  description: "Cron worker for the ERRU requests: recovery of the asynchronously answered CGR/CTUD (the inbound flow starts their worker itself, in a background task; the cron takes a row only when a worker was lost in a restart or a row was sent back for a retry) and the recovery of the synchronous NU/NCR/RSI (rows sent back for a retry, expired leases, manually reset failed rows). Claims up to 10 due rows (xml-inbox/claim-due) and runs xtr/worker/<message> for all of them at the same time. CronManager calls it every 5 seconds and skips a tick while the previous run is still going, so one run is the unit of throughput (DSL/CronManager/erru-xtr-async-requests.yaml). Nothing due = no-op."
   namespace: cron
   allowlist:
     body: []
@@ -773,7 +817,7 @@ claim:
       type: json
     body:
       messageTypes: "@@TYPES@@"
-      batchSize: 3
+      batchSize: 10
   result: claim_res
   error: returnDone
   next: parseClaimed
@@ -789,31 +833,32 @@ decideClaims:
       next: dueOneWay
   next: processClaims
 
-# Up to 3 rows per tick, one after the other (each holds a 6 minute lease from the claim; one worker run is bounded by
-# its 45 s inbound + 25 s /xml-out timeouts). A failing call ends the run: the remaining rows are recovered when their lease expires.
+# Up to 10 rows per tick, all at once (parallel_http, at most 10 in flight). Each row holds a 15 minute lease from the claim.
+# One worker run is bounded by its 45 s inbound + 25 s /xml-out timeouts. The tick waits for the slowest row of the batch
+# (CronManager does not start the next tick before this one ends). A failing worker call does not stop the others: collect_all
+# keeps every outcome and the failed row is recovered when its lease expires.
 processClaims:
-  iterate:
-    over: "${claims}"
-    as: claimed
-    max_items: 3
-    do:
-      - call: http.post
-        args:
-          url: "${'[#LJVIS_RUUTER_INTERNAL]/erru/xtr/worker/' + claimed.messageType}"
-          headers:
-            x-internal-service-token: "[#INTERNAL_COMMUNICATION_KEY]"
-            type: json
-          body:
-            inboxId: ${claimed.inboxId}
-            attempts: ${claimed.attempts}
-            requestJson: ${claimed.requestJson}
-            rawXml: ${claimed.rawXml}
-            receivedAt: ${claimed.receivedAt}
-            deadlineAtMs: ${claimed.deadlineAtMs}
-            responseTechnicalId: ${claimed.responseTechnicalId}
-            errorTechnicalId: ${claimed.errorTechnicalId}
-        result: worker_res
-        timeout: 150000
+  parallel_http:
+    peers: "${claims}"
+    call: http.post
+    args:
+      url: "${'[#LJVIS_RUUTER_INTERNAL]/erru/xtr/worker/' + peer.messageType}"
+      headers:
+        x-internal-service-token: "[#INTERNAL_COMMUNICATION_KEY]"
+        type: json
+      body:
+        inboxId: ${peer.inboxId}
+        attempts: ${peer.attempts}
+        requestJson: ${peer.requestJson}
+        rawXml: ${peer.rawXml}
+        receivedAt: ${peer.receivedAt}
+        deadlineAtMs: ${peer.deadlineAtMs}
+        responseTechnicalId: ${peer.responseTechnicalId}
+        errorTechnicalId: ${peer.errorTechnicalId}
+    timeout: 150000
+    max_concurrency: 10
+    aggregate: collect_all
+    result: worker_results
   next: dueOneWay
 
 # Recovery of the one-way messages (acknowledgements and responses): a row the inbound flow sent back for a retry (status received,
@@ -864,7 +909,8 @@ returnDone:
   next: end
 '''
 
-CRON_YAML = '''# ERRU XTR queue and recovery: claims up to 3 due erru.xml_inbox rows per tick and replays retryable one-way messages.
+CRON_YAML = '''# ERRU XTR queue and recovery: claims up to 10 due erru.xml_inbox rows per tick and replays retryable one-way messages.
+# The tick is 5 s: the CGR/CTUD inbound flow starts its own worker (detach), so the cron only recovers lost or retried rows.
 # Generated by scripts/generate-erru-xtr-requests.py.
 erru_xtr_async_requests:
   trigger: "*/5 * * * * ?"

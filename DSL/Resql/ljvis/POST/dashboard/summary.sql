@@ -3,9 +3,9 @@ description: 'LJVIS2-37 officer dashboard aggregate. Returns unfinished (compoun
   cases with their active sub-forms, unfinished standalone forms and a "needs attention" list (deadline
   / confirmed-not- published) - all scoped to either the caller''s own work (scope=own, created_by = :actor_code)
   or the caller''s whole organisation (scope=organisation, inspector_organisation_id / org-scoped standalone
-  forms = :actor_org_id). Deadline rule (LJVIS2-37 AC): expedited (kiirmenetlus) = +15 days from the first
-  snapshot where proceeding_type became ''expedited''; general (üldmenetlus) = +45 days from the koondvorm''s
-  control_date. Mirrors the CTE shape of forms.form_search (20260831120000) without touching that shared
+  forms = :actor_org_id). Deadline rule (LJVIS2-37 AC): expedited (expedited/KIIR) = +15 days, general (general/YLD) =
+  +45 days, both from the control_date (koondvorm or TRAM control card); overdue from the deadline day
+  itself, Europe/Tallinn calendar. Mirrors the CTE shape of forms.form_search (20260831120000) without touching that shared
   view.'
 namespace: dashboard
 params:
@@ -86,24 +86,6 @@ lkv AS (
         kv_form_key, compound_form_key, sub_form_number, status, created_at, created_by
     FROM forms.kv_form ORDER BY kv_form_key, created_at DESC
 ),
--- earliest snapshot per sub-form where proceeding_type first became non-'none'/non-null -
--- used as the "väärteomenetlus alustatud" date for the 15-day expedited deadline.
-proceeding_started AS (
-    SELECT sp_driver_form_key AS sub_form_key, 'sp_driver'::text AS form_type, MIN(created_at) AS started_at
-    FROM forms.sp_driver_form WHERE proceeding_type = 'expedited' GROUP BY sp_driver_form_key
-    UNION ALL
-    SELECT sp_teammate_form_key, 'sp_teammate', MIN(created_at)
-    FROM forms.sp_teammate_form WHERE proceeding_type = 'expedited' GROUP BY sp_teammate_form_key
-    UNION ALL
-    SELECT vehicle_technical_form_key, 'vehicle_technical', MIN(created_at)
-    FROM forms.vehicle_technical_form WHERE proceeding_type = 'expedited' GROUP BY vehicle_technical_form_key
-    UNION ALL
-    SELECT trailer_technical_form_key, 'trailer_technical', MIN(created_at)
-    FROM forms.trailer_technical_form WHERE proceeding_type = 'expedited' GROUP BY trailer_technical_form_key
-    UNION ALL
-    SELECT adr_form_key, 'adr', MIN(created_at)
-    FROM forms.adr_form WHERE proceeding_type = 'expedited' GROUP BY adr_form_key
-),
 sub_union AS (
     SELECT 'sp_driver'::text AS form_type, sd.sp_driver_form_key AS form_key, sd.compound_form_key,
            sd.sub_form_number AS form_number, sd.status, sd.proceeding_type, sd.created_at, sd.created_by
@@ -130,9 +112,7 @@ sub_union AS (
     FROM lkv kv WHERE kv.status <> 'deleted'
 ),
 sub_scoped AS (
-    SELECT su.*,
-           (SELECT ps.started_at FROM proceeding_started ps
-             WHERE ps.sub_form_key = su.form_key AND ps.form_type = su.form_type) AS proceeding_started_at
+    SELECT su.*
     FROM sub_union su
     WHERE su.compound_form_key = ANY (SELECT cf.compound_form_key FROM compound_scoped cf)
 ),
@@ -193,7 +173,8 @@ active_compound AS (
 standalone_union AS (
     SELECT 'foreign_violation'::text AS form_type, fv.foreign_violation_form_key AS form_key,
            fv.form_number, fv.status, fv.inspection_date AS main_date,
-           fv.inspection_time AS main_time, fv.vehicle_reg_nr, fv.created_at, fv.created_by
+           fv.inspection_time AS main_time, fv.vehicle_reg_nr, fv.created_at, fv.created_by,
+           NULL::varchar AS proceeding_type
     FROM (SELECT DISTINCT ON (foreign_violation_form_key)
               foreign_violation_form_key, form_number, status, inspection_date, inspection_time,
               vehicle_reg_nr, inspector_organisation_id, created_at, created_by
@@ -208,7 +189,7 @@ standalone_union AS (
     UNION ALL
     SELECT 'labour_inspection', li.labour_inspection_form_key,
            li.form_number, li.status, li.inspection_date,
-           NULL::time, NULL::varchar, li.created_at, li.created_by
+           NULL::time, NULL::varchar, li.created_at, li.created_by, NULL::varchar
     FROM (SELECT DISTINCT ON (labour_inspection_form_key)
               labour_inspection_form_key, form_number, status, inspection_date, created_at, created_by
           FROM forms.labour_inspection_form
@@ -218,7 +199,7 @@ standalone_union AS (
     UNION ALL
     SELECT 'good_repute', gr.good_repute_form_key,
            gr.form_number, gr.status, gr.certificate_issue_date,
-           NULL::time, NULL::varchar, gr.created_at, gr.created_by
+           NULL::time, NULL::varchar, gr.created_at, gr.created_by, NULL::varchar
     FROM (SELECT DISTINCT ON (good_repute_form_key)
               good_repute_form_key, form_number, status, certificate_issue_date, created_at, created_by
           FROM forms.good_repute_form
@@ -228,10 +209,10 @@ standalone_union AS (
     UNION ALL
     SELECT 'tram_control_card', tc.tram_control_card_key,
            tc.form_number, tc.status, tc.control_date,
-           tc.control_time, tc.vehicle_reg_nr, tc.created_at, tc.created_by
+           tc.control_time, tc.vehicle_reg_nr, tc.created_at, tc.created_by, tc.proceeding_type
     FROM (SELECT DISTINCT ON (tram_control_card_key)
               tram_control_card_key, form_number, status, control_date, control_time,
-              vehicle_reg_nr, inspector_organisation_id, created_at, created_by
+              vehicle_reg_nr, inspector_organisation_id, proceeding_type, created_at, created_by
           FROM forms.tram_control_card
           ORDER BY tram_control_card_key, created_at DESC) tc
     WHERE tc.status NOT IN ('deleted','published')
@@ -256,22 +237,28 @@ deadline_src AS (
            jsonb_array_elements(cp.sub_forms) AS sf
     FROM compound_progress cp
 ),
-deadline_candidates AS (
+-- Alamvormid (kuupäev koondvormilt) ja TRAM kontrollkaart (oma kuupäev, koondvormi pole).
+open_proceedings AS (
     SELECT
         ds.compound_form_key, ds.form_number, ds.sf->>'formType' AS form_type,
         (ds.sf->>'formKey')::bigint AS form_key, ds.sf->>'formNumber' AS sub_form_number,
-        ds.sf->>'proceedingType' AS proceeding_type,
-        CASE
-            WHEN ds.sf->>'proceedingType' = 'expedited' THEN
-                (SELECT ps.started_at FROM proceeding_started ps
-                 WHERE ps.sub_form_key = (ds.sf->>'formKey')::bigint AND ps.form_type = ds.sf->>'formType') + INTERVAL '15 days'
-            WHEN ds.sf->>'proceedingType' = 'general' THEN
-                ds.control_date + INTERVAL '45 days'
-            ELSE NULL
-        END AS deadline_at
+        ds.sf->>'proceedingType' AS proceeding_type, ds.sf->>'status' AS status, ds.control_date
     FROM deadline_src ds
-    WHERE ds.sf->>'proceedingType' IN ('expedited', 'general')
-      AND ds.sf->>'status' <> 'published'
+    UNION ALL
+    SELECT NULL::bigint, su.form_number, su.form_type, su.form_key, NULL::text,
+           su.proceeding_type, su.status, su.main_date
+    FROM standalone_union su
+    WHERE su.form_type = 'tram_control_card'
+),
+deadline_candidates AS (
+    SELECT op.*,
+        op.control_date + CASE
+            WHEN op.proceeding_type IN ('expedited', 'KIIR') THEN 15
+            ELSE 45
+        END AS deadline_at
+    FROM open_proceedings op
+    WHERE op.proceeding_type IN ('expedited', 'KIIR', 'general', 'YLD')
+      AND op.status <> 'published'
 ),
 needs_attention AS (
     SELECT jsonb_build_object(
@@ -282,12 +269,14 @@ needs_attention AS (
         'subFormNumber', sub_form_number,
         'proceedingType', proceeding_type,
         'deadlineAt', deadline_at,
-        'reason', CASE WHEN deadline_at < now() THEN 'overdue' ELSE 'upcoming' END
+        'reason', CASE
+            WHEN deadline_at <= (CURRENT_TIMESTAMP AT TIME ZONE 'Europe/Tallinn')::date THEN 'overdue'
+            ELSE 'upcoming'
+        END
     ) AS item,
     deadline_at AS sort_key
     FROM deadline_candidates
-    WHERE deadline_at IS NOT NULL
-      AND deadline_at < now() + INTERVAL '3 days'
+    WHERE deadline_at < (CURRENT_TIMESTAMP AT TIME ZONE 'Europe/Tallinn')::date + 3
 )
 SELECT 'activeCompoundForms' AS section, COALESCE(jsonb_agg(item ORDER BY sort_key DESC), '[]'::jsonb)::text AS payload FROM active_compound
 UNION ALL

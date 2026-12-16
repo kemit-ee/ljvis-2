@@ -61,6 +61,7 @@ import type { TransportInterruptionForm } from '../../types';
 import { AsyncButton } from '../../../../shared/components/AsyncButton.tsx';
 import { SelectedFormsNavigation } from '../../components/CompoundForm/SelectedFormsNavigation';
 import { FileUploadBlock } from '../../components/shared/FileUploadBlock';
+import { WithRelatedDriverCards } from '../../components/RelatedDriverCards/RelatedDriverCards';
 
 type AnySubFormData = Partial<DriveRestForm> | Partial<TechnicalCheckForm> | Partial<AdrForm> | Partial<TransportInterruptionForm>;
 
@@ -1935,6 +1936,7 @@ export function CompoundFormCreatePage() {
                           {t('common.noResults')}
                         </Alert>
                       )}
+                      <WithRelatedDriverCards driver={formik.values.drivers[0]}>
                       <div
                         className={gridClass}
                         style={{ alignItems: 'start' }}
@@ -2126,6 +2128,7 @@ export function CompoundFormCreatePage() {
                           />
                         </div>
                       </div>
+                      </WithRelatedDriverCards>
                     </Card.Content>
                   </Card>
                 </Col>
@@ -2183,6 +2186,7 @@ export function CompoundFormCreatePage() {
                           {t('common.noResults')}
                         </Alert>
                       )}
+                      <WithRelatedDriverCards driver={formik.values.drivers[1]}>
                       <div
                         className={gridClass}
                         style={{ alignItems: 'start' }}
@@ -2374,6 +2378,7 @@ export function CompoundFormCreatePage() {
                           />
                         </div>
                       </div>
+                      </WithRelatedDriverCards>
 
                       <div
                         style={{

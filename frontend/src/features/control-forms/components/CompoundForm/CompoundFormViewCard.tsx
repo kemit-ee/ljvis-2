@@ -15,6 +15,7 @@ import { useClassifiers } from '../../../classifiers/ClassifierProvider';
 import styles from '../../pages/compound-form/CompoundFormPage.module.css';
 import { FormVersionsTable } from '../FormVersionsTable/FormVersionsTable';
 import { FormPrintButton } from '../FormPrintButton/FormPrintButton';
+import { WithRelatedDriverCards } from '../RelatedDriverCards/RelatedDriverCards';
 
 interface CompoundFormViewCardProps {
   form: CompoundForm;
@@ -589,6 +590,7 @@ export function CompoundFormViewCard({
                     ? t('forms.compound.teammate')
                     : t('forms.compound.driver')}
                 </Heading>
+                <WithRelatedDriverCards driver={driver} excludeFormKey={String(form.id ?? '')} enabled={formType !== 'tram-card'}>
                 <div className={gridClass} style={{ alignItems: 'start' }}>
                   <TextField
                     id={`driverFirstName_${index}`}
@@ -647,6 +649,7 @@ export function CompoundFormViewCard({
                     />
                   </div>
                 </div>
+                </WithRelatedDriverCards>
               </Card.Content>
             </Card>
           ))}

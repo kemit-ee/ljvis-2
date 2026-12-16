@@ -130,6 +130,116 @@ export interface EtoimikCase {
 }
 
 /**
+ * E-toimik LeiaIsikuteKehtivadKaristused/v6 — isiku kehtivad karistused
+ * (asendab MISP2 karistusregistri päringu). Väljanimed on tõlgitud serveris,
+ * vt DSL/Ruuter/ljvis/POST/v1/xroad/etoimik/kehtivad-karistused.yml.
+ * `*Name` väljad tulevad e-toimiku klassifikaatoritest; kui klassifikaatorite
+ * päring ebaõnnestus (`classifiersResolved: false`), on need null ja UI näitab koode.
+ */
+export interface PenaltyQualification {
+  codexCode?: number | null;
+  paragraph?: string | null;
+  subsection?: string | null;
+  point?: string | null;
+  text?: string | null;
+  shortText?: string | null;
+  /** Serveris koostatud nimi, nt "LS § 217 lg 1". */
+  label?: string | null;
+}
+
+export interface PenaltyReceipt {
+  date?: string | null;
+  paidDate?: string | null;
+  amount?: number | null;
+  currencyCode?: number | null;
+  currencyName?: string | null;
+}
+
+export interface PenaltyBasics {
+  typeCode?: number | null;
+  typeName?: string | null;
+  subTypeCode?: number | null;
+  subTypeName?: string | null;
+  amount?: number | null;
+  currencyCode?: number | null;
+  currencyName?: string | null;
+  dayRates?: number | null;
+  durationYears?: number | null;
+  durationMonths?: number | null;
+  durationDays?: number | null;
+  durationHours?: number | null;
+}
+
+export interface PenaltyObligation {
+  decisionDate?: string | null;
+  decisions?: { number?: string | null; typeCode?: number | null; typeName?: string | null }[];
+  /** Selle karistusega lõpetatud (asendatud) karistused. */
+  replaces?: PenaltyBasics[];
+  /** Allutatud käitumiskontrollile. */
+  probation?: boolean;
+  collectionStatusCode?: number | null;
+  collectionStatusName?: string | null;
+  objectId?: number | null;
+  statusCode?: number | null;
+  statusName?: string | null;
+  statusDate?: string | null;
+  typeCode?: number | null;
+  typeName?: string | null;
+  subTypeCode?: number | null;
+  subTypeName?: string | null;
+  qualifications: PenaltyQualification[];
+  offenceDate?: string | null;
+  caseNumbers: string[];
+  /** Menetleja asutus(ed). */
+  authorities?: string[];
+  remarks: string[];
+  /** Mõistetud rahaline karistus. */
+  amount?: number | null;
+  currencyCode?: number | null;
+  currencyName?: string | null;
+  dayRates?: number | null;
+  durationYears?: number | null;
+  durationMonths?: number | null;
+  durationDays?: number | null;
+  durationHours?: number | null;
+  paidAmount?: number | null;
+  fulfilled: boolean;
+  fulfilmentDetailCode?: number | null;
+  fulfilmentDetailName?: string | null;
+  cancelled: boolean;
+  released: boolean;
+  /** Lõpetatud teise kohustisega (e-toimiku LopetatavadKohustised). */
+  terminated?: boolean;
+  /** Otsuse jõustumise kuupäev. */
+  enforcementStartDate?: string | null;
+  enforcementEndDate?: string | null;
+  enforcementDeadline?: string | null;
+  closureDate?: string | null;
+  receipts: PenaltyReceipt[];
+}
+
+export interface PenaltySubject {
+  name: string;
+  identifier?: string | null;
+  birthDate?: string | null;
+  deathDate?: string | null;
+  birthPlace?: string | null;
+  previousNames?: string | null;
+  sexName?: string | null;
+  citizenshipName?: string | null;
+  motherTongueName?: string | null;
+  educationName?: string | null;
+  maritalStatusName?: string | null;
+}
+
+export interface ValidPenaltiesResult {
+  subjects?: PenaltySubject[];
+  queriedAt?: string | null;
+  obligations: PenaltyObligation[];
+  classifiersResolved: boolean;
+}
+
+/**
  * LJVIS2-57: MTR soidukikaart ("tegevusloa kinnitatud ärakiri"/"tõestatud
  * koopia" register entries) — see DSL/Ruuter/ljvis/POST/v1/xroad/mtr/
  * soidukikaart.yml for the SOAP->JSON mapping this mirrors.

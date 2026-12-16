@@ -11,6 +11,190 @@
 - Liidese kaudu (`/api/`) on serveri 500 vastus nüüd ühtne: `{"response":{"error":"INTERNAL_ERROR","traceId":"…"}}` koos päisega `X-Trace-Id`. Vea leiab Ruuteri logist ID kaheksa esimese märgi järgi (`t=…`).
 - **Paigaldus:** devops-repos tuleb uuendada `components/frontend` nginx-i seadistust ning `components/ruuter` ja `components/ruuter-internal` seadistust.
 - Test: `scripts/test-error-responses.sh` (CI-s) ja `DSL-tests/forms/upload-error-responses.test.yml`.
+## 2026-12-14
+
+### Haldus: uus leht „X-tee päringud“
+
+- Lehel saab valida X-tee päringu, täita selle kohustuslikud ja vabatahtlikud väljad ning näha kogu vastust. Esimesed päringud on isiku karistused (e-toimik) ja veokorraldaja hea maine (MTR).
+- Eraldi menüüpunkt „Isiku karistused“ on eemaldatud, vana aadress suunab uuele lehele.
+- Vastus kuvatakse JSON-ina (XTR algset XML-i ei tagasta). Kui päring ebaõnnestub, näidatakse X-tee veateadet.
+- Isiku karistuste päring lisab nüüd Eesti isikukoodiga isiku kohta Andmejälgija kirje.
+
+### ERRU: pika linnanimega aadress ei jäta enam CGR ja CTUD päringut vastuseta
+
+- MTR annab ettevõtte aadressi linnaväljal kogu haldusüksuse (nt „Väike-Maarja alevik, Väike-Maarja vald, Lääne-Viru maakond"), ERRU lubab seal kuni 50 märki. Sellise ettevõtte puhul jäi vastus küsivale riigile saatmata ja päring lõppes ajalõpuga. Nüüd jääb linnaks esimene osa ja ülejäänu lisatakse tänava-aadressi järele. Lühemaid aadresse ei muudeta.
+
+### CI: ERRU adapteri andmebaasitest ei kuku enam juhuslikult
+
+- Test ootab nüüd, kuni PostgreSQL võtab vastu TCP-ühendusi, mitte ainult Unixi socketi omi. Rakenduse käitumine ei muutu.
+
+### Konteineri image'ite uuendused
+
+- Uuendati CronManageri, DataMapperi, Liquibase'i, PDF-teenuse ja s3-proxy image'ite süsteemipakid ja sõltuvused (sh WeasyPrint 66 → 70 ja PostgreSQL JDBC draiver 42.7.12). Runtime image'itest eemaldati kasutamata tööriistad (npm, pip, lpm, üleliigsed JDBC draiverid). Kasutajale muutust ei ole.
+
+### ERRU: sissetulevate päringute MTR-otsingu tõrge päris MTR-i seadistusega
+
+- Kui sissetulevate CTUD ja CGR päringute MTR-otsing on suunatud päris MTR-ile, ei lisanud süsteem sisemisele otsingule teenusetokenit ja otsing lükati tagasi (403). Nüüd saadetakse token ka meie enda `lookup-mtr` aadressile. Muudel aadressidel tokenit endiselt ei saadeta.
+
+## 2026-12-13
+
+### MTR veokorraldaja hea maine päringu muudatus
+
+- MTR-ist saab veokorraldajat otsida ainult nime ja sünniaja järgi (7a), ainult pädevustunnistuse järgi (7b) või mõlemaga. Varem pidid kõik andmed korraga olemas olema ja teise liikmesriigi osaliste andmetega päring jäi vastuseta.
+- Kui MTR leiab mitu veokorraldajat, ei vasta süsteem küsivale riigile enam „ei leitud“, vaid saadab veateate.
+- Ühenduse veoloa staatus teisendatakse MTR-i eestikeelsest väärtusest ERRU väärtuseks (aktiivne → Active, peatatud → Suspended, tühistatud ja kehtetu → Withdrawn, aegunud → Expired). See puudutab hea maine (CGR) ja veoettevõtja andmete (CTUD) vastuseid.
+- Kui registris on ettevõtte aadress puudulik, ei jää CGR ja CTUD vastus enam saatmata: puuduvale aadressiväljale märgitakse `-` ning veokorraldaja puudulik aadress jäetakse vastusest välja.
+- Kui MTR ei anna sünniaega või pädevustunnistuse andmeid, võetakse need küsija päringust (ainult siis, kui otsing käis nende järgi). Muul juhul saab küsiv riik veateate.
+- „E-toimiku X-tee logid“ lehel on vaikimisi näha ka MTR-i hea maine päringud koos saadetud päringu ja saabunud vastusega. Teenuse veerg on nüüd alati nähtav.
+
+## 2026-12-09
+
+### TIM 0.5.0-alpha
+
+- Autentimisteenus (TIM) uuendati versioonile 0.5.0-alpha (varem 0.4.1-alpha). Sessiooni- ja JWT-küpsis on nüüd `SameSite=Strict` (oli `Lax`) ning TIM kontrollib käivitumisel nõrku vaikeväärtusi (`APP_ENV=prod|staging` korral keeldub käivitumast; meie keskkondades `APP_ENV` TIM-ile seatud ei ole, seega ainult hoiatused). Sisselogimise vool tuleb pärast paigaldust testis üle kontrollida.
+
+### XTR 0.6.1-rc
+
+- X-tee väljumispunkt (XTR) uuendati versioonile 0.6.1-rc (varem 0.5.0-rc). Upstream sisaldab nüüd XML-olemite (`&quot;` jt) parandust, seega kohalik XTR-i lähtekoodiehitus ja plaaster eemaldati. Uus XTR ei loe proxy keskkonnamuutujaid (`HTTP(S)_PROXY`, `ALL_PROXY`); meie keskkondades neid ei kasutata. Kasutajale muutust ei ole.
+
+### CronManager 0.3.0-alpha
+
+- Ajastatud tööde teenus (CronManager) uuendati versioonile 0.3.0-alpha (varem 0.2.4-alpha). Uus turvakontroll keeldub mitte-dev keskkonnas käivitumast, kui tööde kaustas on arenduse/mocki nimega faile; meie tööde nimed on kontrollitud ja sobivad. Kasutajale muutust ei ole.
+
+### Ruuter 0.14.0-rc
+
+- Ruuter uuendati versioonile 0.14.0-rc (varem 0.12.1-rc). Muudatused: Ruuteri sammude logides ei kuvata enam konstantide (nt tokenite) lahendatud väärtusi, vaid sümbolkuju, ning lisandub valikuline jälgimise (OTLP) eksport, mis on vaikimisi väljas. Kasutajale muutust ei ole.
+
+### Resql 0.6.0-alpha
+
+- Andmebaasikiht (Resql) uuendati versioonile 0.6.0-alpha (varem 0.5.1-alpha). Lisandub valikuline jälgimise (OTLP) eksport, mis on vaikimisi väljas, ning turvaparandus sõltuvuses. Kasutajale muutust ei ole.
+
+## 2026-12-08
+
+### E-toimiku kehtivad karistused: täiendavad andmed
+
+- Tabeli kohal on päritud isiku nimi, isikukood, sünniaeg ja muud e-toimikus olevad isikuandmed (sugu, kodakondsus, emakeel, haridus, perekonnaseis jm, kui need on täidetud).
+- Uus veerg „Otsus“: otsuse kuupäev, liik ja number.
+- Karistuse juures on näha, millise karistuse see asendas ja kas isik on allutatud käitumiskontrollile.
+- Karistuse täitmise juures on sundtäitmise olek.
+
+### E-toimiku kehtivad karistused: menetleja asutus
+
+- Karistuste tabelis on uus veerg „Menetleja asutus“.
+
+### E-toimiku kehtivad karistused: jõustumise kuupäev, lõpetatud karistused ja järjestus
+
+- Parandatud: „Otsuse jõustumise kuupäev“ näitab jõustumise päeva, mitte otsuse tegemise päeva.
+- Teise karistusega lõpetatud karistus on märgitud ja seda ei arvestata kehtivate karistuste arvus ega summas.
+- Uuemad süüteod on nimekirjas eespool.
+
+### E-toimiku kehtivate karistuste kaart näitab karistuse andmeid
+
+- Parandatud: kvalifikatsioon, karistuse liik, süüteo aeg ja summa jäid tühjaks, kuigi teenus need tagastas.
+- Uued andmed: menetluse number, märkused, päevamäärad või kestus, tasumise tähtaeg täitmata karistusel ning kokkuvõte (karistuste arv, täitmata arv, mõistetud summa).
+
+### E-toimiku kehtivate karistuste päring: parandatud viga `Client.InvalidQuery`
+
+- Päring ebaõnnestus, sest teenus nõuab ka järelepärija (asutus) ja kasutaja (ametnik) elemendil isiku tüüpi. Tüüp on nüüd päringus kirjas.
+
+### Koondvorm: juhi andmete kõrval kuvatakse sama isiku varasemad kontrollkaardid
+
+- Kui juht või meeskonnaliige on tuvastatud (nimi ja isikukood või sünniaeg, nt pärast rahvastikuregistri otsingut), kuvatakse tema andmete kõrval isikuga seotud koondkontrollkaartide arv ja nimekiri. Alamvormid on koondkaardi all taandega. Nimekiri on nähtav vormi loomisel, vaatamisel ja muutmisel.
+- Näidatakse ainult kinnitatud ja avalikustatud alamvorme. Link on ainult avalikustatud vormil ja avaneb uues brauserikaardis.
+- Rikkumisega alamvorm ja selle koondkaart on punased ja märgitud sõnaga „Rikkumisega“.
+- Isik sobitatakse Eesti või välisriigi isikukoodi või eesnime, perekonnanime ja sünniaja järgi. Juhi sõidu- ja puhkeaja vorm kuulub nimekirja ainult siis, kui isik oli sellel kontrollil juht, meeskonnaliikme vorm siis, kui vorm on koostatud tema kohta.
+- Uus päring `POST /v1/control-forms/compound-form/read/related-by-person`, uus DSL-test `DSL-tests/forms/related-by-person.test.yml`.
+
+### Töölaud: väärteomenetluse tähtaja ületanud kontrollkaardid punaseks
+
+- Salvestatud või kinnitatud kontrollkaardi rida on töölaual punane alates 15. päevast (kiirmenetlus) või 45. päevast (üldmenetlus) pärast sõiduki kontrolli kuupäeva (Eesti kalendri järgi). Kiirmenetluse tähtaega loeti seni menetluse alustamisest.
+- Reegel kehtib nüüd ka sõidu- ja puhkeaja alamvormidele (seni ei arvutatud neile tähtaega) ja Transpordiameti kontrollkaardile.
+- LJVIS1-st üle toodud avaldamata vormid, millel on kiir- või üldmenetlus, on samuti punased, seega võib ridu olla alguses palju.
+
+### E-toimiku X-tee alamsüsteem on keskkonnapõhine
+
+- Uus konstant `ETOIMIK_SUBSYSTEM_CODE` (vaikimisi `etoimik`, dev keskkonnas `etoimik-arendus`). Ruuter saadab selle XTR-ile kõigis e-toimiku päringutes: kvalifikatsioonid, kehtivad karistused, klassifikaatorid ja otsuste öine sünk.
+- Kui konstant seadetest puudub, kasutatakse `etoimik`.
+
+### Uus õigus „Ettevõtte raskest rikkumisest teavitamine“
+
+- Vedaja teavitamiseks on nüüd eraldi õigus `carrier_notification.send`. Ilma selleta ei näe kasutaja linnukest ega nuppu „Teavita vedajat rikkumisest“ ja server teavitust ei telli. Varem käis teavitamine kaasas vormi täitmise õigusega.
+- Kehtib sõidu- ja puhkeaja vormidel (juht, kaasjuht), TRAM-i kontrollkaardil, mootorsõiduki ja haagise tehnovormil ning välisriigi rikkumise kaardil. Vormi täitmiseks on endiselt vaja vormi kirjutusõigust.
+- Välisriigi rikkumise kaardil jääb õiguseta kasutaja salvestamisel ja kinnitamisel varem märgitud linnuke muutmata. Juba tellitud teavitus läheb avalikustamisel teele ka siis, kui avalikustajal õigust ei ole.
+- **Pärast paigaldust:** õigus lisatakse automaatselt ainult grupile „Super Admin Group“. Teistele gruppidele, kes peavad vedajat teavitama (näiteks Transpordiameti grupid), lisab haldur selle grupihalduse vaates.
+
+## 2026-12-02
+
+### Kehtivate karistuste päring e-toimikust (asendab MISP2 karistusregistri päringu)
+
+- Karistusregistri õigusega (`control_form.punishment_register`) kasutaja saab täidetud vormilt mis tahes ajal teha päringu e-toimiku X-tee teenusesse `LeiaIsikuteKehtivadKaristused/v6` ja näha isiku kehtivaid karistusi. Kaart „Isiku kehtivad karistused (e-toimik)" on koondvormil, tehnilise kontrolli, ADR-i ja sõidu- ja puhkeaja vormil ning TRAM-kontrollkaardil. Veo katkestamise otsusel, Transpordiameti vormidel (välisriigi rikkumine, hea maine) ja Tööinspektsiooni vormil kaarti ei ole.
+- Tabelis on iga kehtiva karistuse kohta kvalifikatsioon, liik, määr, seisund, süüteo toimepanemise kuupäev, otsuse jõustumise kuupäev ja karistuse täitmise info. Kui täitmise infot ei ole (nt rahatrahv on tasumata), kuvatakse „Karistuse täitmise info puudub". Kui kehtivaid karistusi ei ole, näitab kaart seda sõnumina.
+- Päritav subjekt valitakse rippmenüüst „Isik: …" või „Ettevõte: …". Andmed tulevad avatud vormilt ja neid kaardil muuta ei saa: Eesti isikul isikukood, välisriigi isikul ees- ja perekonnanimi ning sünniaeg, ettevõttel vedaja registrikood (ainult Eesti ettevõte). Juriidilise isiku päring läheb e-toimikusse `JuriidilineIsik` tüübiga ja registrikoodiga.
+- Uus leht Haldus > Isiku karistused (nähtav, kui kasutajal on `control_form.punishment_register` ja `xtee.query`): kasutaja valib füüsilise või juriidilise isiku ja täidab andmed ise (Eesti isikukood, välisriigi isiku nimi ja sünniaeg või registrikood). Päring logitakse, vormiga seost ei ole.
+- Päring kasutab olemasolevat `xtee.query` õigust (nagu teised e-toimiku päringud), mistõttu kasutajal peavad olema mõlemad õigused. Klassifikaatorite nimed (liik, seisund, valuuta, seadustik) loetakse teenusest `AnnaKlassifikaatorid`; kui see ebaõnnestub, näidatakse koode ja kaardil on hoiatus.
+- Iga päring logitakse e-toimiku X-tee logisse (`etoimik.LeiaIsikuteKehtivadKaristused.v6`). Vormile andmeid ei salvestata.
+
+### ERRU: sissetulevate CTUD ja CGR päringute MTR-otsing kasutab päris MTR-i
+
+- Dev, test, prelive ja live keskkonnas vastab sissetulev CTUD ja CGR päringule nüüd päris MTR (X-tee `checkCommunityLicence` ja `checkTransportManagerGoodRepute` XTR-i kaudu), mitte Ruuteri mock. Konstandid `ERRU_MTR_ENDPOINT` ja `ERRU_CGR_MTR_ENDPOINT` osutavad `erru/ctud/lookup-mtr` ja `erru/cgr/lookup-mtr` endpointidele; väärtused kirjutab devops repo.
+- Lokaalne compose ja CI jäävad mockile. MTR-i tehniline tõrge annab 502 ja päring jääb korratavaks (mitte vale "ei leitud" vastus).
+- Kasutajale nähtavat muudatust ei ole.
+
+## 2026-11-30
+
+### ERRU: järjekorra cron käivitub iga 5 s (varem iga sekund)
+
+- CronManager käivitab `erru-xtr-async-requests` nüüd iga 5 sekundi järel. Cron on pärast accept+detach muudatust ainult taastamiseks, sest CGR/CTUD töötaja käivitub sisenemisvoos. Koormustestis 30.11 algasid kõik 1898 töötaja käivitust sisenemisvoost ja 0 cron'ist.
+- Iga sekund käivitus tegi ühe `xml-inbox/claim-due` päringu sekundis. Testi jooksul kasvas cron'i keskmine käivituse aeg 29 ms-lt 45 ms-ni ja `claim-due` p95 33 ms-lt 46 ms-ni (päring skaneerib 6 tunni akent).
+- Taastamine ei aeglustu: töötaja kadumise korral hoiab rida lease (3 või 15 minutit), seega ei mõjuta 5 s tick Hubi 18 s akent.
+- Hoiatus: kui keskkonnas pole accept+detach voogu, on cron ainus töötaja ja läbilase on väiksem (kuni 10 rida 5 s kohta). Sel juhul tuleb enne deploy'd kontrollida, et detach on peal.
+
+### ERRU: CGR/CTUD töötaja käivitub kohe vastuvõtul, mitte järjekorra kaudu
+
+- Koormustesti (27.11, 84,71% õnnestumist) põhjus oli, et CGR/CTUD vastused ootasid croni järjekorras ja Hubi 18 s aken sai ootamisega täis. Nüüd võtab `xtr/inbound/CheckGoodRepute_Request` ja `xtr/inbound/CheckTransportUndertakingData_Request` rea kohe enda nimele (`xml-inbox/accept`, 3 minuti lease), käivitab töötaja taustatööna (Ruuteri `detach`) ja vastab 202. Töötaja algab millisekundite jooksul ja iga päring töötab oma ajal, seega ühe aeglase MTR-kutse taga ei seisa teised read.
+- Cron `erru-xtr-async-requests` jääb taastamiseks: rida, mille töötaja kadus (Ruuteri restart, lease aegub 3 minutiga), ja uuesti proovimisele saadetud read. CGR/CTUD rida, mille Hubi vastuseaken on möödas, suletakse `claim-due`-ga aegununa.
+- Ülekoormus: Ruuteri `detach.max_inflight` (vaikimisi 256 protsessi kohta) piirab samaaegseid töötajaid. Kui piir on täis, vastab sisenemisvoog 500 (Hub proovib uuesti) ja rida jääb lease'i lõpuni, siis sulgeb cron selle aegununa. `detach` sammul ei ole `error:` haru. Piir tuleb seada Resqli ühenduste ja MTR-i võimsuse järgi.
+- Ruuteri restart kaotab pooleli töötaja. Topelttöötlust ei teki, sest taastamine toimub lease'i aegumisel.
+- Uus DSL-test `DSL-tests-internal/erru/xtr-inbound-async-detach.test.yml`. Kasutajale nähtavat muudatust ei ole.
+
+### ERRU: CGR/CTUD järjekorra töötaja töötleb read samaaegselt
+
+- Koormustesti (27.11) logid näitasid, et CronManager ei käivita uut tick'i enne eelmise lõppu. Järjekorra cron töötles 5 rida üksteise järel (ühe rea töö on ~360 ms, millest vastuse saatmine Hubile on 240 ms), käivitus kestis ~1,9 s ja tippkoormusel tehti 5 minutiga ~120 käivitust 300 asemel. Läbilaskevõime oli umbes 2 rida sekundis, sissetulek 2,9 sekundis, ja 27% CGR/CTUD päringutest aegus järjekorras.
+- Cron annab nüüd kuni 10 võetud rida töötajale korraga (`parallel_http`, kuni 10 korraga). Käivituse kestus on ligikaudu kõige aeglasema rea kestus, teoreetiline läbilaskevõime kuni 10 rida sekundis. Ühe töötaja kutse viga ei peata teisi: rida taastatakse lease'i aegumisel.
+- Päris MTR võib vastata kuni 35 s. Käivitus kestab siis kuni kõige aeglasema rea aja, sest järgmine tick ootab. Läbilaskevõime on ~10 rida / aeglaseima rea aeg.
+- Uus DSL-test `DSL-tests-internal/erru/cron-parallel-workers.test.yml`. Kasutajale nähtavat muudatust ei ole.
+
+## 2026-11-27
+
+### ERRU: CGR/CTUD järjekord ei teeni enam aegunud päringuid ja töötleb rohkem
+
+- Hubi koormustestis (26.11) jäid vastuseta kõik CGR ja CTUD päringud: järjekorra cron võttis iga 5 sekundi järel kolm rida vanimast otsast ja need olid juba Hubi vastuseaknast väljas. Nüüd sulgeb `xml-inbox/claim-due` aegunud CGR/CTUD read ühe käsuga (`processed`, põhjus „response deadline passed, answer not delivered") ja annab tööle järgmisena lõppeva tähtajaga rea. NU, NCR ja RSI ridu ei suleta, sest nende äriline tulemus peab sündima ka hilinenud vastuse korral.
+- CronManager käivitab töötaja iga sekund (varem iga 5 s) ja iga käivitus võtab kuni 5 rida (varem 3). Rea lease on 15 minutit (varem 6): cron annab igale töötaja kutsele kuni 150 s, seega võib viies rida alata 600 s pärast võtmist. Teoreetiline lagi tõuseb 0,6 reast sekundis 5 reale sekundis. CronManager jätab tick'i vahele, kui eelmine käivitus kestab veel (vt 30.11 kirje).
+- `claim-due` loeb sissetulekukviitungi veerud primaarvõtme alampäringutega. Varasem EXISTS-filter laskis plaanijal lugeda läbi kogu `erru.xml_inbox` tabeli (490 000 sõnumi juures 400 ms, nüüd 110 ms).
+- Kasutajale nähtavat muudatust ei ole.
+
+### Resql: uus kontroll jsonb-otsingule parameetriga
+
+- Uus lepingutest `tests/contract/test_resql_jsonb_containment_param.py` keelab Resql-päringutes kuju `veerg @> jsonb_build_object(..., :parameeter)`. Selline päring võib korduvkasutatud prepared statement'i üldises plaanis indeksi kõrvale jätta ja lugeda läbi kogu tabeli (nagu `erru/nu/audit-event-exists` enne parandust). Erandid on X-tee teenused `isiku-kontroll` ja `isiku-ettevote-kontrollid`: nende üldine plaan on kontrollitud ja kasutab GIN-indeksit. Kasutajale nähtavat muudatust ei ole.
+
+### ERRU: NU auditikirje kontroll ei loe enam kogu audit-tabelit
+
+- Päring `erru/nu/audit-event-exists` otsis NU sissetuleva teate auditikirjet tingimusega `log_content @> jsonb_build_object(...)`. Resql kasutab sama prepared statement'it korduvalt ja PostgreSQL läks üle üldisele plaanile, mis luges läbi kogu `audit.audit_event` tabeli (kõik sündmusetüübid). Koormustesti järel kestis päring keskmiselt 330 ms ja aeglustus koos audit-tabeliga. Nüüd võrdleb päring `log_content->>'nuMessageKey'` ja seda teenindab uus osaline indeks `idx_ae_nu_inbound_message_key`. Päring võtab alla millisekundi. Kasutajale nähtavat muudatust ei ole.
+
+## 2026-11-26
+
+### ERRU: töö lõpetamise päring (`xml-inbox/finish`) ei skaneeri enam kogu järjekorda
+
+- Päring `xml-inbox/finish` võrdles `bigint` tüüpi id-d `number` tüüpi parameetriga. PostgreSQL ei saanud siis primaarvõtme indeksit otse kasutada ja luges läbi kogu `erru.xml_inbox` indeksi. Koormustestis kestis päring üle 1 s ja aeglustus koos ajalooga. Nüüd on parameeter `type: integer` koos `bigint`-teisendusega (`:inboxId::bigint`), nagu teistel id-parameetritel, ja päring võtab alla millisekundi. Sama parandus on tehtud EHAK-i asulate päringus (`ehak/list_cities_parishes`). Uus lepingutest (`tests/contract/test_resql_number_param_cast.py`) keelab teisendamata `number`-parameetri kasutamise. Kasutajale nähtavat muudatust ei ole.
+
+### ERRU: NCR automaatsaatmise öötöö ei kutsu XTR-režiimis vana adapterit
+
+- Öötöö `erru-ncr-autodispatch` kutsus ka režiimis `ERRU_NCR_TRANSPORT=xtr` vana adapteri lõpp-punkti `/internal/ncr/validate`. Kui `erru-xml-adapter-old` on peatatud, oleks see kutse katkestanud XTR-saatmise. Nüüd lähevad need tühikutsed ruuter-internali uude kõrvalmõjuta lõpp-punkti `erru/ncr/autodispatch-noop`. Kasutajale nähtavat muudatust ei ole.
+
+### ERRU: sissetuleva järjekorra päring ei aeglustu enam koos ajalooga
+
+- Taustatöö `erru_xtr_async_requests` päringud `xml-inbox/claim-due` ja `xml-inbox/due-oneway` lugesid vaadet `erru.xml_inbox_current`, mis arvutab iga kunagi vastu võetud sõnumi viimase oleku. Koormustestis kestis päring kuni 2,5 s. Nüüd loevad päringud ainult viimase 6 tunni avatud sündmusi uue indeksi `idx_xml_inbox_event_open_created` kaudu.
+- Kui taustatöö on seisnud üle 6 tunni, ei võta see vanemaid avatud ridu enam ise üles. Need read tuleb panna järjekorda käsitsi (vt docs/integrations/erru-xml-recovery.md, „Resume an open inbox older than 6 hours"). Hubi korduskohaletoimetamine toob rea samuti tagasi. Kasutajale nähtavat muudatust ei ole.
 
 ## 2026-11-25
 

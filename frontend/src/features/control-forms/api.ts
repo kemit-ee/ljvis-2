@@ -1,4 +1,4 @@
-import { post, get, ApiError } from '../../shared/api/client';
+import { post, postSilent, get, ApiError } from '../../shared/api/client';
 import type { PagedResponse } from '../../hooks/usePaginatedList';
 import {
   tracked,
@@ -7,6 +7,8 @@ import {
   type RevisionScope,
 } from './formRevisions';
 import type {
+  RelatedDriverQuery,
+  RelatedDriverSubForm,
   ForeignViolationForm,
   CompoundForm,
   FormSnapshot,
@@ -760,3 +762,14 @@ export const getGoodReputeFormSnapshot = (id: string, formKey: string) =>
     id,
     formKey,
   });
+
+/** POST, et isikukood ei jõuaks URL-i ega logidesse. */
+export async function getRelatedDriverForms(
+  query: RelatedDriverQuery,
+): Promise<RelatedDriverSubForm[]> {
+  const rows = await postSilent<RelatedDriverSubForm[]>(
+    '/v1/control-forms/compound-form/read/related-by-person',
+    { ...query },
+  );
+  return Array.isArray(rows) ? rows : [];
+}

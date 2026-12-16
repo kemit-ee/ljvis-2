@@ -1,8 +1,9 @@
 import { useTranslation } from 'react-i18next';
 import { useAuth } from '../../../auth/AuthContext';
-import type { Driver } from '../../types';
 import { PUNISHMENT_REGISTER_PERMISSION } from '../../proceedingOutcome';
 import { EtoimikQueryCard } from './EtoimikQueryCard';
+import { parseDrivers } from './parseDrivers';
+import { ValidPenaltiesCard } from '../ValidPenaltiesCard/ValidPenaltiesCard';
 
 type FormWithReference =
   | { subFormNumber?: string; proceedingReferenceNumber?: string; proceedingType?: string }
@@ -10,7 +11,7 @@ type FormWithReference =
   | undefined;
 
 interface CompoundEtoimikQueryCardProps {
-  compoundForm: { drivers?: unknown } | null | undefined;
+  compoundForm: { drivers?: unknown; companyRegCode?: string | null; companyName?: string | null; companyCountryCode?: string | null } | null | undefined;
   compoundFormKey: number | undefined;
   vehicle?: FormWithReference;
   trailers?: FormWithReference[];
@@ -18,19 +19,6 @@ interface CompoundEtoimikQueryCardProps {
   teammate?: FormWithReference;
   adr?: FormWithReference;
 }
-
-const parseDrivers = (drivers: unknown): Driver[] => {
-  if (Array.isArray(drivers)) return drivers as Driver[];
-  if (typeof drivers === 'string') {
-    try {
-      const parsed: unknown = JSON.parse(drivers);
-      return Array.isArray(parsed) ? (parsed as Driver[]) : [];
-    } catch {
-      return [];
-    }
-  }
-  return [];
-};
 
 /**
  * E-toimiku päringukaart koondvormi alamvormide lehtedel (koondvorm, juht, kaasjuht,
@@ -72,11 +60,18 @@ export function CompoundEtoimikQueryCard({
       : [],
   );
 
+  const drivers = parseDrivers(compoundForm.drivers);
   return (
-    <EtoimikQueryCard
-      drivers={parseDrivers(compoundForm.drivers)}
-      referenceNumberOptions={referenceNumberOptions}
-      compoundFormKey={compoundFormKey}
-    />
+    <>
+      <ValidPenaltiesCard
+        drivers={drivers}
+        company={{ name: compoundForm.companyName, regCode: compoundForm.companyRegCode, countryCode: compoundForm.companyCountryCode }}
+        sourceType="compound_form" sourceRecordId={compoundFormKey} />
+      <EtoimikQueryCard
+        drivers={drivers}
+        referenceNumberOptions={referenceNumberOptions}
+        compoundFormKey={compoundFormKey}
+      />
+    </>
   );
 }

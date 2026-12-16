@@ -32,11 +32,12 @@ export interface DashboardStandaloneForm {
 }
 
 export interface DashboardAttentionItem {
-  compoundFormKey: number;
+  /** null eraldiseisval vormil (TRAM kontrollkaart) */
+  compoundFormKey: number | null;
   formNumber: string;
   formType: string;
   formKey: number;
-  subFormNumber: string;
+  subFormNumber: string | null;
   proceedingType: string;
   deadlineAt: string;
   reason: 'overdue' | 'upcoming';

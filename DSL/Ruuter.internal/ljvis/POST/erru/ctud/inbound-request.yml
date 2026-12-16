@@ -168,8 +168,8 @@ lookupUndertaking:
     url: "[#ERRU_MTR_ENDPOINT]"
     headers:
       type: json
-      # Do not forward the internal token to a real registry endpoint.
-      x-internal-service-token: "${'[#ERRU_MTR_ENDPOINT]' === 'http://ruuter:8080/ljvis/v1/erru/mock/mtr/check-community-licence' ? '[#INTERNAL_COMMUNICATION_KEY]' : ''}"
+      # Token only for our own mock or lookup-mtr (ruuter-internal guard requires it), never for an external address.
+      x-internal-service-token: "${'[#ERRU_MTR_ENDPOINT]' === 'http://ruuter:8080/ljvis/v1/erru/mock/mtr/check-community-licence' || '[#ERRU_MTR_ENDPOINT]' === 'http://ruuter-internal:8080/ljvis/erru/ctud/lookup-mtr' ? '[#INTERNAL_COMMUNICATION_KEY]' : ''}"
     body:
       businessCaseId: ${business_case_id}
       originatingAuthority: ${originating_authority}

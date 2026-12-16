@@ -41,6 +41,53 @@ the row; NU/NCR/RSI recovery continues even when the original response deadline 
 outbox, if any, stays immutable. Check the final inbox state, business snapshots, notification and
 single audit event. If the cause remains, the inbox will fail again after its finite attempt budget.
 
+## How a CGR or CTUD request is processed
+
+The inbound flow (`xtr/inbound/CheckGoodRepute_Request`, `xtr/inbound/CheckTransportUndertakingData_Request`) takes the claim in `xml-inbox/accept` (claimed_by `erru-xml-adapter-xtr`, 3 minute lease), starts `xtr/worker/<message>` in a background task (Ruuter `detach`) and returns 202. The worker closes the row with `xml-inbox/finish`. The cron `erru-xtr-async-requests` is the recovery path only: it takes a row when the lease has expired (for example, Ruuter restarted during the work) or the row was sent back for a retry. Ruuter `detach.max_inflight` limits the number of workers that run at the same time; when it is exceeded, the inbound flow returns 500 and the Hub sends the request again.
+
+The cron runs every 5 seconds (CronManager trigger `*/5 * * * * ?`). The tick does not need to be shorter, for these reasons:
+
+- The inbound flow starts the CGR/CTUD worker itself. In the test of 30 November 2026, all 1898 worker runs started from the inbound flow and 0 from the cron.
+- A row that the cron must recover is held by a lease of 3 minutes (inbound claim) or 15 minutes (cron claim). A tick of 1 s instead of 5 s does not make this recovery faster in a way that matters for the 18 s Hub window.
+- A tick of 1 s ran one `xml-inbox/claim-due` query every second. In the same test the cron run time grew from 29 ms to 45 ms (average) and the `claim-due` time grew from 33 ms to 46 ms (p95), because the query scans the 6 hour window.
+
+Warning: when the detach flow is not deployed in an environment, the cron is the only worker. A tick of 5 s then limits the throughput to 10 rows per 5 s (2 rows per second at most for a full batch). Deploy the detach flow first, or set the trigger back to `*/1 * * * * ?` in `scripts/generate-erru-xtr-requests.py` and generate the files again.
+
+## Resume an open inbox older than 6 hours
+
+The cron scan (`xml-inbox/claim-due`, `xml-inbox/due-oneway`) reads only the rows whose newest event is at
+most 6 hours old. In normal operation an open row is never that old: a lease is at most 15 minutes, a retry
+delay is 30 seconds, and the cron takes the row over with a new event. A row stays open for longer only when
+the cron did not run (for example, `ruuter-internal` or CronManager was stopped). A Hub redelivery of the same
+message also revives the row, because `xml-inbox/accept` adds a new event.
+
+`xml-inbox/claim-due` also closes every CGR and CTUD row whose Hub response window (`deadline_at`) has passed.
+It adds a `processed` event with the reason `response deadline passed, answer not delivered`, at most 500
+rows per call. NU, NCR and RSI rows are never closed this way.
+
+After a long outage, find the open rows that the cron does not see any more:
+
+```sql
+SELECT id, message_type, status, claimed_by, attempts, received_at
+  FROM erru.xml_inbox_current
+ WHERE status IN ('received', 'processing')
+   AND request_json IS NOT NULL
+   AND id IN (SELECT inbox_id FROM erru.xml_inbox_event
+               GROUP BY inbox_id HAVING max(created_at) <= now() - interval '6 hours')
+ ORDER BY id;
+```
+
+Make sure that no worker still holds the row (the lease is expired). Then put the row back into the queue with a
+new event. The attempt counter is kept:
+
+```sql
+INSERT INTO erru.xml_inbox_event (inbox_id, seq, event_type, attempts)
+SELECT id, seq + 1, 'received', attempts
+  FROM erru.xml_inbox_current
+ WHERE id = :inbox_id
+   AND (status = 'received' OR (status = 'processing' AND lease_expires_at < now()));
+```
+
 ## Retry delivery for a processed inbox
 
 Do not reset the inbox to fix a failed outbox. After correcting a temporary delivery/configuration

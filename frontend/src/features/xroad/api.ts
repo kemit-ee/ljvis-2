@@ -5,6 +5,7 @@ import type {
   XRoadPerson,
   XRoadVehicle,
   EtoimikCase,
+  ValidPenaltiesResult,
   MtrSoidukikaart,
 } from './types';
 import { mapRrCitizenshipToCountryCode } from './isoNumericCountryCodes';
@@ -169,6 +170,37 @@ export const queryEtoimikQualifications = async (
     { ...params },
   );
   return raw?.data ?? null;
+};
+
+/**
+ * E-toimik LeiaIsikuteKehtivadKaristused/v6 — isiku kehtivad karistused.
+ * Täpselt üks identifitseerimisviis: `personalCode` (Eesti isikukood) või
+ * `firstName` + `lastName` + `birthDate` (välisriigi isik) või `registryCode`
+ * (juriidiline isik). Ruuteri allowlist
+ * nõuab kõiki välju, mittekasutatavad saadetakse `''`-ga.
+ */
+export interface ValidPenaltiesQueryParams {
+  registryCode: string;
+  personalCode: string;
+  firstName: string;
+  lastName: string;
+  birthDate: string;
+  sourceType: string;
+  sourceRecordId: string;
+}
+
+interface ValidPenaltiesRawResponse {
+  data: ValidPenaltiesResult | null;
+}
+
+export const queryValidPenalties = async (
+  params: ValidPenaltiesQueryParams,
+): Promise<ValidPenaltiesResult> => {
+  const raw = await post<ValidPenaltiesRawResponse>(
+    '/v1/xroad/etoimik/kehtivad-karistused',
+    { ...params },
+  );
+  return raw?.data ?? { obligations: [], classifiersResolved: true };
 };
 
 /**

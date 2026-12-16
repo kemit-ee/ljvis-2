@@ -62,6 +62,7 @@ describe('TechnicalCheckFormEditCard', () => {
   const props = { scope: 'vehicle' as const, form, compoundFormKey: 1, onSaved: vi.fn(), onCancel: vi.fn(), onConfirm: vi.fn(), formType: 'vehicle-technical', canConfirm: true };
 
   it('kinnitab märkega vedaja teavitamise ja delegeerib ref-i', () => {
+    perms.add('carrier_notification.send');
     const ref = React.createRef<TechnicalCheckFormEditCardRef>();
     render(<TechnicalCheckFormEditCard ref={ref} {...props} />);
     ref.current!.save();

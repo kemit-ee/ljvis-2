@@ -12,9 +12,8 @@ params:
 method: POST
 
 # subsystem_code / service_version are optional overrides. Without them the envelope uses
-# the defaults `etoimik` (ee-test/prod) and `v6` (LJVIS2-56 spec). ee-dev's sandbox
-# subsystem is `etoimik-arendus` (plain `etoimik` there gives a misleading
-# unknown_member fault) - a caller must pass it explicitly until XTR has per-environment config.
+# the defaults `etoimik` and `v6`. Ruuter sends subsystem_code from the ETOIMIK_SUBSYSTEM_CODE
+# constant (dev environment: `etoimik-arendus`).
 
 # No `service:` - routed through the configured Security Server, same as
 # liiklusregister/*.yml (e-Toimik is only reachable via X-Road).

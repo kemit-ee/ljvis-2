@@ -32,6 +32,7 @@ import { MaskedDateField } from '../shared/MaskedDateField';
 import { MaskedTimeField } from '../shared/MaskedTimeField';
 import React from 'react';
 import { AsyncButton } from '../../../../shared/components/AsyncButton.tsx';
+import { WithRelatedDriverCards } from '../RelatedDriverCards/RelatedDriverCards';
 
 interface CompoundFormValues {
   id: string;
@@ -140,6 +141,8 @@ interface CompoundFormEditCardProps {
   handleDriverPersonSearch?: (index: number) => void;
   /** TRAM kontrollkaardil kuvatakse „Ei ole asjakohane" märkeruut (P6). */
   authority?: FormAuthority;
+  /** Salvestatud koondvormi võti; jäetakse seotud kaartide nimekirjast välja. */
+  savedFormId?: string;
   handleOrgChange: (
     val:
       | { value: string; label: string | React.ReactNode }
@@ -206,6 +209,7 @@ export function CompoundFormEditCard({
   driverSearchLoading = null,
   handleDriverPersonSearch = () => {},
   authority = 'PPA',
+  savedFormId = '',
   handleOrgChange,
   handleStructuralUnitChange,
   handleCountyChange,
@@ -1513,6 +1517,7 @@ export function CompoundFormEditCard({
                       {t('common.noResults')}
                     </Alert>
                   )}
+                  <WithRelatedDriverCards driver={formik.values.drivers[index]} excludeFormKey={savedFormId} enabled={authority !== 'TRAM'}>
                   <div className={gridClass} style={{ alignItems: 'start' }}>
                     <TextField
                       id={`driverFirstName_${index}`}
@@ -1709,6 +1714,7 @@ export function CompoundFormEditCard({
                       />
                     </div>
                   </div>
+                  </WithRelatedDriverCards>
                   {index >= 1 && (
                     <div
                       style={{
