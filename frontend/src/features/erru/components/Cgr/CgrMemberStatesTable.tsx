@@ -1,6 +1,6 @@
 import { useTranslation } from 'react-i18next';
-import { Button, Card, Heading, StatusBadge, Text } from '@tedi-design-system/react/tedi';
-import type { CgrMemberState, CgrRequest } from '../../types';
+import { Alert, Button, Card, Heading, StatusBadge, Text } from '@tedi-design-system/react/tedi';
+import type { CgrErrorType, CgrMemberState, CgrRequest } from '../../types';
 import { useClassifierLabel } from '../../../classifiers/useClassifierLabel';
 import { CgrField as Field } from './CgrField';
 
@@ -31,8 +31,11 @@ export function CgrMemberStatesTable({
   const { t } = useTranslation();
   const { label } = useClassifierLabel();
 
-  const states = request.memberStates;
-  if (!states || states.length === 0) return null;
+  const states = request.memberStates ?? [];
+  const errorNotice = request.status === 'error' && request.errorType ? (
+    <CgrErrorNotice type={request.errorType} code={request.errorCode} message={request.errorMessage} />
+  ) : null;
+  if (states.length === 0 && !errorNotice) return null;
 
   const canResend = canSend && (request.status === 'sent' || request.status === 'responded') && !!onResend;
 
@@ -59,6 +62,7 @@ export function CgrMemberStatesTable({
     <Card className="mt-05">
       <Card.Content>
         <Heading element="h2" className="mb-1">{t('erru.cgr.response.title')}</Heading>
+        {errorNotice}
         <div className="cgr-summary">
           {found.length > 0 && (
             <StatusBadge color="brand">{t('erru.cgr.response.summaryFound', { count: found.length })}</StatusBadge>
@@ -138,6 +142,57 @@ function formatAddress(
   const cityLine = [a.postCode, a.city].filter(Boolean).join(' ');
   const country = a.country ? countryLabel(a.country) || a.country : null;
   return [a.address, cityLine, country].filter(Boolean).join(', ') || '—';
+}
+
+const CGR_ERROR_TYPES: CgrErrorType[] = [
+  'error_notification',
+  'no_response',
+  'error_notification_sent',
+  'answer_expired',
+  'answer_rejected',
+];
+
+/**
+ * Why the request ended in error, in plain Estonian. The Hub's own statusCode and statusMessage are shown
+ * underneath as technical detail, they are never the message itself.
+ */
+function CgrErrorNotice({
+  type,
+  code,
+  message,
+}: {
+  type: CgrErrorType;
+  code?: string | null;
+  message?: string | null;
+}) {
+  const { t } = useTranslation();
+  const known = CGR_ERROR_TYPES.includes(type);
+  return (
+    <Alert type="danger" className="mb-1">
+      <Text modifiers="bold">{t(known ? `erru.cgr.error.${type}.title` : 'erru.cgr.error.unknown.title')}</Text>
+      <Text>{t(known ? `erru.cgr.error.${type}.text` : 'erru.cgr.error.unknown.text')}</Text>
+      {(code || message) && (
+        <Text color="secondary">
+          {t('erru.cgr.error.hubDetail')}
+          {code && (
+            <>
+              {': '}
+              <span className="cgr-error-code">{code}</span>
+              {' ('}
+              {t(`erru.cgr.error.codes.${code}`, { defaultValue: code })}
+              {')'}
+            </>
+          )}
+          {message && (
+            <>
+              {' — '}
+              <span className="cgr-error-message">{message}</span>
+            </>
+          )}
+        </Text>
+      )}
+    </Alert>
+  );
 }
 
 function CgrMemberStateDetails({ memberState }: { memberState: CgrMemberState }) {

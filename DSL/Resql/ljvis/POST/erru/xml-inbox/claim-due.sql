@@ -56,6 +56,15 @@ expired AS (
   ON CONFLICT (inbox_id, seq) DO NOTHING
   RETURNING inbox_id
 ),
+-- An expired CGR request is closed here without a worker, so its failure is made visible on the CGR request itself
+-- (error / answer_expired) in the same statement. The function never raises. The final SELECT references this CTE
+-- (UNION ALL branch with a one-time filter), otherwise a tick that claims nothing would never run it.
+recorded AS (
+  SELECT (SELECT count(*) FROM erru.cgr_record_inbound_error(i.technical_id, 'answer_expired', NULL, 'response deadline passed, answer not delivered')) AS n
+    FROM erru.xml_inbox i
+   WHERE i.id IN (SELECT inbox_id FROM expired)
+     AND i.message_type = 'CheckGoodRepute_Request'
+),
 due AS (
   -- CGR / CTUD rows in the order of their deadline (the row that is closest to its deadline and still open goes first),
   -- other rows by the time they became due.
@@ -74,7 +83,8 @@ claimed AS (
   ON CONFLICT (inbox_id, seq) DO NOTHING
   RETURNING inbox_id, attempts
 )
-SELECT json_build_object(
+SELECT u.result FROM (
+SELECT i.id AS ord, json_build_object(
   'inboxId', i.id,
   'messageType', i.message_type,
   'attempts', (SELECT k.attempts FROM claimed k WHERE k.inbox_id = i.id),
@@ -87,4 +97,7 @@ SELECT json_build_object(
 )::text AS result
   FROM erru.xml_inbox i
  WHERE i.id IN (SELECT inbox_id FROM claimed)
- ORDER BY i.id;
+UNION ALL
+SELECT NULL::bigint, NULL::text WHERE (SELECT count(*) FROM recorded) < 0
+) u
+ ORDER BY u.ord;
