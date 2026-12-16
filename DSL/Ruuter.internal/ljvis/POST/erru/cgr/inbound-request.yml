@@ -221,7 +221,7 @@ assignUnfitResponse:
     resp_status_code: "Found"
     resp_status_message: ""
     search_method: "Local"
-    resp_details: "${JSON.stringify({respondingAuthority: 'EE-TRAM', searchMethod: 'Local', nameDetails: {firstName: gr_person.firstName || gr_person.first_name, familyName: gr_person.lastName || gr_person.last_name, dateOfBirth: gr_person.dateOfBirth || gr_person.date_of_birth, placeOfBirth: gr_person.placeOfBirth || gr_person.place_of_birth || null}, addressDetails: null, certificateDetails: {certificateNumber: gr_person.certificateNumber || gr_person.certificate_number, certificateIssueDate: gr_person.certificateIssueDate || gr_person.certificate_issue_date, certificateIssueCountry: gr_person.certificateCountryCode || gr_person.certificate_country_code, certificateValidity: 'Valid', fitness: {fitnessStatus: 'Unfit', unfitStartDate: gr_person.unfitFromDate || gr_person.unfit_from_date || null, unfitEndDate: gr_person.unfitUntilDate || gr_person.unfit_until_date || null}}, transportUndertakings: {totalManagedUndertakings: 0, totalManagedVehicles: 0, undertaking: []}})}"
+    resp_details: "${JSON.stringify({respondingAuthority: 'EE-KLIM', searchMethod: 'Local', nameDetails: {firstName: gr_person.firstName || gr_person.first_name, familyName: gr_person.lastName || gr_person.last_name, dateOfBirth: gr_person.dateOfBirth || gr_person.date_of_birth, placeOfBirth: gr_person.placeOfBirth || gr_person.place_of_birth || null}, addressDetails: null, certificateDetails: {certificateNumber: gr_person.certificateNumber || gr_person.certificate_number, certificateIssueDate: gr_person.certificateIssueDate || gr_person.certificate_issue_date, certificateIssueCountry: gr_person.certificateCountryCode || gr_person.certificate_country_code, certificateValidity: 'Valid', fitness: {fitnessStatus: 'Unfit', unfitStartDate: gr_person.unfitFromDate || gr_person.unfit_from_date || null, unfitEndDate: gr_person.unfitUntilDate || gr_person.unfit_until_date || null}}, transportUndertakings: {totalManagedUndertakings: 0, totalManagedVehicles: 0, undertaking: []}})}"
   next: buildFullResponse
 
 # Forward both valid ERRU choices: name/date of birth or certificate details.
@@ -285,7 +285,7 @@ assignMtrFoundResponse:
     search_method: "${tm.searchMethod || (tm_first_name && tm_family_name ? 'NYSIIS' : 'CPC')}"
     resp_details: >-
       ${JSON.stringify({
-        respondingAuthority: 'EE-TRAM',
+        respondingAuthority: 'EE-KLIM',
         searchMethod: tm.searchMethod || (tm_first_name && tm_family_name ? 'NYSIIS' : 'CPC'),
         nameDetails: { firstName: tm.firstName, familyName: tm.lastName, dateOfBirth: tm.birthDate, placeOfBirth: tm.birthPlace || null },
         addressDetails: company0 ? company0.address : null,

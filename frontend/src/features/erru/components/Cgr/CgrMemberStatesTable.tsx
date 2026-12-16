@@ -130,10 +130,23 @@ export function CgrMemberStatesTable({
   );
 }
 
+function formatAddress(
+  a: { address?: string | null; postCode?: string | null; city?: string | null; country?: string | null } | null | undefined,
+  countryLabel: (code: string) => string | undefined,
+): string {
+  if (!a) return '—';
+  const cityLine = [a.postCode, a.city].filter(Boolean).join(' ');
+  const country = a.country ? countryLabel(a.country) || a.country : null;
+  return [a.address, cityLine, country].filter(Boolean).join(', ') || '—';
+}
+
 function CgrMemberStateDetails({ memberState }: { memberState: CgrMemberState }) {
   const { t } = useTranslation();
   const { label } = useClassifierLabel();
   const tm = memberState.transportManagerDetails;
+  // Eesti vastuses on aadress tegelikult ettevõtte aadress (kuvatakse veoettevõtjate tabelis);
+  // veokorraldusjuhi enda aadress on olemas ainult välisriikide vastustes.
+  const tmAddress = memberState.memberStateCode === 'EE' ? null : tm?.addressDetails;
 
   if (!tm && !memberState.statusMessage) return null;
 
@@ -156,26 +169,26 @@ function CgrMemberStateDetails({ memberState }: { memberState: CgrMemberState })
             <Field label={t('erru.cgr.form.tmFamilyName')} value={tm.nameDetails.familyName} />
             <Field label={t('erru.cgr.form.tmDateOfBirth')} value={tm.nameDetails.dateOfBirth} />
             <Field label={t('erru.cgr.form.tmPlaceOfBirth')} value={tm.nameDetails.placeOfBirth} />
-            {tm.addressDetails && (
+            {tmAddress && (
               <>
-                <Field label={t('erru.cgr.response.street')} value={tm.addressDetails.address} />
-                <Field label={t('erru.cgr.response.postCode')} value={tm.addressDetails.postCode} />
-                <Field label={t('erru.cgr.response.city')} value={tm.addressDetails.city} />
-                <Field label={t('erru.cgr.response.country')} value={label('COUNTRY', tm.addressDetails.country)} />
+                <Field label={t('erru.cgr.response.street')} value={tmAddress.address} />
+                <Field label={t('erru.cgr.response.postCode')} value={tmAddress.postCode} />
+                <Field label={t('erru.cgr.response.city')} value={tmAddress.city} />
+                <Field label={t('erru.cgr.response.country')} value={label('COUNTRY', tmAddress.country)} />
               </>
             )}
           </div>
         </>
       )}
 
-      {!tm?.nameDetails && tm?.addressDetails && (
+      {!tm?.nameDetails && tmAddress && (
         <>
           <Heading element="h4" className="cgr-block-title">{t('erru.cgr.response.address')}</Heading>
           <div className="cgr-fields">
-            <Field label={t('erru.cgr.response.street')} value={tm.addressDetails.address} />
-            <Field label={t('erru.cgr.response.postCode')} value={tm.addressDetails.postCode} />
-            <Field label={t('erru.cgr.response.city')} value={tm.addressDetails.city} />
-            <Field label={t('erru.cgr.response.country')} value={label('COUNTRY', tm.addressDetails.country)} />
+            <Field label={t('erru.cgr.response.street')} value={tmAddress.address} />
+            <Field label={t('erru.cgr.response.postCode')} value={tmAddress.postCode} />
+            <Field label={t('erru.cgr.response.city')} value={tmAddress.city} />
+            <Field label={t('erru.cgr.response.country')} value={label('COUNTRY', tmAddress.country)} />
           </div>
         </>
       )}
@@ -223,18 +236,20 @@ function CgrMemberStateDetails({ memberState }: { memberState: CgrMemberState })
           </div>
           {!!tm.transportUndertakings.undertaking?.length && (
             <div className="cgr-undertakings">
-              <div className="table-row-4">
+              <div className="table-row-5">
                 <Text modifiers="bold">{t('erru.cgr.response.undertakingName')}</Text>
                 <Text modifiers="bold">{t('erru.cgr.response.licenceNumber')}</Text>
                 <Text modifiers="bold">{t('erru.cgr.response.licenceStatus')}</Text>
                 <Text modifiers="bold">{t('erru.cgr.response.vehicles')}</Text>
+                <Text modifiers="bold">{t('erru.cgr.response.undertakingAddress')}</Text>
               </div>
               {tm.transportUndertakings.undertaking.map((u, i) => (
-                <div key={`${u.communityLicenceNumber}-${i}`} className="table-row-4">
+                <div key={`${u.communityLicenceNumber}-${i}`} className="table-row-5">
                   <Text>{u.transportUndertakingName ?? '—'}</Text>
                   <Text>{u.communityLicenceNumber ?? '—'}</Text>
                   <Text>{label('COMMUNITY_LICENCE_STATUS', u.communityLicenceStatus)}</Text>
                   <Text>{u.numberOfVehicles ?? '—'}</Text>
+                  <Text>{formatAddress(u.address, (code) => label('COUNTRY', code))}</Text>
                 </div>
               ))}
             </div>

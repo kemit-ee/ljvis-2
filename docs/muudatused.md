@@ -2,6 +2,17 @@
 
 Ülevaade LJVIS2 kasutajale nähtavatest muudatustest, uusim üleval.
 
+## 2026-12-15
+
+### ERRU: CGR päringu vastuses on Eesti vastuse saatjaks Kliimaministeerium
+
+- Eesti vastuse (leiuga) vastust esitavaks pädevaks asutuseks oli varem Transpordiamet. CGR puhul vastab Eesti poolt Kliimaministeerium, nüüd saadetakse ja kuvatakse see. Varem salvestatud vastuseid ei muudeta. CTUD, NCR ja RSI jäävad endiseks.
+
+### ERRU: CGR vastuses on veoettevõtja aadress veoettevõtjate tabelis
+
+- „Hallatavad veoettevõtjad“ tabelis on uus veerg „Veoettevõtja aadress“.
+- Eesti vastuse juures ei näidata enam veokorraldusjuhi aadressi, sest see on tegelikult ettevõtte aadress. Välisriikide vastustes näidatakse veokorraldusjuhi aadressi edasi. Meie väljuv vastus ei muutu.
+
 ## 2026-12-14
 
 ### Haldus: uus leht „X-tee päringud“
