@@ -11,6 +11,7 @@ import re
 from psycopg2 import sql
 from psycopg2.extras import Json
 import decisions
+import details
 import diagnostics
 
 
@@ -83,6 +84,7 @@ def apply(cur, run_id, children):
         return
     ids = sorted({r[0] for r in links})
     eav = decisions.load_eav(cur, ids)
+    classifiers = details.load_classifiers(cur)
 
     def finding(form_id, issue, detail, severity="blocker"):
         cur.execute("""INSERT INTO migration.finding
@@ -151,6 +153,8 @@ def apply(cur, run_id, children):
             if applicability and not data['sp_applicability']:
                 finding(form_id,'unmapped_applicability','Unknown rest-time applicability')
             update(table, target_key, data)
+        summary = technical_summary(values) if table in ('vehicle_technical_form', 'trailer_technical_form') else []
+        update(table, target_key, details.build(table, values, classifiers, summary, finding, form_id))
         if table in ('sp_driver_form','sp_teammate_form','vehicle_technical_form','trailer_technical_form','adr_form'):
             cur.execute('SELECT form_type_name FROM staging.raw_control_form WHERE id=%s',(form_id,))
             form_type=cur.fetchone()[0]
@@ -331,7 +335,7 @@ def consumed_keys(form_type):
     children = {'RoadControlCard2012','Roadworthiness2012','TransportInterruption','DangerousDelivery2012'}
     if form_type not in children:
         return set()
-    keys = set('Vehicle.RegNo Vehicle.Country Vehicle.Mark Vehicle.Model Vehicle.VinCode Vehicle.CarBodyType Company.RegistryNumber Company.CompanyName Company.CompanyAddress.Country Company.CompanyAddress.City Company.CompanyAddress.Line1 Company.CompanyAddress.PostalCode Company.TegevusloaNumber InspectionAddress.Line2 InspectionAddress.Line1 InspectionAddress.HighwayKilometerNumber OdometerReading'.split())
+    keys = details.consumed_keys(form_type) | set('Vehicle.RegNo Vehicle.Country Vehicle.Mark Vehicle.Model Vehicle.VinCode Vehicle.CarBodyType Company.RegistryNumber Company.CompanyName Company.CompanyAddress.Country Company.CompanyAddress.City Company.CompanyAddress.Line1 Company.CompanyAddress.PostalCode Company.TegevusloaNumber InspectionAddress.Line2 InspectionAddress.Line1 InspectionAddress.HighwayKilometerNumber OdometerReading'.split())
     keys.update(prefix+'.'+name for prefix in ('Driver','AdditionalDriver') for name in
                 ('IdentificationNo','ForeignIdentificationNo','FirstName','LastName','Citizenship','BirthDate'))
     keys.update('Trailer.'+name for name in ('RegNo','Country','Mark','Model','VinCode'))

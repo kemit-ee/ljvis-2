@@ -4,6 +4,10 @@
 
 ## 2026-12-16
 
+### Migratsioon: rikkumised ja veo katkestamise alused kantakse üle
+
+- LJVIS1 sõidu- ja puhkeaja vormidelt kantakse üle suur osa rikkumisi ja dokumendikontrolle, tehnilise kontrolli vormidelt esimesed puudused ning veo katkestamise vormidelt õiguslikud alused. Osa märkeruute on veel vastendamata.
+
 ### Migratsioon: kattuvad vorminumbrid leitakse enne laadimist
 
 - Kui LJVIS1 vormi number on LJVIS2 andmebaasis juba kasutusel, peatub andmete ülekanne kohe alguses ja aruanne loetleb kattuvad numbrid. Varem selgus see alles ülekande lõpus, kui kogu tulemus tagasi pöörati.
