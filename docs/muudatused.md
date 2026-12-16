@@ -2,6 +2,12 @@
 
 Ülevaade LJVIS2 kasutajale nähtavatest muudatustest, uusim üleval.
 
+## 2026-12-16
+
+### Migratsioon: kattuvad vorminumbrid leitakse enne laadimist
+
+- Kui LJVIS1 vormi number on LJVIS2 andmebaasis juba kasutusel, peatub andmete ülekanne kohe alguses ja aruanne loetleb kattuvad numbrid. Varem selgus see alles ülekande lõpus, kui kogu tulemus tagasi pöörati.
+
 ## 2026-12-15
 
 ### ERRU: CGR päringu vastuses on Eesti vastuse saatjaks Kliimaministeerium
