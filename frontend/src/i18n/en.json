@@ -2077,6 +2077,43 @@
         "send": "Send",
         "resend": "Send again"
       },
+      "error": {
+        "error_notification": {
+          "title": "ERRU reported an error",
+          "text": "The ERRU hub or the member state could not process the request. The request can be sent again if needed."
+        },
+        "no_response": {
+          "title": "No response received",
+          "text": "The member states did not respond in time. The request can be sent again. A late response is still shown here."
+        },
+        "error_notification_sent": {
+          "title": "The request was answered with an error notification",
+          "text": "The incoming request could not be processed and an error notification was sent to the sender."
+        },
+        "answer_expired": {
+          "title": "The response came too late",
+          "text": "The request could not be answered within the time allowed by ERRU, no response was sent."
+        },
+        "answer_rejected": {
+          "title": "Our response was rejected",
+          "text": "The ERRU hub did not accept our response. It needs a manual check."
+        },
+        "unknown": {
+          "title": "The request failed",
+          "text": "An error occurred while processing the request."
+        },
+        "hubDetail": "Technical detail from ERRU",
+        "codes": {
+          "InvalidFormat": "invalid format",
+          "InvalidData": "invalid data",
+          "Timeout": "timeout",
+          "ServerError": "server error",
+          "Other": "other error",
+          "ResponseNotCorrelated": "response could not be matched to a request",
+          "DuplicateRequest": "duplicate request",
+          "DuplicateResponse": "duplicate response"
+        }
+      },
       "response": {
         "title": "Response",
         "foundTitle": "Countries with a match",

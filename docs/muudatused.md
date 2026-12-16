@@ -2,6 +2,15 @@
 
 Ülevaade LJVIS2 kasutajale nähtavatest muudatustest, uusim üleval.
 
+## 2026-12-16
+
+### ERRU: CGR päringute tõrked on päringu vaates näha
+
+- Kui ERRU saadab meie päringu kohta veateate, läheb päring seisu „Viga" ja plokk „Päringu vastus" näitab selgitust koos ERRU koodi ja tekstiga. Juba vastuse saanud päringut veaks ei muudeta.
+- Päring, millele 60 minuti jooksul vastust ei tule, ei jää enam olekusse „Päring saadetud", vaid näitab „Vastust ei saadud". Päringut saab uuesti saata ja hilinenud vastus kuvatakse ikkagi.
+- Saabunud päringul on näha, kui meie vastus jäi hiljaks, lükati tagasi või päringule vastati veateatega. Ka päring, mis ei jõudnud töötlemiseni, salvestatakse nüüd veaseisus mainepäringuna.
+- Varasemaid, juba toimunud tõrkeid tagantjärele päringutele ei lisata; vanad vastuseta päringud märgib uus töö veaseisu esimesel käivitusel.
+
 ## 2026-12-15
 
 ### ERRU: CGR päringu vastuses on Eesti vastuse saatjaks Kliimaministeerium

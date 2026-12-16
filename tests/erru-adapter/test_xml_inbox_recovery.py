@@ -51,6 +51,9 @@ try:
     run("DELETE FROM erru.xml_inbox_event; DELETE FROM erru.xml_inbox", name)
     run(migration('20261229150000-erru-xml-inbox-event-queue-index'), name)
     run(migration('20261229150000-erru-xml-inbox-event-queue-index'), name)  # idempotent
+    # claim-due records an expired CGR request on erru.cgr_request
+    run(migration('20260812100000-initial-erru-cgr'), name)
+    run(migration('20261230100000-erru-cgr-error-detail'), name)
 
     def row(label, status, claimed_by=None, lease='NULL', nxt='NULL', request_json="'{}'", mtype='NotifyUnfitness_Request', age=0, event_age=0):
         run(f"WITH r AS (INSERT INTO erru.xml_inbox (message_type, technical_id, raw_xml, payload_digest, request_json, received_at, business_case_id) "
@@ -122,6 +125,8 @@ try:
     closed = [c for c in closed if c]
     assert closed == ['dl-cgr-expired/processed/response deadline passed, answer not delivered',
                       'dl-ctud-expired/processed/response deadline passed, answer not delivered'], closed
+    recorded = run("SELECT business_case_id || '/' || direction || '/' || status || '/' || error_type FROM erru.cgr_request", name).strip()
+    assert recorded == 'dl-cgr-expired/incoming/error/answer_expired', recorded  # once, and only for CGR
     assert run(sql('claim-due.sql', messageTypes=MSGS, batchSize=10), name).strip() == ''
 
     # finish: retry -> received, due in ~30 s; requeue keeps the async queue; fencing by attempts

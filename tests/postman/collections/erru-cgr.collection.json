@@ -3127,6 +3127,187 @@
           }
         }
       ]
+    },
+    {
+      "name": "[Errors] Capture workflowId of the answered DE request",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Cookie",
+            "value": "{{cookie_admin}}"
+          }
+        ],
+        "url": {
+          "raw": "{{api_url}}/ljvis/v1/erru/cgr/get?q={{cgr_id_de}}",
+          "host": [
+            "{{api_url}}"
+          ],
+          "path": [
+            "ljvis",
+            "v1",
+            "erru",
+            "cgr",
+            "get"
+          ],
+          "query": [
+            {
+              "key": "q",
+              "value": "{{cgr_id_de}}"
+            }
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('Returns 200', () => pm.response.to.have.status(200));",
+              "var raw = pm.response.json();\nvar body = (raw && typeof raw === 'object' && 'response' in raw) ? (typeof raw.response === 'string' ? JSON.parse(raw.response) : raw.response) : raw;",
+              "pm.environment.set('cgr_de_workflow_id', body.workflowId);",
+              "pm.environment.set('cgr_de_case_id', body.businessCaseId);",
+              "pm.test('answered request has no error detail', () => { pm.expect(body.errorType || null).to.be.null; pm.expect(body.errorCode || null).to.be.null; });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "[Errors] ErrorNotification for an already answered request → 202",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{internal_api_url}}/ljvis/erru/xtr/inbound/ErrorNotification",
+          "host": [
+            "{{internal_api_url}}"
+          ],
+          "path": [
+            "ljvis",
+            "erru",
+            "xtr",
+            "inbound",
+            "ErrorNotification"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\"request\": {\"Header\": {\"@technicalId\": \"{{cgr_en_tech_id}}\", \"@workflowId\": \"{{cgr_de_workflow_id}}\", \"@from\": \"EU\", \"@to\": \"EE\"}, \"Body\": {\"@businessCaseId\": \"{{cgr_de_case_id}}\", \"@statusCode\": \"Timeout\", \"@statusMessage\": \"newman\"}}, \"rawXml\": \"<a/>\", \"sha256\": \"{{cgr_en_tech_id}}\"}"
+        }
+      },
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "exec": [
+              "pm.environment.set('cgr_en_tech_id', pm.variables.replaceIn('{{$guid}}'));"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('Returns 202', () => pm.response.to.have.status(202));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "[Errors] Verify: answers are not turned into an error",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Cookie",
+            "value": "{{cookie_admin}}"
+          }
+        ],
+        "url": {
+          "raw": "{{api_url}}/ljvis/v1/erru/cgr/get?q={{cgr_id_de}}",
+          "host": [
+            "{{api_url}}"
+          ],
+          "path": [
+            "ljvis",
+            "v1",
+            "erru",
+            "cgr",
+            "get"
+          ],
+          "query": [
+            {
+              "key": "q",
+              "value": "{{cgr_id_de}}"
+            }
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('Returns 200', () => pm.response.to.have.status(200));",
+              "var raw = pm.response.json();\nvar body = (raw && typeof raw === 'object' && 'response' in raw) ? (typeof raw.response === 'string' ? JSON.parse(raw.response) : raw.response) : raw;",
+              "pm.test('still responded', () => pm.expect(body.status).to.eql('responded'));",
+              "pm.test('no error type', () => pm.expect(body.errorType || null).to.be.null);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "[Errors] No-response sweep runs",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{internal_api_url}}/ljvis/cron/erru-cgr-no-response?timeoutMinutes=60",
+          "host": [
+            "{{internal_api_url}}"
+          ],
+          "path": [
+            "ljvis",
+            "cron",
+            "erru-cgr-no-response"
+          ],
+          "query": [
+            {
+              "key": "timeoutMinutes",
+              "value": "60"
+            }
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('Returns 200', () => pm.response.to.have.status(200));",
+              "var raw = pm.response.json();\nvar body = (raw && typeof raw === 'object' && 'response' in raw) ? (typeof raw.response === 'string' ? JSON.parse(raw.response) : raw.response) : raw;",
+              "pm.test('status ok', () => pm.expect(body.status).to.eql('ok'));"
+            ]
+          }
+        }
+      ]
     }
   ]
 }

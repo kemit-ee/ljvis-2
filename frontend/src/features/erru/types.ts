@@ -178,6 +178,18 @@ export type CgrStatus =
   | 'answered'
   | 'error';
 
+/**
+ * Why a CGR request is in status 'error' (null for an untyped error such as a send the Hub rejected).
+ * Outgoing: error_notification (Hub / member state ErrorNotification), no_response (no answer in time).
+ * Incoming: error_notification_sent, answer_expired, answer_rejected.
+ */
+export type CgrErrorType =
+  | 'error_notification'
+  | 'no_response'
+  | 'error_notification_sent'
+  | 'answer_expired'
+  | 'answer_rejected';
+
 export interface CgrMemberStateTransportManagerDetails {
   respondingAuthority?: string | null;
   searchMethod?: string | null;
@@ -256,6 +268,9 @@ export interface CgrRequest {
   handlerPersonalCode: string | null;
   handlerName: string | null;
   errorMessage: string | null;
+  /** Hub statusCode of an ErrorNotification (InvalidData, Timeout, ...), null when none. */
+  errorCode?: string | null;
+  errorType?: CgrErrorType | null;
   createdAt: string;
   createdBy: string;
 }

@@ -117,7 +117,7 @@ Loodud: `20261125120000-old-classifier-description-evidence.sql` · veerge: 3 ·
 
 ### `erru.cgr_request`
 
-Loodud: `20260812100000-initial-erru-cgr.sql` · veerge: 29 · PK: `id`
+Loodud: `20260812100000-initial-erru-cgr.sql` · veerge: 31 · PK: `id`
 
 | Veerg | Tüüp | Kohustuslik |
 |---|---|---|
@@ -150,6 +150,8 @@ Loodud: `20260812100000-initial-erru-cgr.sql` · veerge: 29 · PK: `id`
 | `error_message` | TEXT |  |
 | `created_at` | TIMESTAMPTZ | jah |
 | `created_by` | VARCHAR(100) | jah |
+| `error_type` | VARCHAR(30) |  |
+| `error_code` | VARCHAR(50) |  |
 
 ### `erru.ctud_request`
 
