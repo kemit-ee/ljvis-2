@@ -158,7 +158,7 @@ declaration:
 extractRequestData:
   assign:
     id: "${incoming.body.id}"
-    notify_carrier: "${String(incoming.body.notifyCarrier) === 'true' ? 'true' : 'false'}"
+    notify_carrier: "${String(incoming.body.notifyCarrier) === 'true' && auth_user.permissions != null && auth_user.permissions.includes('carrier_notification.send') ? 'true' : 'false'}"
     status: "confirmed"
     control_date: "${incoming.body.controlDate || ''}"
     control_time: "${incoming.body.controlTime || ''}"

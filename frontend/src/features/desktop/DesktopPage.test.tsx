@@ -105,7 +105,7 @@ function setup(over: Record<string, unknown> = {}, perms: string[] = ['control_f
     summaryError: false,
     refetch: vi.fn(),
     overdueCompoundKeys: new Set<number>([11]),
-    overdueSubFormKeys: new Set<string>(['adr-6']),
+    overdueFormKeys: new Set<string>(['adr-6']),
     ...over,
   };
   return render(
@@ -242,5 +242,20 @@ describe('DesktopPage', () => {
       </MemoryRouter>,
     );
     expect(screen.queryByText('Mari Maasikas · Amet')).toBeNull();
+  });
+
+  it('highlights an overdue standalone row', () => {
+    setup({
+      summary: {
+        ...summary,
+        activeStandaloneForms: [
+          ...summary.activeStandaloneForms,
+          { formType: 'tram_control_card', formKey: 4, formNumber: 'tram-4', status: 'saved', mainDate: '2026-03-30', mainTime: '09:00', vehicleRegNr: 'T' },
+        ],
+      },
+      overdueFormKeys: new Set<string>(['tram_control_card-4']),
+    });
+    expect(screen.getByText('tram-4').closest('tr')?.className).toContain('rowOverdue');
+    expect(screen.getByText('U-1').closest('tr')?.className ?? '').not.toContain('rowOverdue');
   });
 });

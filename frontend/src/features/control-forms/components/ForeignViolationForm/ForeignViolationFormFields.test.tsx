@@ -31,6 +31,7 @@ vi.mock('../CompanyPickerModal', () => ({
     </div>
   ),
 }));
+vi.mock('../../../auth/AuthContext', () => ({ useAuth: () => ({ hasPermission: () => true }) }));
 vi.mock('../../../classifiers/ClassifierProvider', () => ({
   useClassifiers: () => ({
     getByCode: () => [

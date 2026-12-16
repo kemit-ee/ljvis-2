@@ -194,6 +194,14 @@ export function useSideNavProps(): UseSideNavPropsResult {
       });
     }
 
+    if (hasPermission(PERMISSIONS.XTEE_QUERY)) {
+      adminSubItems.push({
+        children: t('nav.xroadQueries'),
+        to: '/admin/xroad-queries',
+        isActive: pathname.startsWith('/admin/xroad-queries'),
+      });
+    }
+
     if (hasPermission(PERMISSIONS.XROAD_LOG_READ)) {
       adminSubItems.push({
         children: t('nav.erruAdmin'),

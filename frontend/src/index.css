@@ -221,6 +221,13 @@ nav[aria-label='Main navigation'] {
   margin-bottom: 0.25rem;
 }
 
+.table-row-5 {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1fr 1fr 2fr;
+  gap: 0.5rem;
+  margin-bottom: 0.25rem;
+}
+
 .table-row-3 {
   display: grid;
   grid-template-columns: 1fr 1fr 1fr;

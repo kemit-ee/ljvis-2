@@ -151,7 +151,7 @@ final class CgrMapper implements MessageMapper {
      */
     @SuppressWarnings("unchecked")
     private static String transportManagerDetailsElement(Map<String, Object> d) {
-        String respondingAuthority = orDefault(MiniJson.asString(d.get("respondingAuthority")), "EE-TRAM");
+        String respondingAuthority = orDefault(MiniJson.asString(d.get("respondingAuthority")), "EE-KLIM");
         String searchMethod = orDefault(MiniJson.asString(d.get("searchMethod")), "NYSIIS");
         Map<String, Object> nameDetails = (Map<String, Object>) d.get("nameDetails");
         Map<String, Object> addressDetails = (Map<String, Object>) d.get("addressDetails");

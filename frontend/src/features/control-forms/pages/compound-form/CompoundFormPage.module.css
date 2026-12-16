@@ -22,6 +22,7 @@
   display: flex;
   align-items: flex-start;
   width: 50%;
+  min-width: min(11rem, 100%);
   gap: 1rem;
 }
 

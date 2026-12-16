@@ -1,0 +1,63 @@
+# Töölaua needsAttention õiguste filter: eraldiseisev TRAM-kaart ei nõua koondvormi õigust,
+# kuid view_unpublished ei ava TRAM-kaarti.
+mode: mock-http
+constants:
+  LJVIS_RESQL: '{MOCK}/resql'
+  LJVIS_TIM: '{MOCK}/tim'
+tests:
+- name: TRAM officer sees overdue TRAM card
+  setup:
+    mocks:
+    - url_matches: /jwt/userinfo
+      method: GET
+      status: 200
+      body: {userinfo: {claims: {personalCode: SESSION1}}}
+    - url_matches: /user/get_user_permissions_by_personal_code
+      method: POST
+      status: 200
+      body:
+      - {personalcode: SESSION1, firstname: Real, lastname: Person, organisationid: 5, organisationcode: TRAM, permissions: [tram_driver_form.read]}
+    - url_matches: /dashboard/summary
+      method: POST
+      status: 200
+      body:
+      - section: needsAttention
+        payload: '[{"compoundFormKey":null,"formType":"tram_control_card","formKey":7,"formNumber":"tram-7","reason":"overdue"},{"compoundFormKey":3,"formType":"sp_driver","formKey":9,"formNumber":"K-3","reason":"overdue"}]'
+  request:
+    method: GET
+    path: /ljvis/v1/dashboard/summary
+    headers: {cookie: test}
+  expect:
+    status: 200
+    body_matches:
+      response:
+        needsAttention:
+        - {compoundFormKey: null, formType: tram_control_card, formKey: 7, formNumber: tram-7, reason: overdue}
+- name: view_unpublished does not open TRAM card
+  setup:
+    mocks:
+    - url_matches: /jwt/userinfo
+      method: GET
+      status: 200
+      body: {userinfo: {claims: {personalCode: SESSION1}}}
+    - url_matches: /user/get_user_permissions_by_personal_code
+      method: POST
+      status: 200
+      body:
+      - {personalcode: SESSION1, firstname: Real, lastname: Person, organisationid: 5, organisationcode: TRAM, permissions: [control_form.view_unpublished]}
+    - url_matches: /dashboard/summary
+      method: POST
+      status: 200
+      body:
+      - section: needsAttention
+        payload: '[{"compoundFormKey":null,"formType":"tram_control_card","formKey":7,"formNumber":"tram-7","reason":"overdue"},{"compoundFormKey":3,"formType":"sp_driver","formKey":9,"formNumber":"K-3","reason":"overdue"}]'
+  request:
+    method: GET
+    path: /ljvis/v1/dashboard/summary
+    headers: {cookie: test}
+  expect:
+    status: 200
+    body_matches:
+      response:
+        needsAttention:
+        - {compoundFormKey: 3, formType: sp_driver, formKey: 9, formNumber: K-3, reason: overdue}

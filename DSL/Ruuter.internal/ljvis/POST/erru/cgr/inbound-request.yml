@@ -221,7 +221,7 @@ assignUnfitResponse:
     resp_status_code: "Found"
     resp_status_message: ""
     search_method: "Local"
-    resp_details: "${JSON.stringify({respondingAuthority: 'EE-TRAM', searchMethod: 'Local', nameDetails: {firstName: gr_person.firstName || gr_person.first_name, familyName: gr_person.lastName || gr_person.last_name, dateOfBirth: gr_person.dateOfBirth || gr_person.date_of_birth, placeOfBirth: gr_person.placeOfBirth || gr_person.place_of_birth || null}, addressDetails: null, certificateDetails: {certificateNumber: gr_person.certificateNumber || gr_person.certificate_number, certificateIssueDate: gr_person.certificateIssueDate || gr_person.certificate_issue_date, certificateIssueCountry: gr_person.certificateCountryCode || gr_person.certificate_country_code, certificateValidity: 'Valid', fitness: {fitnessStatus: 'Unfit', unfitStartDate: gr_person.unfitFromDate || gr_person.unfit_from_date || null, unfitEndDate: gr_person.unfitUntilDate || gr_person.unfit_until_date || null}}, transportUndertakings: {totalManagedUndertakings: 0, totalManagedVehicles: 0, undertaking: []}})}"
+    resp_details: "${JSON.stringify({respondingAuthority: 'EE-KLIM', searchMethod: 'Local', nameDetails: {firstName: gr_person.firstName || gr_person.first_name, familyName: gr_person.lastName || gr_person.last_name, dateOfBirth: gr_person.dateOfBirth || gr_person.date_of_birth, placeOfBirth: gr_person.placeOfBirth || gr_person.place_of_birth || null}, addressDetails: null, certificateDetails: {certificateNumber: gr_person.certificateNumber || gr_person.certificate_number, certificateIssueDate: gr_person.certificateIssueDate || gr_person.certificate_issue_date, certificateIssueCountry: gr_person.certificateCountryCode || gr_person.certificate_country_code, certificateValidity: 'Valid', fitness: {fitnessStatus: 'Unfit', unfitStartDate: gr_person.unfitFromDate || gr_person.unfit_from_date || null, unfitEndDate: gr_person.unfitUntilDate || gr_person.unfit_until_date || null}}, transportUndertakings: {totalManagedUndertakings: 0, totalManagedVehicles: 0, undertaking: []}})}"
   next: buildFullResponse
 
 # Forward both valid ERRU choices: name/date of birth or certificate details.
@@ -233,8 +233,8 @@ callMtr:
     url: "[#ERRU_CGR_MTR_ENDPOINT]"
     headers:
       type: json
-      # Do not forward the internal token to a real registry endpoint.
-      x-internal-service-token: "${'[#ERRU_CGR_MTR_ENDPOINT]' === 'http://ruuter:8080/ljvis/v1/erru/mock/mtr/check-transport-manager-good-repute' ? '[#INTERNAL_COMMUNICATION_KEY]' : ''}"
+      # Token only for our own mock or lookup-mtr (ruuter-internal guard requires it), never for an external address.
+      x-internal-service-token: "${'[#ERRU_CGR_MTR_ENDPOINT]' === 'http://ruuter:8080/ljvis/v1/erru/mock/mtr/check-transport-manager-good-repute' || '[#ERRU_CGR_MTR_ENDPOINT]' === 'http://ruuter-internal:8080/ljvis/erru/cgr/lookup-mtr' ? '[#INTERNAL_COMMUNICATION_KEY]' : ''}"
     body:
       firstName: ${tm_first_name}
       lastName: ${tm_family_name}
@@ -260,6 +260,8 @@ checkMtrStatus:
   switch:
     - condition: "${mtr_res.response == null || mtr_res.response.status == null || mtr_res.response.status >= 400}"
       next: mtrUnavailableAudit
+    - condition: "${mtr_res.response.body != null && mtr_res.response.body.response != null && !!mtr_res.response.body.response.faultCode}"
+      next: mtrFaultAudit
     - condition: "${mtr_res.response.body != null && mtr_res.response.body.response != null && mtr_res.response.body.response.transportManager != null}"
       next: buildMtrFoundResponse
   next: buildNotFoundResponse
@@ -280,11 +282,11 @@ assignMtrFoundResponse:
   assign:
     resp_status_code: "Found"
     resp_status_message: ""
-    search_method: "${tm_first_name && tm_family_name ? 'NYSIIS' : 'CPC'}"
+    search_method: "${tm.searchMethod || (tm_first_name && tm_family_name ? 'NYSIIS' : 'CPC')}"
     resp_details: >-
       ${JSON.stringify({
-        respondingAuthority: 'EE-TRAM',
-        searchMethod: tm_first_name && tm_family_name ? 'NYSIIS' : 'CPC',
+        respondingAuthority: 'EE-KLIM',
+        searchMethod: tm.searchMethod || (tm_first_name && tm_family_name ? 'NYSIIS' : 'CPC'),
         nameDetails: { firstName: tm.firstName, familyName: tm.lastName, dateOfBirth: tm.birthDate, placeOfBirth: tm.birthPlace || null },
         addressDetails: company0 ? company0.address : null,
         certificateDetails: {
@@ -427,4 +429,41 @@ logMtrUnavailableAudit:
 returnMtrUnavailable:
   status: 502
   return: '{"statusCode":"Error","statusMessage":"Estonian transport manager register (MTR) is temporarily unavailable, please retry"}'
+  next: end
+
+# MTR answered but could not identify one person (e.g. AmbiguousTransportManager). Answering NotFound would be false and a
+# retry returns the same result: a non-retryable ServerError makes the XTR worker send an ErrorNotification.
+mtrFaultAudit:
+  assign:
+    event_id: "" # Allocate the canonical ID in the audit INSERT transaction.
+    audit_description: "CGR sissetuleva päringu teenindamine ebaõnnestus: juhtum ${business_case_id}, küsiv riik ${cgr_from}, MTR ei andnud ühest vastust (${mtr_res.response.body.response.faultCode}), otsitud isik ${tm_first_name} ${tm_family_name}"
+    audit_log_content: "${JSON.stringify(Object.fromEntries([['businessCaseId', business_case_id || null], ['cgrFrom', cgr_from || null], ['requestSource', request_source || null], ['requestPurpose', request_purpose || null], ['tmFirstName', tm_first_name || null], ['tmFamilyName', tm_family_name || null], ['mtrFaultCode', mtr_res.response.body.response.faultCode], ['resultStatus', 'Error']]))}"
+  next: logMtrFaultAudit
+
+logMtrFaultAudit:
+  call: http.post
+  args:
+    url: "[#LJVIS_RESQL]/log/insert_audit_event"
+    headers:
+      Authorization: "Bearer [#RESQL_INTER_SERVICE_TOKEN]"
+      x-internal-service-token: "[#INTERNAL_COMMUNICATION_KEY]"
+      type: json
+    body:
+      event_id: ${event_id}
+      event_type: "cgr.inbound_request.serve"
+      event_category: "erru_message_exchange"
+      actor_name: "ERRU CGR inbound service"
+      actor_personal_code: ""
+      description: ${audit_description}
+      log_content: ${audit_log_content}
+      organisation_id: ""
+      created_by: "system"
+      trace_id: ""
+      span_id: ""
+  result: audit_result
+  next: returnMtrFault
+
+returnMtrFault:
+  status: 409
+  return: '{"statusCode":"ServerError","statusMessage":"Estonian transport manager register (MTR) could not identify a single transport manager"}'
   next: end

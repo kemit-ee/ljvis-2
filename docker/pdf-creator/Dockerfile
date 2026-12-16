@@ -7,7 +7,10 @@ RUN pip install --no-cache-dir --prefix=/install -r /tmp/requirements.txt
 
 FROM ${PYTHON_IMAGE}
 ENV PYTHONUNBUFFERED=1 PYTHONDONTWRITEBYTECODE=1 XDG_CACHE_HOME=/tmp/cache
-RUN apk add --no-cache pango harfbuzz-subset font-liberation font-dejavu
+# pip is not needed at runtime (and vendors its own copies of libraries).
+RUN apk upgrade --no-cache \
+ && apk add --no-cache pango harfbuzz-subset font-liberation font-dejavu \
+ && pip uninstall -y pip
 COPY --from=dependencies /install /usr/local
 WORKDIR /app
 COPY pdf-creator/render.py pdf-creator/forms.py pdf-creator/server.py ./

@@ -6,7 +6,7 @@
       <TransportManagerCertificateDetails certificateIssueCountry="EE" certificateIssueDate="2020-06-01" certificateNumber="EE-CPC-2020-00111"/>
     </SearchedTransportManager>
     <MemberState memberStateCode="EE" statusCode="Found">
-      <TransportManagerDetails respondingAuthority="EE-TRAM" searchMethod="NYSIIS">
+      <TransportManagerDetails respondingAuthority="EE-KLIM" searchMethod="NYSIIS">
         <TransportManagerNameDetails firstName="MART" familyName="TAMM" dateOfBirth="1980-05-15" placeOfBirth="Tallinn"/>
         <TransportManagerAddressDetails address="Pikk 1" postCode="10123" city="Tallinn" country="EE"/>
         <TransportManagerCertificateDetails certificateNumber="CPC-1" certificateIssueDate="2020-01-01" certificateIssueCountry="EE" certificateValidity="Valid">

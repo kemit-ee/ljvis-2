@@ -29,13 +29,23 @@ ADAPTER_INTERNAL_PATHS = {"/internal/rsi/validate", "/internal/rsi/send",
                           "/internal/ncr/validate", "/internal/ncr/send",
                           "/internal/ncr-response/validate", "/internal/ncr-response/send",
                           "/internal/nu/validate", "/internal/nu/send"}
-# Registry endpoints that point at XTR in production. The token header may be present only as
-# a ternary that yields the token solely for the exact local mock URL (and '' otherwise).
-MOCK_GUARDED = {
-    "[#ERRU_MTR_ENDPOINT]": "http://ruuter:8080/ljvis/v1/erru/mock/mtr/check-community-licence",
-    "[#ERRU_CGR_MTR_ENDPOINT]": "http://ruuter:8080/ljvis/v1/erru/mock/mtr/check-transport-manager-good-repute",
-    "[#ERRU_RSI_LIIKLUSREGISTER_ENDPOINT]": "http://ruuter:8080/ljvis/v1/erru/mock/xtee/liiklusregister-paring2",
+# Registry endpoint constants. The token header may be present only as a ternary that yields the
+# token solely for the exact URLs below (the local mock or our own ruuter-internal lookup, whose
+# guard requires the token) and '' otherwise.
+MOCK = "http://ruuter:8080/ljvis/v1/erru/mock"
+INTERNAL = "http://ruuter-internal:8080/ljvis/erru"
+TOKEN_GUARDED = {
+    "[#ERRU_MTR_ENDPOINT]": (f"{MOCK}/mtr/check-community-licence", f"{INTERNAL}/ctud/lookup-mtr"),
+    "[#ERRU_CGR_MTR_ENDPOINT]": (f"{MOCK}/mtr/check-transport-manager-good-repute", f"{INTERNAL}/cgr/lookup-mtr"),
+    "[#ERRU_RSI_LIIKLUSREGISTER_ENDPOINT]": (f"{MOCK}/xtee/liiklusregister-paring2",),
 }
+
+
+def guard_expression(const):
+    condition = " || ".join(f"'{const}' === '{url}'" for url in TOKEN_GUARDED[const])
+    return "${" + condition + " ? '[#INTERNAL_COMMUNICATION_KEY]' : ''}"
+
+
 XTR_SOAP_PREFIXES = ("/ar/", "/etoimik/", "/mtr/", "/liiklusregister/")
 
 errors = []
@@ -55,9 +65,8 @@ for path in sorted((ROOT / "DSL").rglob("*.yml")):
             block.append(x)
         if not any(TOKEN in x for x in block):
             continue
-        guarded = const in MOCK_GUARDED and not rest and all(
-            f"{TOKEN}: " not in x or (
-                f"'{const}' === '{MOCK_GUARDED[const]}' ? '[#INTERNAL_COMMUNICATION_KEY]' : ''" in x)
+        guarded = const in TOKEN_GUARDED and not rest and all(
+            f"{TOKEN}: " not in x or guard_expression(const) in x
             for x in block)
         ok = (const in ALLOWED or guarded
               or (const == "[#LJVIS_XTR]" and rest.startswith(XTR_SOAP_PREFIXES))

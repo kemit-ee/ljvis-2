@@ -311,7 +311,7 @@ public class MapperSmokeTest {
         found.put("statusCode", "Found");
         found.put("statusMessage", "");
         Map<String, Object> tmDetails = new LinkedHashMap<>();
-        tmDetails.put("respondingAuthority", "EE-TRAM");
+        tmDetails.put("respondingAuthority", "EE-KLIM");
         tmDetails.put("searchMethod", "NYSIIS");
         Map<String, Object> nameDetails = new LinkedHashMap<>();
         nameDetails.put("firstName", "Mart");

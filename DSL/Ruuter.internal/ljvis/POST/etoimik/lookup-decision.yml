@@ -60,6 +60,7 @@ buildCodeRequest:
       reference_number: ${reference_number}
       personal_code: ${personal_code}
       userId: "LJVIS-CRON"
+      subsystem_code: "${'[#ETOIMIK_SUBSYSTEM_CODE]'.charAt(0) === '[' ? '' : '[#ETOIMIK_SUBSYSTEM_CODE]'}"
   next: callXtr1
 
 buildNameRequest:
@@ -71,6 +72,7 @@ buildNameRequest:
       last_name: ${last_name}
       birth_date: ${birth_date}
       userId: "LJVIS-CRON"
+      subsystem_code: "${'[#ETOIMIK_SUBSYSTEM_CODE]'.charAt(0) === '[' ? '' : '[#ETOIMIK_SUBSYSTEM_CODE]'}"
   next: callXtr1
 
 callXtr1:
@@ -174,6 +176,7 @@ buildNameRequest2:
       last_name: ${last_name}
       birth_date: ${birth_date}
       userId: "LJVIS-CRON"
+      subsystem_code: "${'[#ETOIMIK_SUBSYSTEM_CODE]'.charAt(0) === '[' ? '' : '[#ETOIMIK_SUBSYSTEM_CODE]'}"
   next: callXtr2
 
 callXtr2:

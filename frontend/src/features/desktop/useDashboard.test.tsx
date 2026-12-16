@@ -21,6 +21,7 @@ const summary = {
   needsAttention: [
     { compoundFormKey: 3, formType: 'sp_driver', formKey: 9, reason: 'overdue' },
     { compoundFormKey: 4, formType: 'adr', formKey: 2, reason: 'upcoming' },
+    { compoundFormKey: null, formType: 'tram_control_card', formKey: 7, reason: 'overdue' },
   ],
 };
 
@@ -45,7 +46,7 @@ describe('useDashboard', () => {
     await waitFor(() => expect(result.current.summaryLoading).toBe(false));
     expect(result.current.summary).toEqual(summary);
     expect([...result.current.overdueCompoundKeys]).toEqual([3]);
-    expect([...result.current.overdueSubFormKeys]).toEqual(['sp_driver-9']);
+    expect([...result.current.overdueFormKeys]).toEqual(['sp_driver-9', 'tram_control_card-7']);
     expect(result.current.availableForms).toEqual([]);
   });
 

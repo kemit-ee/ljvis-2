@@ -15,6 +15,7 @@ import { CompoundFormEditCard } from '../../components/CompoundForm/CompoundForm
 import { CompoundFormViewCard } from '../../components/CompoundForm/CompoundFormViewCard';
 import { DriveRestFormFields } from '../../components/DriveRestForm/DriveRestFormFields';
 import { EtoimikQueryCard } from '../../components/EtoimikQueryCard/EtoimikQueryCard';
+import { ValidPenaltiesCard } from '../../components/ValidPenaltiesCard/ValidPenaltiesCard';
 import { DeleteConfirmModal } from '../../../../shared/components/DeleteConfirmModal';
 import { AsyncButton } from '../../../../shared/components/AsyncButton';
 import { FormNotFoundView } from '../../../../shared/components/FormNotFoundView';
@@ -378,6 +379,12 @@ export function TramControlCardPage() {
       {alerts}
 
       {/* E-toimiku päringu kaart on ainult karistusregistri õigusega kasutajale. */}
+      {form && id && drivers.length > 0 && hasPermission(PUNISHMENT_REGISTER_PERMISSION) && (
+        <ValidPenaltiesCard
+          drivers={drivers}
+          company={{ name: form.companyName, regCode: form.companyRegCode, countryCode: form.companyCountryCode }}
+          sourceType="tram_control_card" sourceRecordId={id} />
+      )}
       {form && id && drivers.length > 0 && hasPermission(PUNISHMENT_REGISTER_PERMISSION) && (
         <EtoimikQueryCard
           drivers={drivers}

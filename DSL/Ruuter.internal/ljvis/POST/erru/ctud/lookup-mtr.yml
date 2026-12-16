@@ -125,6 +125,10 @@ buildResult:
   assign:
     result: >-
       ${(function(){
+        function mapStatus(s) {
+          var map = { 'aktiivne': 'Active', 'peatatud': 'Suspended', 'tühistatud': 'Withdrawn', 'kehtetu': 'Withdrawn', 'aegunud': 'Expired' };
+          return map[s] || s || '';
+        }
         function toArray(x) { return x == null ? [] : (Array.isArray(x) ? x : [x]); }
         function isNilOrEmpty(v) {
           return v == null || v === '' || (typeof v === 'object' && (v['@xsi:nil'] === '1' || v['@xsi:nil'] === 'true' || v['@xsi:nil'] === true));
@@ -137,7 +141,7 @@ buildResult:
           if (!l) return null;
           return {
             communityLicenceNumber: l.communityLicenceNumber || '',
-            communityLicenceStatus: l.communityLicenceStatus || '',
+            communityLicenceStatus: mapStatus(l.communityLicenceStatus),
             communityLicenceType: l.communityLicenceType || '',
             licencingAuthority: l.licencingAuthority || '',
             startDate: l.startDate || '',

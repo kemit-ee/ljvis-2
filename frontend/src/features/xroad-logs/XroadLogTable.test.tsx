@@ -100,12 +100,11 @@ describe('XroadLogTable', () => {
     expect(await screen.findByText('xroadLogs.empty')).toBeTruthy();
   });
 
-  it('teenuste ulatuse lüliti lisab teenusekoodi veeru ja rakendab filtri', async () => {
+  it('teenuse veerg on alati nähtav ja ulatuse lüliti rakendab filtri', async () => {
     renderTable();
     await screen.findAllByText('compound_form');
-    expect(screen.queryByText('xroadLogs.column.serviceCode')).toBeNull();
+    expect(screen.getByText('xroadLogs.column.serviceCode')).toBeTruthy();
     fireEvent.click(screen.getByText('xroadLogs.scope.etoimik'));
-    expect(await screen.findByText('xroadLogs.column.serviceCode')).toBeTruthy();
     await waitFor(() =>
       expect(vi.mocked(fetchXroadLogList).mock.calls.at(-1)![1]).toMatchObject({ allServices: 'true' }),
     );

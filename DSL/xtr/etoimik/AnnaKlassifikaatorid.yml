@@ -1,0 +1,36 @@
+params:
+  - userId
+  - subsystem_code
+  - service_version
+
+method: POST
+
+# e-Toimiku klassifikaatorid (ObjektID -> Vaartus/LyhiVaartus). Päringul pole sisendit.
+# Kasutatakse *KL koodide nimede lahendamiseks (nt kohustise seisund, karistuse liik, valuuta).
+envelope: >
+  <?xml version="1.0" encoding="UTF-8"?>
+  <soapenv:Envelope xmlns:soapenv="http://schemas.xmlsoap.org/soap/envelope/"
+                    xmlns:xroad="http://x-road.eu/xsd/xroad.xsd"
+                    xmlns:id="http://x-road.eu/xsd/identifiers"
+                    xmlns:et="http://etoimik.x-road.eu/">
+  <soapenv:Header>
+  <xroad:protocolVersion>{{generate.protocol_version}}</xroad:protocolVersion>
+  <xroad:id>{{generate.uuid}}</xroad:id>
+  <xroad:userId>{{userId}}</xroad:userId>
+  {{{generate.client}}}
+  <xroad:service id:objectType="SERVICE">
+  <id:xRoadInstance>{{generate.instance}}</id:xRoadInstance>
+  <id:memberClass>GOV</id:memberClass>
+  <id:memberCode>70000310</id:memberCode>
+  <id:subsystemCode>{{#if subsystem_code}}{{subsystem_code}}{{else}}etoimik{{/if}}</id:subsystemCode>
+  <id:serviceCode>AnnaKlassifikaatorid</id:serviceCode>
+  <id:serviceVersion>{{#if service_version}}{{service_version}}{{else}}v6{{/if}}</id:serviceVersion>
+  </xroad:service>
+  <et:userName>ljvis</et:userName>
+  </soapenv:Header>
+  <soapenv:Body>
+  <et:AnnaKlassifikaatorid>
+  <request/>
+  </et:AnnaKlassifikaatorid>
+  </soapenv:Body>
+  </soapenv:Envelope>

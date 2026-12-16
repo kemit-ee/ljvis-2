@@ -1,6 +1,6 @@
 # DSL audit — erandid
 
-Allikas: Ruuter `GET /_/audit/dsl` ja `dsl-lint --audit` (Ruuter #146), versioon 0.12.1-rc.
+Allikas: Ruuter `GET /_/audit/dsl` ja `dsl-lint --audit` (Ruuter #146), versioon 0.14.0-rc.
 Seis 2026-10-08: **0 viga ja 0 hoiatust** mõlemas puus (`scripts/dsl-audit.sh`; CI "Guard Audit" ja "DSL Lint").
 Info-taseme leidude hetktõmmis: [`dsl-audit-baseline.json`](dsl-audit-baseline.json).
 

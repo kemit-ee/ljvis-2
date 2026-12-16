@@ -1,5 +1,5 @@
 {
-  "ruuter": "0.12.1-rc",
+  "ruuter": "0.14.0-rc",
   "generated": "2026-10-08",
   "note": "ljvis project, GET /_/audit/dsl. Regenerate: scripts/dsl-audit.sh. CI fails on any error or warning.",
   "trees": {

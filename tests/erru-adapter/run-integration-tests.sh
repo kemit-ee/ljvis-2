@@ -9,7 +9,8 @@ trap cleanup EXIT
 docker run -d --name "${container}" -e POSTGRES_PASSWORD=synthetic-test-password \
   -e POSTGRES_DB=erru_adapter_test -p 127.0.0.1::5432 postgres:17 >/dev/null
 for attempt in {1..60}; do
-  if docker exec "${container}" pg_isready -U postgres >/dev/null 2>&1; then break; fi
+  # Over TCP: the temporary server that runs during initdb answers only on the unix socket.
+  if docker exec "${container}" pg_isready -h 127.0.0.1 -U postgres >/dev/null 2>&1; then break; fi
   if [[ "${attempt}" == 60 ]]; then echo 'PostgreSQL did not become ready' >&2; exit 1; fi
   sleep 1
 done

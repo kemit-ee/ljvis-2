@@ -846,6 +846,13 @@
       "driverCitizenshipCode": "Citizenship",
       "driverPersonalCodeForeign": "Foreign personal code",
       "driverPersonSearchButton": "Search population register",
+      "related": {
+        "title": "Compound control cards linked to this person: {{total}}",
+        "opensInNewTab": "Opens in a new tab",
+        "withViolation": "With violation",
+        "loading": "Searching linked control cards…",
+        "error": "Searching linked control cards failed"
+      },
       "driverPersonSearchError": "Population register query failed. Check that the Estonian personal code is valid.",
       "driverNotApplicable": "Not applicable",
       "driverBirthDate": "Date of birth",
@@ -1267,6 +1274,7 @@
     "myCompany": "My company",
     "notifications": "Notifications",
     "xroadLogs": "e-Toimik X-Road logs",
+    "xroadQueries": "X-Road queries",
     "erruAdmin": "ERRU",
     "notificationTemplateMapping": "Postkast template and recipient settings"
   },
@@ -1759,7 +1767,7 @@
     },
     "scope": {
       "prefix": "Showing",
-      "etoimik": "e-Toimik",
+      "etoimik": "e-Toimik and MTR good repute",
       "all": "all",
       "suffix": "X-Road logs"
     },
@@ -1779,6 +1787,7 @@
       "response": "Incoming response"
     },
     "sourceType": {
+      "erru_cgr_inbound": "Incoming ERRU good repute request (CGR)",
       "compound_form": "Transport supervision and vehicle technical condition control card",
       "labour_inspection_form": "Labour inspection control card",
       "vehicle_technical_form": "Motor vehicle technical compliance control form",
@@ -1802,6 +1811,96 @@
     "participant": "Participant",
     "sanctionTypeCode": "Sanction type",
     "convictionPoint": "Conviction point"
+  },
+  "xroadQuery": {
+    "title": "X-Road queries",
+    "query": "Query",
+    "required": "Required fields",
+    "optional": "Optional fields",
+    "exactlyOneBlock": "Fill in exactly one block.",
+    "atLeastOneBlock": "Fill in at least one block completely.",
+    "onlyOneBlockFilled": "Values are in several blocks, keep only one filled.",
+    "submit": "Run query",
+    "failed": "The query failed",
+    "serviceAnswer": "Service answer (JSON)",
+    "rawJson": "Whole X-Road response (JSON)",
+    "serviceError": "The service reported an error",
+    "copy": "Copy",
+    "nysiisHint": "Names are NYSIIS-encoded before sending, as on the forms. A partly filled block is not sent.",
+    "queries": {
+      "penalties": "Person's penalties (e-Toimik)",
+      "mtrGoodRepute": "Transport manager good repute (MTR)"
+    },
+    "groups": {
+      "personalCode": "Person with an Estonian personal code",
+      "foreignPerson": "Foreign person",
+      "company": "Legal person",
+      "mtrName": "Search by name (7a)",
+      "mtrCertificate": "Search by certificate of professional competence (7b)"
+    },
+    "fields": {
+      "personalCode": "Personal code",
+      "firstName": "First name",
+      "lastName": "Last name",
+      "birthDate": "Date of birth",
+      "registryCode": "Registry code",
+      "cpcDocumentNumber": "Certificate number",
+      "cpcDocumentIssueCountry": "Certificate issuing country (2 letters)",
+      "cpcDocumentIssueDate": "Certificate issue date",
+      "birthPlace": "Place of birth",
+      "personIdentifier": "Personal code (for the log only)"
+    }
+  },
+  "validPenalties": {
+    "penalty": "Penalty",
+    "caseNumber": "Case no.",
+    "remarks": "Remarks",
+    "deadline": "Deadline",
+    "count": "Valid penalties",
+    "unfulfilled": "Not fulfilled",
+    "total": "Total amount imposed",
+    "dayRates": "daily rates",
+    "years": "y",
+    "months": "mo",
+    "days": "d",
+    "hours": "h",
+    "subject": "Subject to query",
+    "subjectPerson": "Person",
+    "subjectCompany": "Company",
+    "personalCode": "personal code",
+    "birthDate": "date of birth",
+    "registryCode": "registry code",
+    "title": "Person's valid penalties (e-File)",
+    "queryButton": "Query valid penalties",
+    "queryFailed": "The valid penalties query to e-File failed. Please try again.",
+    "none": "According to e-File, the person has no valid penalties.",
+    "classifiersUnavailable": "Classifier names could not be read from e-File, so some values are shown as codes.",
+    "qualification": "Qualification",
+    "type": "Type",
+    "amount": "Amount",
+    "status": "Status",
+    "offenceDate": "Date of offence",
+    "enforcementDate": "Decision enforcement date",
+    "fulfilment": "Penalty fulfilment",
+    "fulfilmentMissing": "No penalty fulfilment information",
+    "fulfilled": "Fulfilled",
+    "paid": "Paid",
+    "terminated": "Terminated by another penalty",
+    "terminatedCount": "Terminated",
+    "authority": "Processing authority",
+    "decision": "Decision",
+    "replaces": "Replaces",
+    "probation": "Subject to supervision of conduct",
+    "collection": "Compulsory enforcement",
+    "sex": "Sex",
+    "citizenship": "Citizenship",
+    "motherTongue": "Mother tongue",
+    "education": "Education",
+    "maritalStatus": "Marital status",
+    "birthPlace": "Place of birth",
+    "previousNames": "Previous names",
+    "deathDate": "Date of death",
+    "queriedAt": "Query date"
   },
   "erru": {
     "ctud": {
@@ -2005,7 +2104,8 @@
         "undertakingName": "Transport undertaking name",
         "licenceNumber": "Licence number",
         "licenceStatus": "Licence status",
-        "vehicles": "Number of vehicles"
+        "vehicles": "Number of vehicles",
+        "undertakingAddress": "Undertaking address"
       },
       "validation": {
         "required": "This field is required",
