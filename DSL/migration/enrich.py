@@ -11,6 +11,7 @@ import re
 from psycopg2 import sql
 from psycopg2.extras import Json
 import decisions
+import details
 import diagnostics
 
 
@@ -57,13 +58,19 @@ def integer(value):
     return None
 
 
+# LJVIS1 numbers load securing 11 and "other" 10 (ComponentsAndAssembliesGenerator);
+# the TECHNICAL_CHECK classifier has them the other way round.
+SWAPPED_PARTS = {'10': '11', '11': '10'}
+
+
 def technical_summary(values):
     parts = {}
     for key, rows in values.items():
         match = re.fullmatch(r'caa_(\d+)_(kontroll_kontrollitud|kontroll|ei_vasta_nouetele)', key or '')
         if not match:
             continue
-        part = parts.setdefault(match[1], {'partCode': 'CAA_'+match[1], 'checked': False, 'hasDefect': False})
+        number = SWAPPED_PARTS.get(match[1], match[1])
+        part = parts.setdefault(number, {'partCode': 'CAA_'+number, 'checked': False, 'hasDefect': False})
         entries = {str(r[0]).strip().lower() for r in rows if r[0] is not None}
         if match[2] == 'kontroll_kontrollitud' and entries & {'kontrollitud', 'on', 'true'}:
             part['checked'] = True
@@ -83,6 +90,7 @@ def apply(cur, run_id, children):
         return
     ids = sorted({r[0] for r in links})
     eav = decisions.load_eav(cur, ids)
+    classifiers = details.load_classifiers(cur)
 
     def finding(form_id, issue, detail, severity="blocker"):
         cur.execute("""INSERT INTO migration.finding
@@ -151,6 +159,10 @@ def apply(cur, run_id, children):
             if applicability and not data['sp_applicability']:
                 finding(form_id,'unmapped_applicability','Unknown rest-time applicability')
             update(table, target_key, data)
+        if table == 'foreign_violation_form':
+            update(table, target_key, details.foreign(values, classifiers, finding, form_id, get, parsed_date))
+        summary = technical_summary(values) if table in ('vehicle_technical_form', 'trailer_technical_form') else []
+        update(table, target_key, details.build(table, values, classifiers, summary, finding, form_id))
         if table in ('sp_driver_form','sp_teammate_form','vehicle_technical_form','trailer_technical_form','adr_form'):
             cur.execute('SELECT form_type_name FROM staging.raw_control_form WHERE id=%s',(form_id,))
             form_type=cur.fetchone()[0]
@@ -329,9 +341,11 @@ def consumed_keys(form_type):
     approval; preflight checks nonempty text or meaningful typed values.
     """
     children = {'RoadControlCard2012','Roadworthiness2012','TransportInterruption','DangerousDelivery2012'}
+    if form_type == 'ForeignViolate':
+        return details.consumed_keys(form_type)
     if form_type not in children:
         return set()
-    keys = set('Vehicle.RegNo Vehicle.Country Vehicle.Mark Vehicle.Model Vehicle.VinCode Vehicle.CarBodyType Company.RegistryNumber Company.CompanyName Company.CompanyAddress.Country Company.CompanyAddress.City Company.CompanyAddress.Line1 Company.CompanyAddress.PostalCode Company.TegevusloaNumber InspectionAddress.Line2 InspectionAddress.Line1 InspectionAddress.HighwayKilometerNumber OdometerReading'.split())
+    keys = details.consumed_keys(form_type) | set('Vehicle.RegNo Vehicle.Country Vehicle.Mark Vehicle.Model Vehicle.VinCode Vehicle.CarBodyType Company.RegistryNumber Company.CompanyName Company.CompanyAddress.Country Company.CompanyAddress.City Company.CompanyAddress.Line1 Company.CompanyAddress.PostalCode Company.TegevusloaNumber InspectionAddress.Line2 InspectionAddress.Line1 InspectionAddress.HighwayKilometerNumber OdometerReading'.split())
     keys.update(prefix+'.'+name for prefix in ('Driver','AdditionalDriver') for name in
                 ('IdentificationNo','ForeignIdentificationNo','FirstName','LastName','Citizenship','BirthDate'))
     keys.update('Trailer.'+name for name in ('RegNo','Country','Mark','Model','VinCode'))
@@ -339,6 +353,8 @@ def consumed_keys(form_type):
         keys.update('RoadWorthinessTeamMember soidumeerik SoidumeerikType days_count kontrollitud_paevade_arv workdays_count sick_workdays_count puhkeaja_nouete_taitmine puhkeaja_nouete_taitmine_markused'.split())
     if form_type == 'RoadControlCard2012':
         keys.update(('RoadControlTrailer','control_notes'))
+        keys.update(f'caa_{n}_{name}' for n in range(12)
+                    for name in ('kontroll_kontrollitud','kontroll','ei_vasta_nouetele'))
     if form_type != 'TransportInterruption':
         keys.update(('otsus_vaarteomenetlus','kiirmenetlus_viitenumber','lyhimenetlus_viitenumber','yldmenetlus_vaarteoasjanumber'))
     return keys

@@ -10,6 +10,12 @@
 
 ## 2026-12-16
 
+### Migratsioon: rikkumised ja veo katkestamise alused kantakse üle
+
+- LJVIS1 välisriigi rikkumise vormidelt kantakse üle rakendatud sanktsioon, teise riigi soovitatud meede, EL määruse nr 1071/2009 rikkumised, märkused ja andmete sisestamise kuupäev. Sanktsiooni või meetme valik, millel uues vormis samasõnalist vastet pole (sõiduki konfiskeerimine, ühenduse tegevusloa teatud ajaks peatamine), läheb valikusse „Muu“ koos selgitava märkusega. Vana (enne 2017) rikkumiste loetelu koodid jäävad nähtavaks leiuna, neid ei kanta üle.
+- Tehnilise kontrolli kokkuvõttes läksid „veose kinnitamine“ ja „muu“ omavahel vahetusse, sest vanas süsteemis on nende numbrid teistpidi. See on parandatud.
+- LJVIS1 sõidu- ja puhkeaja vormidelt kantakse üle suur osa rikkumisi ja dokumendikontrolle, tehnilise kontrolli vormidelt tehnilised puudused ning veo katkestamise vormidelt õiguslikud alused. Osa märkeruute on veel vastendamata.
+
 ### Migratsioon: kattuvad vorminumbrid leitakse enne laadimist
 
 - Kui LJVIS1 vormi number on LJVIS2 andmebaasis juba kasutusel, peatub andmete ülekanne kohe alguses ja aruanne loetleb kattuvad numbrid. Varem selgus see alles ülekande lõpus, kui kogu tulemus tagasi pöörati.
