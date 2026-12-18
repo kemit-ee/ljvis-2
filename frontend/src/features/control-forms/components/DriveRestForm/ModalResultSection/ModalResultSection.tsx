@@ -214,15 +214,29 @@ export function ModalResultSection({ checks, type, transportType, setFieldValue,
   const buttonRef = useRef<HTMLButtonElement>(null);
   const [dropdownPosition, setDropdownPosition] = useState({ top: 0, left: 0, position: 'bottom' as 'bottom' | 'top' });
 
+  // Otsing vaatab nime, koodi ja kirjeldust (artikkel/paragrahv) kõigil kolmel tasemel. Kui sobib
+  // alamtaseme kirje, näidatakse selle 1. taseme kirje, mille alt rikkumine avatakse.
   const filteredLevel1 = useMemo(() => {
-    if (!search.trim()) return selectableLevel1;
-    const q = search.toLowerCase();
+    const q = search.trim().toLowerCase();
+    if (!q) return selectableLevel1;
+    const matches = (e: ClassifierEntry) =>
+      e.name.toLowerCase().includes(q) ||
+      e.code.toLowerCase().includes(q) ||
+      (e.description ?? '').toLowerCase().includes(q);
+    const matchingL2ParentKeys = new Set(selectableLevel2.filter(matches).map((e) => e.parentKey));
+    const matchingL3L2Keys = new Set(selectableLevel3.filter(matches).map((e) => e.parentKey));
+    const matchingL1KeysViaL3 = new Set(
+      selectableLevel2
+        .filter((l2) => matchingL3L2Keys.has(l2.classifierValueKey))
+        .map((l2) => l2.parentKey),
+    );
     return selectableLevel1.filter(
       (l1) =>
-        l1.name.toLowerCase().includes(q) ||
-        (l1.description && l1.description.toLowerCase().includes(q)),
+        matches(l1) ||
+        matchingL2ParentKeys.has(l1.classifierValueKey) ||
+        matchingL1KeysViaL3.has(l1.classifierValueKey),
     );
-  }, [search, selectableLevel1]);
+  }, [search, selectableLevel1, selectableLevel2, selectableLevel3]);
 
   const groupedLevel1 = useMemo(() => {
     if (type === 'docCheck') {

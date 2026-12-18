@@ -145,6 +145,21 @@ describe('ModalResultSection (drivingViolation)', () => {
     expect(setFieldValue).toHaveBeenCalledWith('violations1652014', [{ violationCode: 'V3', severityCode: 'MI', isDetected: 'true' }]);
   });
 
+  it('otsing leiab rikkumise ka alamtasemelt nime ja koodi järgi', async () => {
+    render_({ checks: driving, type: 'drivingViolation' });
+    fireEvent.click(screen.getByText('common.add'));
+    expect(await screen.findByText('Sõit 1')).toBeTruthy();
+    fireEvent.change(screen.getByTestId('doc-right-check-search'), { target: { value: 'rikkumine kaks' } });
+    expect(screen.getByText('Sõit 2')).toBeTruthy();
+    expect(screen.queryByText('Sõit 1')).toBeNull();
+    fireEvent.change(screen.getByTestId('doc-right-check-search'), { target: { value: 'viol1' } });
+    expect(screen.getByText('Sõit 1')).toBeTruthy();
+    expect(screen.queryByText('Sõit 2')).toBeNull();
+    fireEvent.change(screen.getByTestId('doc-right-check-search'), { target: { value: 'vahe 2' } });
+    expect(screen.getByText('Sõit 2')).toBeTruthy();
+    expect(screen.queryByText('Sõit 1')).toBeNull();
+  });
+
   it('uue kirje lisamine asendab sama level1 vanad kirjed ja eemaldamine töötab', async () => {
     const { setFieldValue } = render_({ checks: driving, type: 'drivingViolation' });
     for (let i = 0; i < 2; i++) {

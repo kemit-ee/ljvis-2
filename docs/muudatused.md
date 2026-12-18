@@ -4,6 +4,11 @@
 
 ## 2026-12-18
 
+### Kontrollvormid: rikkumise otsing leiab rikkumise ka alamtasemelt ja kirjeldusest
+
+- Sõidu- ja puhkeaja vormis otsis rikkumise lisamise otsing varem ainult esimese taseme kirjeid. Nüüd otsitakse nime, koodi ja kirjelduse (artikli) järgi kõigil kolmel tasemel ning leitud rikkumise grupp näidatakse otsingutulemuses.
+- Tööinspektsiooni vormi rikkumise valik otsib nüüd ka kirjelduse (paragrahvi) seest, mitte ainult nime ja koodi.
+
 ### ERRU: CGR päringu „Saatmise tulemus teadmata" jätab integratsioonilogisse jälje
 
 - Kui CGR päringu saatmise tulemus jääb teadmata (ühenduse viga, ajalõpp või Hubi ootamatu vastus), salvestatakse integratsioonilogisse Hubi HTTP staatus ja vastus. Varem jäi põhjus nähtavale tegemata.
