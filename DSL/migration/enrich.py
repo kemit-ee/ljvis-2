@@ -159,6 +159,8 @@ def apply(cur, run_id, children):
             if applicability and not data['sp_applicability']:
                 finding(form_id,'unmapped_applicability','Unknown rest-time applicability')
             update(table, target_key, data)
+        if table == 'foreign_violation_form':
+            update(table, target_key, details.foreign(values, classifiers, finding, form_id, get, parsed_date))
         summary = technical_summary(values) if table in ('vehicle_technical_form', 'trailer_technical_form') else []
         update(table, target_key, details.build(table, values, classifiers, summary, finding, form_id))
         if table in ('sp_driver_form','sp_teammate_form','vehicle_technical_form','trailer_technical_form','adr_form'):
@@ -339,6 +341,8 @@ def consumed_keys(form_type):
     approval; preflight checks nonempty text or meaningful typed values.
     """
     children = {'RoadControlCard2012','Roadworthiness2012','TransportInterruption','DangerousDelivery2012'}
+    if form_type == 'ForeignViolate':
+        return details.consumed_keys(form_type)
     if form_type not in children:
         return set()
     keys = details.consumed_keys(form_type) | set('Vehicle.RegNo Vehicle.Country Vehicle.Mark Vehicle.Model Vehicle.VinCode Vehicle.CarBodyType Company.RegistryNumber Company.CompanyName Company.CompanyAddress.Country Company.CompanyAddress.City Company.CompanyAddress.Line1 Company.CompanyAddress.PostalCode Company.TegevusloaNumber InspectionAddress.Line2 InspectionAddress.Line1 InspectionAddress.HighwayKilometerNumber OdometerReading'.split())

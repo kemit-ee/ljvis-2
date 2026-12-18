@@ -29,7 +29,7 @@ RavenDB V1 ja V2 tähistavad tööinspektsiooni aktide kahte andmevormingut.
 ## Administraatorile antav komplekt
 
 See kaust sisaldab ainult migratsiooni käivitamiseks ja kontrollimiseks mõeldud faile:
-`run.sh`, `migrate.py`, `enrich.py`, `decisions.py`, `details.py`, `violation-mapping.csv`, `identifiers.py`, `evidence.py`, `diagnostics.py`, `extract/` (sh `extract/config.py`), `sql/`, `requirements.txt`, `.env.example` ja see juhend.
+`run.sh`, `migrate.py`, `enrich.py`, `decisions.py`, `details.py`, `violation-mapping.csv`, `eu-infringement-codes.txt`, `identifiers.py`, `evidence.py`, `diagnostics.py`, `extract/` (sh `extract/config.py`), `sql/`, `requirements.txt`, `.env.example` ja see juhend.
 `.gitignore` välistab paroolid, lokaalse Pythoni keskkonna ja käivituste aruanded.
 **Docker Compose ei ole selle migratsiooniskripti eeltingimus.** Skript ühendub andmebaasiadministraatori (DBA)
 ettevalmistatud lähte- ja sihtbaasidega. Sihtskeemi Liquibase’i muudatuste loend kuulub rakendusse.
