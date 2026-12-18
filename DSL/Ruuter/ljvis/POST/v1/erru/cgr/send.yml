@@ -264,7 +264,7 @@ composeXtrBody:
 
 callErruXtr:
   call: http.post
-  error: markUnknown
+  error: logIntegrationUnknown
   args:
     url: "${('[#ERRU_XTR_BRIDGE]'.indexOf('ERRU_XTR_BRIDGE') >= 0 ? 'http://erru-xml-adapter:8080' : '[#ERRU_XTR_BRIDGE]') + '/xml-out/erru/erru/CheckGoodRepute_Request'}"
     headers:
@@ -280,16 +280,16 @@ callErruXtr:
 checkXtrStatus:
   switch:
     - condition: ${erru_res.response == null || erru_res.response.status == null || erru_res.response.body == null}
-      next: markUnknown
+      next: logIntegrationUnknown
     - condition: ${erru_res.response.status === 200 && erru_res.response.body.status === 202}
       next: logIntegrationSuccess
     - condition: ${(erru_res.response.status === 200 && erru_res.response.body.status >= 400 && erru_res.response.body.status < 500) || erru_res.response.status === 422 || erru_res.response.status === 401 || erru_res.response.status === 404 || erru_res.response.status === 400 || erru_res.response.status === 413}
       next: logIntegrationFailure
-  next: markUnknown
+  next: logIntegrationUnknown
 
 callErru:
   call: http.post
-  error: markUnknown
+  error: logIntegrationUnknown
   args:
     url: "[#ERRU_XML_ADAPTER]/internal/cgr/send"
     headers:
@@ -319,12 +319,12 @@ callErru:
 checkErruStatus:
   switch:
     - condition: ${erru_res.response == null || erru_res.response.status == null || erru_res.response.body == null}
-      next: markUnknown
+      next: logIntegrationUnknown
     - condition: ${erru_res.response.status === 200 && erru_res.response.body.status === 'accepted' && erru_res.response.body.httpStatus === 202 && erru_res.response.body.technicalId === technical_id && erru_res.response.body.workflowId === workflow_id}
       next: logIntegrationSuccess
     - condition: ${erru_res.response.body.status === 'rejected'}
       next: logIntegrationFailure
-  next: markUnknown
+  next: logIntegrationUnknown
 
 logIntegrationSuccess:
   call: http.post
@@ -435,6 +435,32 @@ markError:
       created_by: ${actor_personal_code}
   result: error_res
   next: logAuditError
+
+# The dispatch outcome is uncertain (call error, timeout, missing body or a non-202 Hub answer that is not a
+# definite 4xx refusal). Leave a trace of what came back before the status is set, so the cause can be read
+# from the integration log. A failure to log must not block the status change.
+logIntegrationUnknown:
+  call: http.post
+  args:
+    url: "[#LJVIS_RESQL]/xroad/log_integration"
+    headers:
+      Authorization: "Bearer [#RESQL_INTER_SERVICE_TOKEN]"
+      x-internal-service-token: "[#INTERNAL_COMMUNICATION_KEY]"
+      type: json
+    body:
+      service_code: "erru/cgr/request"
+      request_xml: "${'businessCaseId=' + business_case_id + ' cgrTo=' + cgr_to}"
+      response_xml: "${typeof erru_res !== 'undefined' && erru_res != null && erru_res.response != null ? JSON.stringify(erru_res.response.body) : ''}"
+      duration_ms: "${new Date().getTime() - start_time}"
+      success: false
+      error_message: "${'ERRU CGR dispatch outcome unknown. HTTP status: ' + (typeof erru_res !== 'undefined' && erru_res != null && erru_res.response != null ? erru_res.response.status : 'no response (call failed or timed out)')}"
+      person_identifier: ""
+      source_type: "erru_cgr"
+      source_record_id: "${'' + business_case_id}"
+      result_status: "error"
+  result: log_unknown
+  error: markUnknown
+  next: markUnknown
 
 markUnknown:
   call: http.post
