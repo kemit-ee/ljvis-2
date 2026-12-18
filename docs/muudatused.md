@@ -2,6 +2,12 @@
 
 Ülevaade LJVIS2 kasutajale nähtavatest muudatustest, uusim üleval.
 
+## 2026-12-18
+
+### ERRU: CGR päringu „Saatmise tulemus teadmata" jätab integratsioonilogisse jälje
+
+- Kui CGR päringu saatmise tulemus jääb teadmata (ühenduse viga, ajalõpp või Hubi ootamatu vastus), salvestatakse integratsioonilogisse Hubi HTTP staatus ja vastus. Varem jäi põhjus nähtavale tegemata.
+
 ## 2026-12-16
 
 ### Migratsioon: kattuvad vorminumbrid leitakse enne laadimist
