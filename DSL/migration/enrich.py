@@ -58,13 +58,19 @@ def integer(value):
     return None
 
 
+# LJVIS1 numbers load securing 11 and "other" 10 (ComponentsAndAssembliesGenerator);
+# the TECHNICAL_CHECK classifier has them the other way round.
+SWAPPED_PARTS = {'10': '11', '11': '10'}
+
+
 def technical_summary(values):
     parts = {}
     for key, rows in values.items():
         match = re.fullmatch(r'caa_(\d+)_(kontroll_kontrollitud|kontroll|ei_vasta_nouetele)', key or '')
         if not match:
             continue
-        part = parts.setdefault(match[1], {'partCode': 'CAA_'+match[1], 'checked': False, 'hasDefect': False})
+        number = SWAPPED_PARTS.get(match[1], match[1])
+        part = parts.setdefault(number, {'partCode': 'CAA_'+number, 'checked': False, 'hasDefect': False})
         entries = {str(r[0]).strip().lower() for r in rows if r[0] is not None}
         if match[2] == 'kontroll_kontrollitud' and entries & {'kontrollitud', 'on', 'true'}:
             part['checked'] = True
@@ -343,6 +349,8 @@ def consumed_keys(form_type):
         keys.update('RoadWorthinessTeamMember soidumeerik SoidumeerikType days_count kontrollitud_paevade_arv workdays_count sick_workdays_count puhkeaja_nouete_taitmine puhkeaja_nouete_taitmine_markused'.split())
     if form_type == 'RoadControlCard2012':
         keys.update(('RoadControlTrailer','control_notes'))
+        keys.update(f'caa_{n}_{name}' for n in range(12)
+                    for name in ('kontroll_kontrollitud','kontroll','ei_vasta_nouetele'))
     if form_type != 'TransportInterruption':
         keys.update(('otsus_vaarteomenetlus','kiirmenetlus_viitenumber','lyhimenetlus_viitenumber','yldmenetlus_vaarteoasjanumber'))
     return keys

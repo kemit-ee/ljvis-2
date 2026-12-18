@@ -97,15 +97,16 @@ def violations(table, values, classifiers, finding, form_id):
         if not path or (column == 'document_checks' and len(path) != 3):
             finding(form_id, 'classifier_value_missing', f'{key}: {row["code"]} not found in the target classifier')
             continue
-        identity = (column, tuple(step[0] for step in path))
+        # A defect ticked with two severities is two records, not one.
+        severity = re.match(r'(VO|OV|EOV)_', key)
+        identity = (column, tuple(step[0] for step in path), severity[1] if column == 'parts_defects' else None)
         if identity in seen:
             continue
         seen.add(identity)
         if column == 'document_checks':
             entry = document_check(path)
         elif column == 'parts_defects':
-            severity = re.match(r'(VO|OV|EOV)_', key)[1]
-            entry = {'partCode': path[0][0], 'defectCode': path[-1][0], 'severity': severity}
+            entry = {'partCode': path[0][0], 'defectCode': path[-1][0], 'severity': severity[1]}
         else:
             entry = {'violationCode': path[-1][0], 'severityCode': path[-1][2] or '', 'isDetected': 'true'}
         columns.setdefault(column, []).append(entry)

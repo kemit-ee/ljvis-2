@@ -6,7 +6,8 @@
 
 ### Migratsioon: rikkumised ja veo katkestamise alused kantakse üle
 
-- LJVIS1 sõidu- ja puhkeaja vormidelt kantakse üle suur osa rikkumisi ja dokumendikontrolle, tehnilise kontrolli vormidelt esimesed puudused ning veo katkestamise vormidelt õiguslikud alused. Osa märkeruute on veel vastendamata.
+- Tehnilise kontrolli kokkuvõttes läksid „veose kinnitamine“ ja „muu“ omavahel vahetusse, sest vanas süsteemis on nende numbrid teistpidi. See on parandatud.
+- LJVIS1 sõidu- ja puhkeaja vormidelt kantakse üle suur osa rikkumisi ja dokumendikontrolle, tehnilise kontrolli vormidelt tehnilised puudused ning veo katkestamise vormidelt õiguslikud alused. Osa märkeruute on veel vastendamata.
 
 ### Migratsioon: kattuvad vorminumbrid leitakse enne laadimist
 

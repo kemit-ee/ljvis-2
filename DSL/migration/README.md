@@ -9,7 +9,8 @@ Koondkontrollide ühendamine ning selge `true` või `1` tunnusega haagise ja tei
 on rakendatud. Lõpetada tuleb rikkumiste, puuduste ja kõigi menetlusvariantide vastendus,
 ADR-i detailandmed ning manuste ülekanne. Rikkumiste, dokumendikontrolli ja tehniliste puuduste märkeruudud kantakse üle failis
 `violation-mapping.csv` loetletud võtmete ulatuses (kinnitatud read ja vana malli atribuutides
-`msi`/`vsi`/`si` otse nimetatud koodid) ning veo katkestamise alused `legal_bases` väljale.
+`msi`/`vsi`/`si` otse nimetatud koodid ning tehniliste puuduste numbrilised võtmed, millel koodi ja
+raskusastme järgi on üksainus vaste) ning veo katkestamise alused `legal_bases` väljale.
 Loetlemata võtmed jäävad leiuks `unmapped_eav`.
 
 19.10 kliendi otsuste rakendus ja allesjäänud
