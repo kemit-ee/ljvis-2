@@ -163,6 +163,7 @@ def preflight(cur, run_id, cutoff):
                     (run_id,severity,issue,detail,*params))
 
     identifiers.preflight(cur, run_id)
+    identifiers.target_collisions(cur, run_id)
 
     finding("scope_unresolved", "Cannot determine eligibility/target; resolve before cutover",
         "SELECT legacy_source source,legacy_id FROM migration.disposition WHERE migration_run_id=%s AND reason IN ('missing_scope_date','unknown_status','unsupported_form_type')", (run_id,))
@@ -596,7 +597,7 @@ def main():
             pg.commit()
             pg.autocommit=True
             blocked=any(f["severity"]=="blocker" for f in findings)
-            fatal=any(f["issue"] in {"multivalue_scalar","source_changed","linked_source_missing","linked_scope_changed","source_configuration_changed","unsupported_subtype","mapping_code_changed","unmapped_fitness","invalid_source_document_number","invalid_source_form_version","source_document_number_collision","conflicting_shared_source_header","oversized_source_text","unresolved_owner_group","invalid_required_date","masked_required_header","unresolved_approved_proceeding"} for f in findings)
+            fatal=any(f["issue"] in {"multivalue_scalar","source_changed","linked_source_missing","linked_scope_changed","source_configuration_changed","unsupported_subtype","mapping_code_changed","unmapped_fitness","invalid_source_document_number","invalid_source_form_version","source_document_number_collision","target_number_collision","conflicting_shared_source_header","oversized_source_text","unresolved_owner_group","invalid_required_date","masked_required_header","unresolved_approved_proceeding"} for f in findings)
             existing_problems=check_integrity(cur,run_id,require_coverage=False)
             if fatal or existing_problems or (blocked and not args.rehearsal):
                 cur.execute("UPDATE migration.run SET status='blocked',current_step=%s,finished_at=now() WHERE migration_run_id=%s",(step,run_id))
