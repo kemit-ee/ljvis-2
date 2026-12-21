@@ -6,6 +6,10 @@ const SEVERITY_TOKENS = new Set(['MI', 'SI', 'VSI', 'MSI']);
  * raskusaste elab väljal `description` ja on 2016/403 I lisaga joondatud.
  * Sel juhul kuvatakse tegelik raskusaste (`description`), mitte vana silt.
  */
+export function isSeverityLabel(name: string): boolean {
+  return SEVERITY_TOKENS.has(name.trim().toUpperCase());
+}
+
 export function getLevel3Text(l3: { name: string; description?: string | null }): string {
   const name = (l3.name ?? '').trim();
   if (SEVERITY_TOKENS.has(name.toUpperCase())) {
