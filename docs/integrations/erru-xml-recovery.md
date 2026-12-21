@@ -41,13 +41,32 @@ the row; NU/NCR/RSI recovery continues even when the original response deadline 
 outbox, if any, stays immutable. Check the final inbox state, business snapshots, notification and
 single audit event. If the cause remains, the inbox will fail again after its finite attempt budget.
 
-## How a CGR or CTUD request is processed
+## How a request is processed
 
-The inbound flow (`xtr/inbound/CheckGoodRepute_Request`, `xtr/inbound/CheckTransportUndertakingData_Request`) takes the claim in `xml-inbox/accept` (claimed_by `erru-xml-adapter-xtr`, 3 minute lease), starts `xtr/worker/<message>` in a background task (Ruuter `detach`) and returns 202. The worker closes the row with `xml-inbox/finish`. The cron `erru-xtr-async-requests` is the recovery path only: it takes a row when the lease has expired (for example, Ruuter restarted during the work) or the row was sent back for a retry. Ruuter `detach.max_inflight` limits the number of workers that run at the same time; when it is exceeded, the inbound flow returns 500 and the Hub sends the request again.
+All five inbound request flows (`xtr/inbound/<message>`: NU, NCR, RSI, CGR, CTUD) take the claim in `xml-inbox/accept` (claimed_by `erru-xml-adapter-xtr`, 3 minute lease), start `xtr/worker/<message>` in a background task (Ruuter `detach`) and return 202. The acknowledgement or response is sent by the worker, after the Hub has received the 202. The worker closes the row with `xml-inbox/finish`. The cron `erru-xtr-async-requests` is the recovery path only: it takes a row when the lease has expired (for example, Ruuter restarted during the work) or the row was sent back for a retry. The Hub does not redeliver a request that got 202, so a transient failure is retried by the cron (NU/NCR/RSI also after the response window, their business effects must happen). Ruuter `detach.max_inflight` limits the number of workers that run at the same time; when it is exceeded, the inbound flow returns 500 and the Hub sends the request again.
+
+## Outgoing messages in the log
+
+The XTR bridge (`erru-xml-adapter`) logs only its failures. Ruuter writes one line per message sent through it (requests in `ruuter`, answers and ErrorNotification in `ruuter-internal`):
+
+```
+ERRU out <message> technicalId=<uuid> workflowId=<uuid> hub=<Hub HTTP status>
+```
+
+`hub=xtr-<status>` means the bridge did not reach the Hub or refused the message, `hub=none` means no response from the bridge. A transport failure between Ruuter and the bridge writes no line.
+
+The `technicalId` of an acknowledgement or response is derived from the request, so it can be computed for any received request:
+
+```sql
+SELECT technical_id AS request_technical_id, workflow_id,
+       overlay(overlay(md5('erru-response:' || technical_id::text) placing '4' from 13) placing '8' from 17)::uuid AS answer_technical_id
+  FROM erru.xml_inbox
+ WHERE received_at BETWEEN :from AND :to;
+```
 
 The cron runs every 5 seconds (CronManager trigger `*/5 * * * * ?`). The tick does not need to be shorter, for these reasons:
 
-- The inbound flow starts the CGR/CTUD worker itself. In the test of 30 November 2026, all 1898 worker runs started from the inbound flow and 0 from the cron.
+- The inbound flow starts the worker itself. In the test of 30 November 2026, all 1898 worker runs started from the inbound flow and 0 from the cron.
 - A row that the cron must recover is held by a lease of 3 minutes (inbound claim) or 15 minutes (cron claim). A tick of 1 s instead of 5 s does not make this recovery faster in a way that matters for the 18 s Hub window.
 - A tick of 1 s ran one `xml-inbox/claim-due` query every second. In the same test the cron run time grew from 29 ms to 45 ms (average) and the `claim-due` time grew from 33 ms to 46 ms (p95), because the query scans the 6 hour window.
 

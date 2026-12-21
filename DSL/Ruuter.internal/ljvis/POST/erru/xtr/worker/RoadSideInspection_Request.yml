@@ -169,6 +169,11 @@ sendAnswer:
     body: ${answer_body}
   result: out_res
   timeout: 25000
+  next: logAnswer
+
+# Outgoing message in the log: the XTR bridge only logs its failures.
+logAnswer:
+  log: "ERRU out RoadSideInspection_Response technicalId=${answer_body.Header['@technicalId']} workflowId=${answer_body.Header['@workflowId']} hub=${out_res.response != null && out_res.response.body != null && out_res.response.body.status ? out_res.response.body.status : (out_res.response != null ? 'xtr-' + out_res.response.status : 'none')}"
   next: checkSent
 
 # XTR answers 200 with the Hub's own HTTP status in body.status (2xx = delivered). 4xx / 422 schema_invalid: the Hub (or
@@ -197,6 +202,11 @@ sendEn:
     body: ${en_body}
   result: en_res
   timeout: 25000
+  next: logEn
+
+# Outgoing message in the log: the XTR bridge only logs its failures.
+logEn:
+  log: "ERRU out ErrorNotification technicalId=${en_body.Header['@technicalId']} workflowId=${en_body.Header['@workflowId']} hub=${en_res.response != null && en_res.response.body != null && en_res.response.body.status ? en_res.response.body.status : (en_res.response != null ? 'xtr-' + en_res.response.status : 'none')}"
   next: checkEnSent
 
 checkEnSent:

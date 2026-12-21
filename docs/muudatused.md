@@ -2,6 +2,13 @@
 
 Ülevaade LJVIS2 kasutajale nähtavatest muudatustest, uusim üleval.
 
+## 2026-12-21
+
+### ERRU: liikmesriigi päringule saadetakse vastus pärast päringu vastuvõtu kinnitamist
+
+- NU, NCR ja RSI päringute korral vastab LJVIS2 Hubile kõigepealt, et päring on vastu võetud, ja saadab kinnituse või vastuse alles pärast seda. CGR ja CTUD toimisid nii juba varem. Varem läks NU kinnitus teele enne vastuvõtu kinnitamist, mis võis põhjustada päringu ajalõpu saatja poolel.
+- Iga Hubile saadetud ERRU sõnumi kohta kirjutatakse logisse sõnumi tüüp, technicalId, workflowId ja Hubi HTTP staatus.
+
 ## 2026-12-18
 
 ### ERRU: CGR päringu „Saatmise tulemus teadmata" jätab integratsioonilogisse jälje
