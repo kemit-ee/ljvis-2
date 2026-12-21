@@ -24,6 +24,10 @@ tests:
         businessCaseId: CGR-EE-2026-00046
         version: 3
         status: error
+    - url_matches: /erru/ctud/record-hub-error
+      method: POST
+      status: 200
+      body: []
     - url_matches: /erru/xml-inbox/finish
       method: POST
       status: 200
@@ -74,6 +78,10 @@ tests:
       method: POST
       status: 500
       body: {}
+    - url_matches: /erru/ctud/record-hub-error
+      method: POST
+      status: 200
+      body: []
     - url_matches: /erru/xml-inbox/finish
       method: POST
       status: 200

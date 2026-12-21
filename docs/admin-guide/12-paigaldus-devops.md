@@ -329,7 +329,7 @@ Migratsiooni tagasipööre peatub, kui uued olekud või transpordiajalugu on jub
 
 Väljaminev NCR (päring ja vastus) ja NU saadetakse XML-ina sama adapteri kaudu nagu RSI, CGR ja CTUD. Hub vastab HTTP 202-ga ja kinnitused ning vastused tulevad hiljem. Peata NCR, NCR vastuse ja NU saatmine ning ööpäevane NCR automaatsaatmine (CronManager `erru-ncr-autodispatch`) väljalaske ajaks. Vana JSON-voog ei tohi töötada uue Resql üleminekuloogikaga.
 
-CronManageri töö `erru-cgr-no-response` märgib iga 5 minuti järel veaseisu väljaminevad CGR päringud, millele pole 60 minuti jooksul vastatud. Ooteaega saab muuta failis `DSL/CronManager/erru-cgr-no-response.yaml` (`timeoutMinutes`). Esimesel käivitusel märgitakse ka kõik vanad vastuseta päringud.
+CronManageri tööd `erru-cgr-no-response` ja `erru-ctud-no-response` märgivad iga 5 minuti järel veaseisu väljaminevad CGR ja CTUD päringud, millele pole 60 minuti jooksul vastatud. Ooteaega saab muuta failides `DSL/CronManager/erru-{cgr,ctud}-no-response.yaml` (`timeoutMinutes`). Esimesel käivitusel märgitakse ka kõik vanad vastuseta päringud.
 
 1. Rakenda migratsioon `20261223100000-ncr-nu-outbound-xml` (eeldab CGR/CTUD migratsiooni `20261222100000`).
 2. Määra adapteri keskkonnamuutujad `HUB_NCR_REQUEST_URL` ja `HUB_NU_REQUEST_URL` kinnitatud keskkonna otspunktidele. NCR vastuse saadab adapter `HUB_RESPONSE_URL`-ile.

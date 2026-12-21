@@ -54,6 +54,9 @@ try:
     # claim-due records an expired CGR request on erru.cgr_request
     run(migration('20260812100000-initial-erru-cgr'), name)
     run(migration('20261230100000-erru-cgr-error-detail'), name)
+    run(migration('20260801100000-initial-erru-ctud'), name)
+    run(migration('20261222100000-cgr-ctud-outbound-xml').split('-- Reserve the envelope')[0].split('ALTER TABLE erru.ctud_request', 1)[0], name)
+    run(migration('20261230110000-erru-ctud-error-detail'), name)
 
     def row(label, status, claimed_by=None, lease='NULL', nxt='NULL', request_json="'{}'", mtype='NotifyUnfitness_Request', age=0, event_age=0):
         run(f"WITH r AS (INSERT INTO erru.xml_inbox (message_type, technical_id, raw_xml, payload_digest, request_json, received_at, business_case_id) "
@@ -126,7 +129,9 @@ try:
     assert closed == ['dl-cgr-expired/processed/response deadline passed, answer not delivered',
                       'dl-ctud-expired/processed/response deadline passed, answer not delivered'], closed
     recorded = run("SELECT business_case_id || '/' || direction || '/' || status || '/' || error_type FROM erru.cgr_request", name).strip()
-    assert recorded == 'dl-cgr-expired/incoming/error/answer_expired', recorded  # once, and only for CGR
+    assert recorded == 'dl-cgr-expired/incoming/error/answer_expired', recorded  # once
+    recorded = run("SELECT business_case_id || '/' || direction || '/' || status || '/' || error_type FROM erru.ctud_request", name).strip()
+    assert recorded == 'dl-ctud-expired/incoming/error/answer_expired', recorded
     assert run(sql('claim-due.sql', messageTypes=MSGS, batchSize=10), name).strip() == ''
 
     # finish: retry -> received, due in ~30 s; requeue keeps the async queue; fencing by attempts

@@ -1,8 +1,9 @@
 import { useTranslation } from 'react-i18next';
-import { Alert, Button, Card, Heading, StatusBadge, Text } from '@tedi-design-system/react/tedi';
-import type { CgrErrorType, CgrMemberState, CgrRequest } from '../../types';
+import { Button, Card, Heading, StatusBadge, Text } from '@tedi-design-system/react/tedi';
+import type { CgrMemberState, CgrRequest } from '../../types';
 import { useClassifierLabel } from '../../../classifiers/useClassifierLabel';
 import { CgrField as Field } from './CgrField';
+import { ErruErrorNotice } from '../shared/ErruErrorNotice';
 
 /**
  * Read-only "Päringu vastus" block for CGR (LJVIS2-139). Unlike CTUD (single response),
@@ -33,7 +34,7 @@ export function CgrMemberStatesTable({
 
   const states = request.memberStates ?? [];
   const errorNotice = request.status === 'error' && request.errorType ? (
-    <CgrErrorNotice type={request.errorType} code={request.errorCode} message={request.errorMessage} />
+    <ErruErrorNotice kind="cgr" type={request.errorType} code={request.errorCode} message={request.errorMessage} />
   ) : null;
   if (states.length === 0 && !errorNotice) return null;
 
@@ -142,57 +143,6 @@ function formatAddress(
   const cityLine = [a.postCode, a.city].filter(Boolean).join(' ');
   const country = a.country ? countryLabel(a.country) || a.country : null;
   return [a.address, cityLine, country].filter(Boolean).join(', ') || '—';
-}
-
-const CGR_ERROR_TYPES: CgrErrorType[] = [
-  'error_notification',
-  'no_response',
-  'error_notification_sent',
-  'answer_expired',
-  'answer_rejected',
-];
-
-/**
- * Why the request ended in error, in plain Estonian. The Hub's own statusCode and statusMessage are shown
- * underneath as technical detail, they are never the message itself.
- */
-function CgrErrorNotice({
-  type,
-  code,
-  message,
-}: {
-  type: CgrErrorType;
-  code?: string | null;
-  message?: string | null;
-}) {
-  const { t } = useTranslation();
-  const known = CGR_ERROR_TYPES.includes(type);
-  return (
-    <Alert type="danger" className="mb-1">
-      <Text modifiers="bold">{t(known ? `erru.cgr.error.${type}.title` : 'erru.cgr.error.unknown.title')}</Text>
-      <Text>{t(known ? `erru.cgr.error.${type}.text` : 'erru.cgr.error.unknown.text')}</Text>
-      {(code || message) && (
-        <Text color="secondary">
-          {t('erru.cgr.error.hubDetail')}
-          {code && (
-            <>
-              {': '}
-              <span className="cgr-error-code">{code}</span>
-              {' ('}
-              {t(`erru.cgr.error.codes.${code}`, { defaultValue: code })}
-              {')'}
-            </>
-          )}
-          {message && (
-            <>
-              {' — '}
-              <span className="cgr-error-message">{message}</span>
-            </>
-          )}
-        </Text>
-      )}
-    </Alert>
-  );
 }
 
 function CgrMemberStateDetails({ memberState }: { memberState: CgrMemberState }) {

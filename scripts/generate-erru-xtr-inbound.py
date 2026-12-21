@@ -316,7 +316,7 @@ declaration:
   internal: false
   returns: []
   version: "1.0"
-  description: "XTR (erru-xml-adapter) backend for the incoming ErrorNotification (the Hub rejected or could not correlate one of our messages). No business flow: durably records it in erru.xml_inbox (idempotent by technicalId + SHA-256, 409 on a conflicting redelivery) with the Hub's status code and message in last_error, attaches it to the CGR request it is about (erru/cgr/record-hub-error: by workflowId, for an outgoing request also by businessCaseId), marks it processed and answers 202."
+  description: "XTR (erru-xml-adapter) backend for the incoming ErrorNotification (the Hub rejected or could not correlate one of our messages). No business flow: durably records it in erru.xml_inbox (idempotent by technicalId + SHA-256, 409 on a conflicting redelivery) with the Hub's status code and message in last_error, attaches it to the CGR or CTUD request it is about (erru/{cgr,ctud}/record-hub-error: by workflowId, for an outgoing request also by businessCaseId), marks it processed and answers 202."
   namespace: erru
   allowlist:
     body:
@@ -396,8 +396,8 @@ decideAccepted:
       next: returnBusy
   next: recordCgrError
 
-# The Hub's ErrorNotification about one of our CGR requests (or about our answer to an incoming one) is shown on that
-# request. A workflow that is not a CGR request matches nothing and writes nothing. A failure answers 503 before the row is
+# The Hub's ErrorNotification about one of our CGR or CTUD requests (or about our answer to an incoming one) is shown on that
+# request. A workflow that is not a request of that kind matches nothing and writes nothing. A failure answers 503 before the row is
 # closed, so the Hub redelivers and the (idempotent) recording is repeated.
 recordCgrError:
   call: http.post
@@ -419,6 +419,29 @@ recordCgrError:
 checkRecorded:
   switch:
     - condition: ${record_res.response == null || record_res.response.status >= 300}
+      next: returnUnavailable
+  next: recordCtudError
+
+recordCtudError:
+  call: http.post
+  args:
+    url: "[#LJVIS_RESQL]/erru/ctud/record-hub-error"
+    headers:
+      Authorization: "Bearer [#RESQL_INTER_SERVICE_TOKEN]"
+      x-internal-service-token: "[#INTERNAL_COMMUNICATION_KEY]"
+      type: json
+    body:
+      workflowId: ${workflow_id}
+      businessCaseId: ${business_case_id}
+      errorCode: ${en_code}
+      errorMessage: ${en_msg}
+  result: record_ctud_res
+  error: returnUnavailable
+  next: checkCtudRecorded
+
+checkCtudRecorded:
+  switch:
+    - condition: ${record_ctud_res.response == null || record_ctud_res.response.status >= 300}
       next: returnUnavailable
   next: markProcessed
 

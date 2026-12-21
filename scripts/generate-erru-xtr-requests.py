@@ -236,13 +236,13 @@ CTUD_BUILD = ("(function() { var ans = inbound_json; " + BLANK +
 
 SEARCH_CODES = "['Found', 'NotFound', 'InvalidData', 'Error', 'ServerError', 'NotAvailable']"
 TYPES["CheckGoodRepute_Request"] = {
-    "async": True, "broadcast": True, "records_cgr": True, "flow": "cgr/inbound-request", "response": "CheckGoodRepute_Response",
+    "async": True, "broadcast": True, "records": "cgr", "flow": "cgr/inbound-request", "response": "CheckGoodRepute_Response",
     "answer_check": SEARCH_CODES + ".indexOf(inbound_json.statusCode) >= 0",
     "map": CGR_MAP, "answer_ok": "inbound_json.statusCode === 'Found' || inbound_json.statusCode === 'NotFound'", "build": CGR_BUILD,
 }
 TYPES["CheckTransportUndertakingData_Request"] = {
     "authority": "ERRU_RESPONDING_AUTHORITY_CTUD",
-    "async": True, "flow": "ctud/inbound-request", "response": "CheckTransportUndertakingData_Response",
+    "async": True, "records": "ctud", "flow": "ctud/inbound-request", "response": "CheckTransportUndertakingData_Response",
     "answer_check": SEARCH_CODES + ".indexOf(inbound_json.statusCode) >= 0",
     "map": CTUD_MAP, "answer_ok": "inbound_json.statusCode === 'Found' || inbound_json.statusCode === 'NotFound'", "build": CTUD_BUILD,
 }
@@ -928,14 +928,14 @@ erru_xtr_async_requests:
 REQUEUE_ALWAYS = "requeue"
 REQUEUE = "${accepted.deadlineAtMs != null && accepted.deadlineAtMs <= new Date().getTime() ? 'processed' : 'requeue'}"
 
-# CGR only: a failure of an incoming request is also recorded on the CGR request (erru/cgr/record-inbound-error), so the
+# CGR and CTUD: a failure of an incoming request is also recorded on the request (erru/<kind>/record-inbound-error), so the
 # request page shows why it ended in error. Recording is best effort (error: continues with the inbox step); the inbox
 # row stays the source for recovery.
 CGR_RECORD_STEP = '''
 @@NAME@@:
   call: http.post
   args:
-    url: "[#LJVIS_RESQL]/erru/cgr/record-inbound-error"
+    url: "[#LJVIS_RESQL]/erru/@@KIND@@/record-inbound-error"
     headers:
       Authorization: "Bearer [#RESQL_INTER_SERVICE_TOKEN]"
       x-internal-service-token: "[#INTERNAL_COMMUNICATION_KEY]"
@@ -951,8 +951,8 @@ CGR_RECORD_STEP = '''
 '''
 
 
-def cgr_record(text):
-    """Route every CGR failure outcome (expired, rejected, ErrorNotification sent) through a recording step."""
+def record_failures(text, kind):
+    """Route every failure outcome (expired, rejected, ErrorNotification sent) through a recording step."""
     after_en = "afterEn:\n  switch:\n    - condition: ${true}\n      next: markProcessed\n  next: markFailed\n"
     assert after_en in text
     text = text.replace(after_en, "afterEn:\n  switch:\n    - condition: ${true}\n      next: recordEn\n  next: recordFailed\n")
@@ -968,6 +968,7 @@ def cgr_record(text):
              .replace("@@CODE@@", "${typeof en_status === 'undefined' ? '' : en_status}")
              .replace("@@MESSAGE@@", "${typeof en_message === 'undefined' ? 'answer rejected by the Hub or XSD' : en_message}")
              .replace("@@NEXT@@", "markFailed"))
+    steps = steps.replace("@@KIND@@", kind)
     marker = "\nmarkProcessed:\n"
     assert marker in text
     return text.replace(marker, steps + marker, 1)
@@ -999,8 +1000,8 @@ def main():
         WORKER_OUT.mkdir(parents=True, exist_ok=True)
         # a business-completion type (NU/NCR/RSI) is requeued even after the Hub window: its business effects must still happen
         worker = fill(WORKER_HEAD + common, msg, t, REQUEUE_ALWAYS if t.get("requires_business_completion") else REQUEUE)
-        if t.get("records_cgr"):
-            worker = cgr_record(worker)
+        if t.get("records"):
+            worker = record_failures(worker, t["records"])
         (WORKER_OUT / f"{msg}.yml").write_text(worker)
         if t.get("async"):
             (OUT / f"{msg}.yml").write_text(ASYNC_REQUEST.replace("@@MSG@@", msg))
