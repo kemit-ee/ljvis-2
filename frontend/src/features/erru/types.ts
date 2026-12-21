@@ -102,6 +102,8 @@ export interface CtudRequest extends CtudRequestListItem {
   responseStatusMessage: string | null;
   responseContent: CtudResponseContent | null;
   errorMessage: string | null;
+  errorCode?: string | null;
+  errorType?: ErruErrorType | null;
   createdAt: string;
   createdBy: string;
 }
@@ -177,6 +179,18 @@ export type CgrStatus =
   | 'received'
   | 'answered'
   | 'error';
+
+/**
+ * Why a CGR or CTUD request is in status 'error' (null for an untyped error such as a send the Hub rejected).
+ * Outgoing: error_notification (Hub / member state ErrorNotification), no_response (no answer in time).
+ * Incoming: error_notification_sent, answer_expired, answer_rejected.
+ */
+export type ErruErrorType =
+  | 'error_notification'
+  | 'no_response'
+  | 'error_notification_sent'
+  | 'answer_expired'
+  | 'answer_rejected';
 
 export interface CgrMemberStateTransportManagerDetails {
   respondingAuthority?: string | null;
@@ -256,6 +270,9 @@ export interface CgrRequest {
   handlerPersonalCode: string | null;
   handlerName: string | null;
   errorMessage: string | null;
+  /** Hub statusCode of an ErrorNotification (InvalidData, Timeout, ...), null when none. */
+  errorCode?: string | null;
+  errorType?: ErruErrorType | null;
   createdAt: string;
   createdBy: string;
 }

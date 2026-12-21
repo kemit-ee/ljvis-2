@@ -77,7 +77,7 @@ mapBody:
 preCallDeadline:
   switch:
     - condition: ${accepted.deadlineAtMs != null && accepted.deadlineAtMs <= new Date().getTime()}
-      next: markExpired
+      next: recordExpired
   next: callInbound
 
 callInbound:
@@ -135,7 +135,7 @@ enRejected:
 checkDeadline:
   switch:
     - condition: ${accepted.deadlineAtMs != null && accepted.deadlineAtMs <= new Date().getTime()}
-      next: markExpired
+      next: recordExpired
   next: buildAnswer
 
 buildAnswer:
@@ -183,7 +183,7 @@ checkSent:
     - condition: ${out_res.response != null && out_res.response.status === 200 && out_res.response.body != null && out_res.response.body.status >= 200 && out_res.response.body.status < 300}
       next: markProcessed
     - condition: ${out_res.response != null && (out_res.response.status === 422 || (out_res.response.status === 200 && out_res.response.body != null && out_res.response.body.status >= 400 && out_res.response.body.status < 500))}
-      next: markFailed
+      next: recordFailed
   next: markRetry
 
 buildEn:
@@ -214,13 +214,64 @@ checkEnSent:
     - condition: ${en_res.response != null && en_res.response.status === 200 && en_res.response.body != null && en_res.response.body.status >= 200 && en_res.response.body.status < 300}
       next: afterEn
     - condition: ${en_res.response != null && (en_res.response.status === 422 || (en_res.response.status === 200 && en_res.response.body != null && en_res.response.body.status >= 400 && en_res.response.body.status < 500))}
-      next: markFailed
+      next: recordFailed
   next: markRetry
 
 afterEn:
   switch:
     - condition: ${true}
-      next: markProcessed
+      next: recordEn
+  next: recordFailed
+
+recordExpired:
+  call: http.post
+  args:
+    url: "[#LJVIS_RESQL]/erru/ctud/record-inbound-error"
+    headers:
+      Authorization: "Bearer [#RESQL_INTER_SERVICE_TOKEN]"
+      x-internal-service-token: "[#INTERNAL_COMMUNICATION_KEY]"
+      type: json
+    body:
+      technicalId: "${hdr['@technicalId'] || ''}"
+      errorType: "answer_expired"
+      errorCode: ""
+      errorMessage: "response deadline passed, answer not delivered"
+  result: record_res
+  error: markExpired
+  next: markExpired
+
+recordEn:
+  call: http.post
+  args:
+    url: "[#LJVIS_RESQL]/erru/ctud/record-inbound-error"
+    headers:
+      Authorization: "Bearer [#RESQL_INTER_SERVICE_TOKEN]"
+      x-internal-service-token: "[#INTERNAL_COMMUNICATION_KEY]"
+      type: json
+    body:
+      technicalId: "${hdr['@technicalId'] || ''}"
+      errorType: "error_notification_sent"
+      errorCode: "${en_status}"
+      errorMessage: "${en_message}"
+  result: record_res
+  error: markProcessed
+  next: markProcessed
+
+recordFailed:
+  call: http.post
+  args:
+    url: "[#LJVIS_RESQL]/erru/ctud/record-inbound-error"
+    headers:
+      Authorization: "Bearer [#RESQL_INTER_SERVICE_TOKEN]"
+      x-internal-service-token: "[#INTERNAL_COMMUNICATION_KEY]"
+      type: json
+    body:
+      technicalId: "${hdr['@technicalId'] || ''}"
+      errorType: "${typeof en_message === 'undefined' ? 'answer_rejected' : 'error_notification_sent'}"
+      errorCode: "${typeof en_status === 'undefined' ? '' : en_status}"
+      errorMessage: "${typeof en_message === 'undefined' ? 'answer rejected by the Hub or XSD' : en_message}"
+  result: record_res
+  error: markFailed
   next: markFailed
 
 markProcessed:

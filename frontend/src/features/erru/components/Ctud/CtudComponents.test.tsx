@@ -67,6 +67,18 @@ const baseRequest = {
 } as never;
 
 describe('CtudResponseBlock', () => {
+  it('explains why a request failed, with the Hub code and text', () => {
+    render(<CtudResponseBlock request={{ ...(baseRequest as object), status: 'error', errorType: 'error_notification', errorCode: 'Timeout', errorMessage: 'Member state did not answer', responseStatusCode: null } as never} />);
+    expect(screen.getByText('erru.ctud.error.error_notification.title')).toBeTruthy();
+    expect(screen.getByText('Timeout')).toBeTruthy();
+    expect(screen.getByText('Member state did not answer')).toBeTruthy();
+  });
+
+  it('shows "no response" for a request nobody answered', () => {
+    render(<CtudResponseBlock request={{ ...(baseRequest as object), status: 'error', errorType: 'no_response', responseStatusCode: null } as never} />);
+    expect(screen.getByText('erru.ctud.error.no_response.title')).toBeTruthy();
+  });
+
   it('renders nothing without a response', () => {
     const { container } = render(<CtudResponseBlock request={{ ...(baseRequest as object), responseStatusCode: null } as never} />);
     expect(container.textContent).toBe('');

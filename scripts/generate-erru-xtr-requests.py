@@ -239,13 +239,13 @@ CTUD_BUILD = ("(function() { var ans = inbound_json; " + BLANK +
 
 SEARCH_CODES = "['Found', 'NotFound', 'InvalidData', 'Error', 'ServerError', 'NotAvailable']"
 TYPES["CheckGoodRepute_Request"] = {
-    "async": True, "broadcast": True, "flow": "cgr/inbound-request", "response": "CheckGoodRepute_Response",
+    "async": True, "broadcast": True, "records": "cgr", "flow": "cgr/inbound-request", "response": "CheckGoodRepute_Response",
     "answer_check": SEARCH_CODES + ".indexOf(inbound_json.statusCode) >= 0",
     "map": CGR_MAP, "answer_ok": "inbound_json.statusCode === 'Found' || inbound_json.statusCode === 'NotFound'", "build": CGR_BUILD,
 }
 TYPES["CheckTransportUndertakingData_Request"] = {
     "authority": "ERRU_RESPONDING_AUTHORITY_CTUD",
-    "async": True, "flow": "ctud/inbound-request", "response": "CheckTransportUndertakingData_Response",
+    "async": True, "records": "ctud", "flow": "ctud/inbound-request", "response": "CheckTransportUndertakingData_Response",
     "answer_check": SEARCH_CODES + ".indexOf(inbound_json.statusCode) >= 0",
     "map": CTUD_MAP, "answer_ok": "inbound_json.statusCode === 'Found' || inbound_json.statusCode === 'NotFound'", "build": CTUD_BUILD,
 }
@@ -849,6 +849,52 @@ erru_xtr_async_requests:
 REQUEUE_ALWAYS = "requeue"
 REQUEUE = "${accepted.deadlineAtMs != null && accepted.deadlineAtMs <= new Date().getTime() ? 'processed' : 'requeue'}"
 
+# CGR and CTUD: a failure of an incoming request is also recorded on the request (erru/<kind>/record-inbound-error), so the
+# request page shows why it ended in error. Recording is best effort (error: continues with the inbox step); the inbox
+# row stays the source for recovery.
+CGR_RECORD_STEP = '''
+@@NAME@@:
+  call: http.post
+  args:
+    url: "[#LJVIS_RESQL]/erru/@@KIND@@/record-inbound-error"
+    headers:
+      Authorization: "Bearer [#RESQL_INTER_SERVICE_TOKEN]"
+      x-internal-service-token: "[#INTERNAL_COMMUNICATION_KEY]"
+      type: json
+    body:
+      technicalId: "${hdr['@technicalId'] || ''}"
+      errorType: "@@TYPE@@"
+      errorCode: "@@CODE@@"
+      errorMessage: "@@MESSAGE@@"
+  result: record_res
+  error: @@NEXT@@
+  next: @@NEXT@@
+'''
+
+
+def record_failures(text, kind):
+    """Route every failure outcome (expired, rejected, ErrorNotification sent) through a recording step."""
+    after_en = "afterEn:\n  switch:\n    - condition: ${true}\n      next: markProcessed\n  next: markFailed\n"
+    assert after_en in text
+    text = text.replace(after_en, "afterEn:\n  switch:\n    - condition: ${true}\n      next: recordEn\n  next: recordFailed\n")
+    for old, new in (("      next: markExpired\n", "      next: recordExpired\n"), ("      next: markFailed\n", "      next: recordFailed\n"),
+                     ("  next: markFailed\n", "  next: recordFailed\n")):
+        text = text.replace(old, new)
+    steps = (CGR_RECORD_STEP.replace("@@NAME@@", "recordExpired").replace("@@TYPE@@", "answer_expired").replace("@@CODE@@", "")
+             .replace("@@MESSAGE@@", "response deadline passed, answer not delivered").replace("@@NEXT@@", "markExpired")
+             + CGR_RECORD_STEP.replace("@@NAME@@", "recordEn").replace("@@TYPE@@", "error_notification_sent")
+             .replace("@@CODE@@", "${en_status}").replace("@@MESSAGE@@", "${en_message}").replace("@@NEXT@@", "markProcessed")
+             + CGR_RECORD_STEP.replace("@@NAME@@", "recordFailed")
+             .replace("@@TYPE@@", "${typeof en_message === 'undefined' ? 'answer_rejected' : 'error_notification_sent'}")
+             .replace("@@CODE@@", "${typeof en_status === 'undefined' ? '' : en_status}")
+             .replace("@@MESSAGE@@", "${typeof en_message === 'undefined' ? 'answer rejected by the Hub or XSD' : en_message}")
+             .replace("@@NEXT@@", "markFailed"))
+    steps = steps.replace("@@KIND@@", kind)
+    marker = "\nmarkProcessed:\n"
+    assert marker in text
+    return text.replace(marker, steps + marker, 1)
+
+
 WORKER_OUT = ROOT / "DSL/Ruuter.internal/ljvis/POST/erru/xtr/worker"
 
 
@@ -874,8 +920,10 @@ def main():
         assert '"' not in t["map"] + t["build"] + EN_BUILD, msg
         WORKER_OUT.mkdir(parents=True, exist_ok=True)
         # a business-completion type (NU/NCR/RSI) is requeued even after the Hub window: its business effects must still happen
-        (WORKER_OUT / f"{msg}.yml").write_text(fill(WORKER_HEAD + common, msg, t,
-                                                    REQUEUE_ALWAYS if t.get("requires_business_completion") else REQUEUE))
+        worker = fill(WORKER_HEAD + common, msg, t, REQUEUE_ALWAYS if t.get("requires_business_completion") else REQUEUE)
+        if t.get("records"):
+            worker = record_failures(worker, t["records"])
+        (WORKER_OUT / f"{msg}.yml").write_text(worker)
         (OUT / f"{msg}.yml").write_text(REQUEST.replace("@@MSG@@", msg))
         print("wrote", f"{msg}.yml")
     cron = ROOT / "DSL/Ruuter.internal/ljvis/POST/cron/erru-xtr-async-requests.yml"

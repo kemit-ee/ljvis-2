@@ -98,7 +98,7 @@ export function CtudFormPage() {
             {label('CTUD_DIRECTION', request.direction)}
             {!editable && ` · ${t('erru.ctud.form.readOnly')}`}
           </Text>
-          {request.errorMessage && (
+          {request.errorMessage && !request.errorType && (
             <Text modifiers="bold">
               {request.status === 'send_unknown'
                 ? t('erru.ctud.sendUnknown')
