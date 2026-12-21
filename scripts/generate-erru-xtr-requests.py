@@ -664,7 +664,7 @@ declaration:
   internal: false
   returns: []
   version: "1.0"
-  description: "Cron worker step for one parked @@MSG@@ (cron/erru-xtr-async-requests claims the erru.xml_inbox row, xml-inbox/claim-due, and calls this flow). Calls /erru/@@FLOW@@, posts the @@RESPONSE@@ to the Hub through XTR (/xml-out) and closes the inbox row. A request that cannot get a business answer is answered with an ErrorNotification (InvalidData for a wrong recipient or a rejected request, ServerError otherwise). A transient failure puts the row back in the async queue (xml-inbox/finish requeue, due in 30 s)."
+  description: "Cron worker step for one parked @@MSG@@ (cron/erru-xtr-async-requests claims the erru.xml_inbox row, xml-inbox/claim-due, and calls this flow). Calls /erru/@@FLOW@@, posts the @@RESPONSE@@ to the Hub through XTR (/xml-out) and closes the inbox row. A request that cannot get a business answer is answered with an ErrorNotification (InvalidData for a wrong recipient or a rejected request, ServerError otherwise). A transient failure puts the row back in the async queue (xml-inbox/finish requeue: due in 2 s, then 5 s, then every 30 s)."
   namespace: erru
   allowlist:
     body:

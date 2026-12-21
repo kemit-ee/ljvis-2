@@ -76,7 +76,7 @@ Warning: when the detach flow is not deployed in an environment, the cron is the
 
 The cron scan (`xml-inbox/claim-due`, `xml-inbox/due-oneway`) reads only the rows whose newest event is at
 most 6 hours old. In normal operation an open row is never that old: a lease is at most 15 minutes, a retry
-delay is 30 seconds, and the cron takes the row over with a new event. A row stays open for longer only when
+delay is at most 30 seconds (a requeued request: 2 s after the first attempt, 5 s after the second), and the cron takes the row over with a new event. A row stays open for longer only when
 the cron did not run (for example, `ruuter-internal` or CronManager was stopped). A Hub redelivery of the same
 message also revives the row, because `xml-inbox/accept` adds a new event.
 

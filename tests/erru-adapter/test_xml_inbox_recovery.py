@@ -130,6 +130,16 @@ try:
     assert run(sql('finish.sql', inboxId=int(inbox), outcome='retry', attempts=1, error='transient'), name).strip().startswith('received')
     due = run(f"SELECT (next_attempt_at > now() + interval '20 seconds' AND next_attempt_at < now() + interval '40 seconds')::text, claimed_by IS NULL FROM erru.xml_inbox_current WHERE id = {inbox}", name).strip()
     assert due == 'true|t', due
+    # requeue: quick retries while the Hub window is open, then every 30 s
+    for attempts, seconds in ((1, 2), (2, 5), (3, 30)):
+        label = f'requeue-{attempts}'
+        row(label, 'processing', xtr, lease="now() + interval '1 minute'")
+        rid = run(f"SELECT id FROM erru.xml_inbox WHERE business_case_id = '{label}'", name).strip()
+        run(f"UPDATE erru.xml_inbox_event SET attempts = {attempts} WHERE inbox_id = {rid}", name)  # test setup only
+        assert run(sql('finish.sql', inboxId=int(rid), outcome='requeue', attempts=attempts, error='x'), name).strip().startswith('processing')
+        delay = run(f"SELECT round(extract(epoch FROM next_attempt_at - now()))::int FROM erru.xml_inbox_current WHERE id = {rid}", name).strip()
+        assert seconds - 2 <= int(delay) <= seconds, (attempts, delay)
+        run(f"DELETE FROM erru.xml_inbox_event WHERE inbox_id = {rid}; DELETE FROM erru.xml_inbox WHERE id = {rid}", name)  # keep the queue clean
 
     # one-way recovery list: received + request_json + older than a minute + due; read only
     row('ow-recent', 'received', mtype='NotifyUnfitness_Acknowledgement', age=5)
