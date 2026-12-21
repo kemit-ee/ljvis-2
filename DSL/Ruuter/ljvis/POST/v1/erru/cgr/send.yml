@@ -453,7 +453,7 @@ logIntegrationUnknown:
       response_xml: "${typeof erru_res !== 'undefined' && erru_res != null && erru_res.response != null ? JSON.stringify(erru_res.response.body) : ''}"
       duration_ms: "${new Date().getTime() - start_time}"
       success: false
-      error_message: "${'ERRU CGR dispatch outcome unknown. HTTP status: ' + (typeof erru_res !== 'undefined' && erru_res != null && erru_res.response != null ? erru_res.response.status : 'no response (call failed or timed out)')}"
+      error_message: "${'ERRU CGR dispatch outcome unknown. HTTP status: ' + (typeof erru_res !== 'undefined' && erru_res != null && erru_res.response != null ? erru_res.response.status : 'no response (call failed or timed out)') + (typeof erru_res !== 'undefined' && erru_res != null && erru_res.response != null && erru_res.response.body != null && (typeof erru_res.response.body.status === 'number' || erru_res.response.body.httpStatus != null) ? ', Hub status: ' + (typeof erru_res.response.body.status === 'number' ? erru_res.response.body.status : erru_res.response.body.httpStatus) : '')}"
       person_identifier: ""
       source_type: "erru_cgr"
       source_record_id: "${'' + business_case_id}"
