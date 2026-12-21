@@ -218,7 +218,7 @@ def preflight(cur, run_id, cutoff):
         "kv_form": "Options/legal_bases and person-specific fields require complete mapping",
         "vehicle_technical_form": "Detailed technical defects and remaining decisions require complete mapping",
         "sp_driver_form": "Violations, document checks and remaining decisions require complete mapping",
-        "adr_form": "Goods, infringements, parties and remaining decisions require complete mapping",
+        "adr_form": "Driver documents, risk categories, infringements and remaining decisions require complete mapping",
         "labour_inspection_form": "Controls/violations and V1 inspection type require approved mappings",
     }
     gaps["trailer_technical_form"]="Legacy defects and violation classifiers require complete mapping"

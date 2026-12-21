@@ -170,7 +170,65 @@ def foreign(values, classifiers, finding, form_id, get, parsed_date):
     return data
 
 
+# LJVIS1 DangerousDelivery2012 -> forms.adr_form
+ADR_CONTAINERS = {'Puistena': 'mahtlast', 'Paagis': 'paak', 'Pakituna': 'pakend'}
+ADR_UNITS = {'kg': 'kg', 'l': 'l', 'm3': 'm3', 't': 't', 'tk': 'tk', 'pakendit': 'pakendit', 'ballooni': 'ballooni'}
+ADDRESS_FIELDS = {'Country': 'countryCode', 'Region': 'county', 'City': 'city', 'Line1': 'street',
+                  'PostalCode': 'postalCode'}
+ADR_QUANTITY, ADR_UNIT = 'OhtlikeVeosteKogusVeoyksuseKohta', 'OhtlikeVeosteKogusVeoyksuseKohtaYhik'
+# The new form has no consignor/consignee fields; they are kept as labelled lines in the notes.
+PARTIES = (('Saatja', 'SenderCompany'), ('Saaja', 'RecieverCompany'))
+PARTY_FIELDS = ('CompanyName', 'RegistryNumber', 'CompanyAddress.Country', 'CompanyAddress.Region',
+                'CompanyAddress.City', 'CompanyAddress.Line1', 'CompanyAddress.Line2', 'CompanyAddress.PostalCode')
+ADR_NOTES_LIMIT = 4000
+ADR_KEYS = ({'OhtlikVeosOn', ADR_QUANTITY, ADR_UNIT, 'Notes', 'etoimik_rikkumine', 'etoimik_rikkumine_ended'}
+            | {f'{prefix}.{name}' for prefix in ('LoadingAddress', 'DeliveryAddress') for name in (*ADDRESS_FIELDS, 'Line2')}
+            | {f'{prefix}.{name}' for _, prefix in PARTIES for name in PARTY_FIELDS})
+
+
+def address(prefix, get):
+    result = {}
+    for legacy, name in ADDRESS_FIELDS.items():
+        parts = [get(f'{prefix}.{legacy}')]
+        if legacy == 'Line1':
+            parts.append(get(f'{prefix}.Line2'))
+        value = ', '.join(part for part in parts if part)
+        if value:
+            result[name] = value
+    return result or None
+
+
+def adr(values, finding, form_id, get):
+    """Transport mode, total quantity, loading places, parties, notes and e-file outcome."""
+    mode = get('OhtlikVeosOn')
+    if mode and mode not in ADR_CONTAINERS:
+        finding(form_id, 'unmapped_adr_choice', f'OhtlikVeosOn: {mode}')
+    quantity, unit = get(ADR_QUANTITY), get(ADR_UNIT)
+    unit_code = ADR_UNITS.get(unit.rstrip('.').lower()) if unit else None
+    if unit and not unit_code:
+        finding(form_id, 'unmapped_adr_choice', f'{ADR_UNIT}: {unit}')
+    lines = []
+    for label, prefix in PARTIES:
+        parts = [get(f'{prefix}.{name}') for name in PARTY_FIELDS]
+        if any(parts):
+            lines.append(f"{label}: {', '.join(part for part in parts if part)}")
+    notes = '\n'.join(part for part in (get('Notes'), *lines) if part) or None
+    if notes and len(notes) > ADR_NOTES_LIMIT:
+        finding(form_id, 'oversized_adr_notes', f'notes exceed {ADR_NOTES_LIMIT} characters')
+    data = {'container_types': [ADR_CONTAINERS[mode]] if mode in ADR_CONTAINERS else [],
+            'last_load_address': address('LoadingAddress', get), 'next_load_address': address('DeliveryAddress', get),
+            'notes': notes, 'enforcement_decision': get('etoimik_rikkumine'),
+            'proceeding_closure_basis': get('etoimik_rikkumine_ended')}
+    if quantity or unit_code:
+        # The source holds one total per transport unit; UN number and packing group were never recorded.
+        data['dangerous_goods'] = [{'unNumber': '', 'packagingGroup': '', 'quantity': quantity or '',
+                                    'unitCode': unit_code or ''}]
+    return data
+
+
 def consumed_keys(form_type):
+    if form_type == 'DangerousDelivery2012':
+        return ADR_KEYS
     if form_type == 'ForeignViolate':
         return FOREIGN_KEYS | EU_CODES
     if form_type == 'TransportInterruption':

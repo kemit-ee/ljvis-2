@@ -161,6 +161,8 @@ def apply(cur, run_id, children):
             update(table, target_key, data)
         if table == 'foreign_violation_form':
             update(table, target_key, details.foreign(values, classifiers, finding, form_id, get, parsed_date))
+        if table == 'adr_form':
+            update(table, target_key, details.adr(values, finding, form_id, get))
         summary = technical_summary(values) if table in ('vehicle_technical_form', 'trailer_technical_form') else []
         update(table, target_key, details.build(table, values, classifiers, summary, finding, form_id))
         if table in ('sp_driver_form','sp_teammate_form','vehicle_technical_form','trailer_technical_form','adr_form'):
