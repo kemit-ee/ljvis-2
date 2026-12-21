@@ -178,8 +178,12 @@ LANGUAGE plpgsql AS $$
 DECLARE k BIGINT; v erru.cgr_request%ROWTYPE;
 BEGIN
   FOR k IN
-    SELECT DISTINCT s.cgr_request_key FROM erru.cgr_request s
+    -- Only rows that are still the newest snapshot: an answered request keeps its old "sent" row, and without this
+    -- filter such rows would fill the limit for ever and newer unanswered requests would never be looked at.
+    SELECT s.cgr_request_key FROM erru.cgr_request s
      WHERE s.direction = 'outgoing' AND s.status = 'sent' AND s.created_at < now() - make_interval(mins => GREATEST(p_minutes, 1))
+       AND NOT EXISTS (SELECT 1 FROM erru.cgr_request n
+                        WHERE n.cgr_request_key = s.cgr_request_key AND (n.version, n.id) > (s.version, s.id))
      ORDER BY s.cgr_request_key LIMIT GREATEST(LEAST(COALESCE(p_limit, 200), 1000), 1)
   LOOP
     PERFORM pg_advisory_xact_lock(hashtextextended('erru.cgr:' || k, 0));
