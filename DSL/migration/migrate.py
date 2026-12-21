@@ -216,10 +216,9 @@ def preflight(cur, run_id, cutoff):
     # block production, even if every INSERT and row-count check succeeds.
     gaps = {
         "kv_form": "Options/legal_bases and person-specific fields require complete mapping",
-        "foreign_violation_form": "Violations and reporting authority mapping incomplete",
         "vehicle_technical_form": "Detailed technical defects and remaining decisions require complete mapping",
         "sp_driver_form": "Violations, document checks and remaining decisions require complete mapping",
-        "adr_form": "Goods, infringements, parties and remaining decisions require complete mapping",
+        "adr_form": "Driver documents, risk categories, infringements and remaining decisions require complete mapping",
         "labour_inspection_form": "Controls/violations and V1 inspection type require approved mappings",
     }
     gaps["trailer_technical_form"]="Legacy defects and violation classifiers require complete mapping"
@@ -572,7 +571,7 @@ def main():
                 if not result: raise ValueError("RUN_ID not found")
                 return 1 if problems else (0 if result[0]=="succeeded" else 2)
             code_hash=hashlib.sha256(b''.join(p.read_bytes() for p in sorted(HERE.rglob('*'))
-                if p.is_file() and (p.parent==HERE or p.parent.name in ('sql','extract')) and p.suffix in ('.py','.sql','.sh'))).hexdigest()
+                if p.is_file() and (p.parent==HERE or p.parent.name in ('sql','extract')) and p.suffix in ('.py','.sql','.sh','.csv','.txt'))).hexdigest()
             cur.execute("INSERT INTO migration.run (migration_run_id,source_cutoff_from,form_types,status,mode,source_label,code_sha256,notes) VALUES (%s,%s,%s,'running',%s,%s,%s,%s)",
                 (run_id,cutoff,[*TARGETS,"JobInspection","JobInspectionV2"],"rehearsal" if args.rehearsal else "production",required("SOURCE_LABEL"),code_hash,
                  json.dumps({"no_recheck":args.no_recheck,"raven_mode":"not-provided" if args.sql_only else os.getenv("RAVENDB_MODE","required"),"raven_absence_reason":os.getenv("RAVENDB_ABSENCE_REASON"),"sql_only":args.sql_only})))
