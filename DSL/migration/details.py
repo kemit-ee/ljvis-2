@@ -115,7 +115,7 @@ def violations(table, values, classifiers, finding, form_id):
 
 # LJVIS1 PenaltyClassifierGenerator -> FOREIGN_VIOLATION_SANCTION_OPTIONS (frontend constants.ts).
 # Confiscation is not the same as preventing use of the vehicle, so it goes to "MUU" with a note.
-SANCTIONS = {'ok': ('EI_RAKENDATA', None), 'HOIATUS': ('HOIATUS', None),
+SANCTIONS = {'ok': ('KORRAS', None), 'HOIATUS': ('HOIATUS', None),
              'KABVEO_KEELD': ('KABOTAAŽVEO AJUTINE KEELAMINE', None), 'TRAHV': ('TRAHV', None),
              'LIIKLEMISKEELD': ('LIIKLEMISKEELD', None), 'KONFISKEERIMINE': ('MUU', 'Sõiduki konfiskeerimine'),
              'MUU': ('MUU', None)}
