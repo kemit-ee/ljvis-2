@@ -183,7 +183,7 @@ CGR_BUILD = ("(function() { var ans = inbound_json; " + BLANK +
              "var first = function(v) { return (Array.isArray(v) ? v[0] : v) || {}; }; var stm = first(bdy.SearchedTransportManager); "
              "var qn = first(stm.TransportManagerNameDetails); var qc = first(stm.TransportManagerCertificateDetails); "
              "var from = function(v, q, used) { return blank(v) && used ? s(q) : s(v); }; "
-             "var details = function(d) { var out = {'@respondingAuthority': blank(d.respondingAuthority) ? 'EE-TRAM' : s(d.respondingAuthority), '@searchMethod': blank(d.searchMethod) ? 'NYSIIS' : s(d.searchMethod)}; "
+             "var details = function(d) { var out = {'@respondingAuthority': blank(d.respondingAuthority) ? 'EE-KLIM' : s(d.respondingAuthority), '@searchMethod': blank(d.searchMethod) ? 'NYSIIS' : s(d.searchMethod)}; "
              "if (d.nameDetails != null) { var n = d.nameDetails; var no = {'@firstName': s(n.firstName), '@familyName': s(n.familyName), '@dateOfBirth': from(n.dateOfBirth, qn['@dateOfBirth'], d.searchMethod === 'NYSIIS')}; if (blank(no['@dateOfBirth'])) { return null; } opt(no, '@placeOfBirth', n.placeOfBirth); out.TransportManagerNameDetails = no; } "
              "if (d.addressDetails != null) { var ad = addr(d.addressDetails); if (ad !== null) { out.TransportManagerAddressDetails = ad; } } "
              "if (d.certificateDetails != null) { var c = d.certificateDetails; var cpc = d.searchMethod === 'CPC'; var co = {'@certificateNumber': from(c.certificateNumber, qc['@certificateNumber'], cpc), '@certificateIssueDate': from(c.certificateIssueDate, qc['@certificateIssueDate'], cpc), "

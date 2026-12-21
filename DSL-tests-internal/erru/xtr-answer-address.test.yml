@@ -16,7 +16,7 @@ tests:
         response:
           statusCode: Found
           transportManagerDetails:
-            respondingAuthority: EE-TRAM
+            respondingAuthority: EE-KLIM
             searchMethod: NYSIIS
             addressDetails: &id001
               address: ''
@@ -137,7 +137,7 @@ tests:
         response:
           statusCode: Found
           transportManagerDetails:
-            respondingAuthority: EE-TRAM
+            respondingAuthority: EE-KLIM
             searchMethod: CPC
             nameDetails:
               firstName: Test
@@ -199,7 +199,7 @@ tests:
         response:
           statusCode: Found
           transportManagerDetails:
-            respondingAuthority: EE-TRAM
+            respondingAuthority: EE-KLIM
             searchMethod: NYSIIS
             nameDetails:
               firstName: Test
@@ -256,7 +256,7 @@ tests:
         response:
           statusCode: Found
           transportManagerDetails:
-            respondingAuthority: EE-TRAM
+            respondingAuthority: EE-KLIM
             searchMethod: NYSIIS
             addressDetails:
               address: Tagaküla tee 14-5

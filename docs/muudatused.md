@@ -11,6 +11,23 @@
 - Liidese kaudu (`/api/`) on serveri 500 vastus nüüd ühtne: `{"response":{"error":"INTERNAL_ERROR","traceId":"…"}}` koos päisega `X-Trace-Id`. Vea leiab Ruuteri logist ID kaheksa esimese märgi järgi (`t=…`).
 - **Paigaldus:** devops-repos tuleb uuendada `components/frontend` nginx-i seadistust ning `components/ruuter` ja `components/ruuter-internal` seadistust.
 - Test: `scripts/test-error-responses.sh` (CI-s) ja `DSL-tests/forms/upload-error-responses.test.yml`.
+## 2026-12-18
+
+### ERRU: CGR päringu „Saatmise tulemus teadmata" jätab integratsioonilogisse jälje
+
+- Kui CGR päringu saatmise tulemus jääb teadmata (ühenduse viga, ajalõpp või Hubi ootamatu vastus), salvestatakse integratsioonilogisse Hubi HTTP staatus ja vastus. Varem jäi põhjus nähtavale tegemata.
+
+## 2026-12-15
+
+### ERRU: CGR päringu vastuses on Eesti vastuse saatjaks Kliimaministeerium
+
+- Eesti vastuse (leiuga) vastust esitavaks pädevaks asutuseks oli varem Transpordiamet. CGR puhul vastab Eesti poolt Kliimaministeerium, nüüd saadetakse ja kuvatakse see. Varem salvestatud vastuseid ei muudeta. CTUD, NCR ja RSI jäävad endiseks.
+
+### ERRU: CGR vastuses on veoettevõtja aadress veoettevõtjate tabelis
+
+- „Hallatavad veoettevõtjad“ tabelis on uus veerg „Veoettevõtja aadress“.
+- Eesti vastuse juures ei näidata enam veokorraldusjuhi aadressi, sest see on tegelikult ettevõtte aadress. Välisriikide vastustes näidatakse veokorraldusjuhi aadressi edasi. Meie väljuv vastus ei muutu.
+
 ## 2026-12-14
 
 ### Haldus: uus leht „X-tee päringud“

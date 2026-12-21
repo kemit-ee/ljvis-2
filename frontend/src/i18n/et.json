@@ -2138,7 +2138,8 @@
         "undertakingName": "Veoettevõtja nimi",
         "licenceNumber": "Loa number",
         "licenceStatus": "Loa staatus",
-        "vehicles": "Sõidukite arv"
+        "vehicles": "Sõidukite arv",
+        "undertakingAddress": "Veoettevõtja aadress"
       },
       "validation": {
         "required": "Väli on kohustuslik",
