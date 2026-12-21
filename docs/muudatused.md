@@ -6,7 +6,7 @@
 
 ### ERRU: CGR päringu „Saatmise tulemus teadmata" jätab integratsioonilogisse jälje
 
-- Kui CGR päringu saatmise tulemus jääb teadmata (ühenduse viga, ajalõpp või Hubi ootamatu vastus), salvestatakse integratsioonilogisse Hubi HTTP staatus ja vastus. Varem jäi põhjus nähtavale tegemata.
+- Kui CGR päringu saatmise tulemus jääb teadmata (ühenduse viga, ajalõpp või Hubi ootamatu vastus), salvestatakse integratsioonilogisse Hubi HTTP staatus ja vastus (X-tee kaudu saates näidatakse veateates nii vahendaja kui Hubi staatust). Varem jäi põhjus nähtavale tegemata.
 
 ## 2026-12-15
 
