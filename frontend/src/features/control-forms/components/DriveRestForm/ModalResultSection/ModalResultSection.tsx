@@ -15,7 +15,7 @@ import type { CheckEntry, DocumentCheck, Violation } from '../../../types.ts';
 import { MassDimensionModal } from '../CheckModal/MassDimensionModal';
 import { DocCheckModal } from '../CheckModal/DocCheckModal';
 import { DrivingViolationModal } from '../CheckModal/DrivingViolationModal';
-import { getLevel3Text } from '../level3Label';
+import { getLevel3Text, isSeverityLabel } from '../level3Label';
 import styles from './ModalResultSection.module.css';
 
 interface ViolationEntry {
@@ -26,6 +26,8 @@ interface ViolationEntry {
 
 // Ühenduse tegevusloa dokumendi/õiguse kontrolli level-2 kirjete nähtavus
 // veoliigi järgi. Sünkroonis DriveRestFormFields.DOC_RIGHT_TRANSPORT_VISIBILITY-ga.
+const MAX_SEARCH_HITS = 5;
+
 const DOC_RIGHT_TRANSPORT_VISIBILITY: Record<
   string,
   'PASSENGER' | 'CARGO' | 'BOTH'
@@ -214,29 +216,29 @@ export function ModalResultSection({ checks, type, transportType, setFieldValue,
   const buttonRef = useRef<HTMLButtonElement>(null);
   const [dropdownPosition, setDropdownPosition] = useState({ top: 0, left: 0, position: 'bottom' as 'bottom' | 'top' });
 
-  // Otsing vaatab nime, koodi ja kirjeldust (artikkel/paragrahv) kõigil kolmel tasemel. Kui sobib
-  // alamtaseme kirje, näidatakse selle 1. taseme kirje, mille alt rikkumine avatakse.
-  const filteredLevel1 = useMemo(() => {
+  // Otsing vaatab 1. ja 2. tasemel nime, koodi ja kirjeldust (artikkel/paragrahv). 3. tasemel on
+  // kirjeldus ja vahel ka nimi raskusaste (MI/SI/VSI), seega neid ei otsita ning koodi otsitakse
+  // ainult numbrit sisaldava päringuga. Leitud alamkirjed näidatakse 1. taseme kirje all.
+  const searchResult = useMemo(() => {
     const q = search.trim().toLowerCase();
-    if (!q) return selectableLevel1;
-    const matches = (e: ClassifierEntry) =>
-      e.name.toLowerCase().includes(q) ||
-      e.code.toLowerCase().includes(q) ||
-      (e.description ?? '').toLowerCase().includes(q);
-    const matchingL2ParentKeys = new Set(selectableLevel2.filter(matches).map((e) => e.parentKey));
-    const matchingL3L2Keys = new Set(selectableLevel3.filter(matches).map((e) => e.parentKey));
-    const matchingL1KeysViaL3 = new Set(
-      selectableLevel2
-        .filter((l2) => matchingL3L2Keys.has(l2.classifierValueKey))
-        .map((l2) => l2.parentKey),
-    );
-    return selectableLevel1.filter(
-      (l1) =>
-        matches(l1) ||
-        matchingL2ParentKeys.has(l1.classifierValueKey) ||
-        matchingL1KeysViaL3.has(l1.classifierValueKey),
-    );
+    const hits = new Map<number, string[]>();
+    if (!q) return { items: selectableLevel1, hits };
+    const contains = (text?: string) => (text ?? '').toLowerCase().includes(q);
+    const matches = (e: ClassifierEntry) => contains(e.name) || contains(e.code) || contains(e.description);
+    const matchesL3 = (e: ClassifierEntry) =>
+      (!isSeverityLabel(e.name) && contains(e.name)) || (/\d/.test(q) && contains(e.code));
+    const addHit = (key: number, label: string) => hits.set(key, [...(hits.get(key) ?? []), label]);
+
+    selectableLevel2.forEach((l2) => {
+      if (l2.parentKey === null) return;
+      const l3Hits = selectableLevel3.filter((l3) => l3.parentKey === l2.classifierValueKey && matchesL3(l3));
+      l3Hits.forEach((l3) => addHit(l2.parentKey as number, `${l2.name} → ${getLevel3Text(l3)}`));
+      if (l3Hits.length === 0 && matches(l2)) addHit(l2.parentKey, l2.name);
+    });
+    const items = selectableLevel1.filter((l1) => matches(l1) || hits.has(l1.classifierValueKey));
+    return { items, hits };
   }, [search, selectableLevel1, selectableLevel2, selectableLevel3]);
+  const filteredLevel1 = searchResult.items;
 
   const groupedLevel1 = useMemo(() => {
     if (type === 'docCheck') {
@@ -521,6 +523,12 @@ export function ModalResultSection({ checks, type, transportType, setFieldValue,
                         className={styles.dropdownButton}
                       >
                         {l1.name}
+                        {searchResult.hits.get(l1.classifierValueKey)?.slice(0, MAX_SEARCH_HITS).map((hit, idx) => (
+                          <span key={idx} className={styles.searchHit}>{hit}</span>
+                        ))}
+                        {(searchResult.hits.get(l1.classifierValueKey)?.length ?? 0) > MAX_SEARCH_HITS && (
+                          <span className={styles.searchHit}>…</span>
+                        )}
                       </button>
                     ))}
                   </div>

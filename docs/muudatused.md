@@ -6,7 +6,7 @@
 
 ### Kontrollvormid: rikkumise otsing leiab rikkumise ka alamtasemelt ja kirjeldusest
 
-- Sõidu- ja puhkeaja vormis otsis rikkumise lisamise otsing varem ainult esimese taseme kirjeid. Nüüd otsitakse nime, koodi ja kirjelduse (artikli) järgi kõigil kolmel tasemel ning leitud rikkumise grupp näidatakse otsingutulemuses.
+- Sõidu- ja puhkeaja vormis otsis rikkumise lisamise otsing varem ainult esimese taseme kirjeid. Nüüd otsitakse nime, koodi ja kirjelduse (artikli) järgi kõigil kolmel tasemel ning leitud rikkumise grupp näidatakse otsingutulemuses koos sobinud alamrikkumistega. Raskusastet (MI/SI/VSI) otsing ei arvesta.
 - Tööinspektsiooni vormi rikkumise valik otsib nüüd ka kirjelduse (paragrahvi) seest, mitte ainult nime ja koodi.
 
 ### ERRU: CGR päringu „Saatmise tulemus teadmata" jätab integratsioonilogisse jälje

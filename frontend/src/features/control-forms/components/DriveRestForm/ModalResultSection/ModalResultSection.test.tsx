@@ -160,6 +160,19 @@ describe('ModalResultSection (drivingViolation)', () => {
     expect(screen.queryByText('Sõit 1')).toBeNull();
   });
 
+  it('otsing näitab leitud alamkirjet, leiab 2. taseme kirjelduse ja ignoreerib raskusastet', async () => {
+    render_({ checks: driving, type: 'drivingViolation' });
+    fireEvent.click(screen.getByText('common.add'));
+    const search = await screen.findByTestId('doc-right-check-search');
+    fireEvent.change(search, { target: { value: 'rikkumine kaks' } });
+    expect(screen.getByText('Vahe 2 → Rikkumine kaks')).toBeTruthy();
+    fireEvent.change(search, { target: { value: 'kirj' } });
+    expect(screen.getByText('Vahe 1')).toBeTruthy();
+    expect(screen.queryByText('Sõit 2')).toBeNull();
+    fireEvent.change(search, { target: { value: 'si' } });
+    expect(screen.getByText('Päring ei tagastanud ühtegi tulemust')).toBeTruthy();
+  });
+
   it('uue kirje lisamine asendab sama level1 vanad kirjed ja eemaldamine töötab', async () => {
     const { setFieldValue } = render_({ checks: driving, type: 'drivingViolation' });
     for (let i = 0; i < 2; i++) {
