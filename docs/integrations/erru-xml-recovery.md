@@ -53,6 +53,23 @@ The cron runs every 5 seconds (CronManager trigger `*/5 * * * * ?`). The tick do
 
 Warning: when the detach flow is not deployed in an environment, the cron is the only worker. A tick of 5 s then limits the throughput to 10 rows per 5 s (2 rows per second at most for a full batch). Deploy the detach flow first, or set the trigger back to `*/1 * * * * ?` in `scripts/generate-erru-xtr-requests.py` and generate the files again.
 
+## CGR and CTUD failures on the request itself
+
+A CGR or CTUD failure is also written to `erru.cgr_request` / `erru.ctud_request` (status `error`, `error_type`, `error_code`, `error_message`),
+so it shows on the request page. `erru.xml_inbox` remains the source for recovery.
+
+| `error_type` | Direction | Written by |
+| --- | --- | --- |
+| `error_notification` | outgoing | `xtr/inbound/ErrorNotification` (`erru/{cgr,ctud}/record-hub-error`, by workflowId, then businessCaseId) |
+| `no_response` | outgoing | CronManager `erru-{cgr,ctud}-no-response`, every 5 minutes; window `timeoutMinutes` (default 60) |
+| `error_notification_sent` | incoming | `xtr/worker/CheckGoodRepute_Request` / `CheckTransportUndertakingData_Request` |
+| `answer_expired` | incoming | the same worker, and `xml-inbox/claim-due` for rows it closes itself |
+| `answer_rejected` | incoming | the worker (Hub or XSD rejected the answer), or a Hub ErrorNotification about our answer |
+
+Recording an incoming failure is best effort: if it fails, the inbox row is still closed. Failures that happened
+before this change are not copied to the requests. Recovering an inbox row does not take the request out of `error`.
+An ErrorNotification for a request that is already `responded` is kept only in `erru.xml_inbox`.
+
 ## Resume an open inbox older than 6 hours
 
 The cron scan (`xml-inbox/claim-due`, `xml-inbox/due-oneway`) reads only the rows whose newest event is at

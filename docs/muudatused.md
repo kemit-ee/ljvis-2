@@ -4,9 +4,24 @@
 
 ## 2026-12-18
 
+### Kontrollvormid: rikkumise otsing leiab rikkumise ka alamtasemelt ja kirjeldusest
+
+- Sõidu- ja puhkeaja vormis otsis rikkumise lisamise otsing varem ainult esimese taseme kirjeid. Nüüd otsitakse nime, koodi ja kirjelduse (artikli) järgi kõigil kolmel tasemel ning leitud rikkumise grupp näidatakse otsingutulemuses koos sobinud alamrikkumistega. Raskusastet (MI/SI/VSI) otsing ei arvesta.
+- Tööinspektsiooni vormi rikkumise valik otsib nüüd ka kirjelduse (paragrahvi) seest, mitte ainult nime ja koodi.
+
 ### ERRU: CGR päringu „Saatmise tulemus teadmata" jätab integratsioonilogisse jälje
 
 - Kui CGR päringu saatmise tulemus jääb teadmata (ühenduse viga, ajalõpp või Hubi ootamatu vastus), salvestatakse integratsioonilogisse Hubi HTTP staatus ja vastus (X-tee kaudu saates näidatakse veateates nii vahendaja kui Hubi staatust). Varem jäi põhjus nähtavale tegemata.
+
+## 2026-12-16
+
+### ERRU: CGR ja CTUD päringute tõrked on päringu vaates näha
+
+- Kui ERRU saadab meie päringu kohta veateate, läheb päring seisu „Viga" ja plokk „Päringu vastus" näitab selgitust koos ERRU koodi ja tekstiga. Juba vastuse saanud päringut veaks ei muudeta.
+- Päring, millele 60 minuti jooksul vastust ei tule, ei jää enam olekusse „Päring saadetud", vaid näitab „Vastust ei saadud". Päringut saab uuesti saata ja hilinenud vastus kuvatakse ikkagi.
+- Saabunud päringul on näha, kui meie vastus jäi hiljaks, lükati tagasi või päringule vastati veateatega. Ka päring, mis ei jõudnud töötlemiseni, salvestatakse nüüd veaseisus mainepäringuna.
+- Sama kehtib tegevusloa kontrolli (CTUD) päringute kohta: veaseis ja selgitus on näha plokis „Päringu vastus“.
+- Varasemaid, juba toimunud tõrkeid tagantjärele päringutele ei lisata; vanad vastuseta päringud märgib uus töö veaseisu esimesel käivitusel.
 
 ## 2026-12-15
 

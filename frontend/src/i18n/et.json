@@ -1990,6 +1990,43 @@
         "readOnly": "ainult lugemiseks",
         "version": "Versioon {{version}}"
       },
+      "error": {
+        "error_notification": {
+          "title": "ERRU teatas veast",
+          "text": "ERRU keskus või liikmesriik ei saanud päringut töödelda. Päringut saab vajadusel uuesti saata."
+        },
+        "no_response": {
+          "title": "Vastust ei saadud",
+          "text": "Liikmesriigid ei vastanud ettenähtud aja jooksul. Päringut saab uuesti saata. Hilinenud vastus kuvatakse siin ikkagi."
+        },
+        "error_notification_sent": {
+          "title": "Päringule vastati veateatega",
+          "text": "Saabunud päringut ei õnnestunud töödelda, saatjale saadeti veateade."
+        },
+        "answer_expired": {
+          "title": "Vastus jäi hiljaks",
+          "text": "Päringule ei jõutud ERRU ettenähtud aja jooksul vastata, vastust ei saadetud."
+        },
+        "answer_rejected": {
+          "title": "Meie vastus lükati tagasi",
+          "text": "ERRU keskus ei võtnud meie vastust vastu. Vastus vajab käsitsi kontrolli."
+        },
+        "unknown": {
+          "title": "Päring ebaõnnestus",
+          "text": "Päringu töötlemisel tekkis viga."
+        },
+        "hubDetail": "Tehniline teave ERRU-st",
+        "codes": {
+          "InvalidFormat": "vigane vorming",
+          "InvalidData": "vigased andmed",
+          "Timeout": "aegus",
+          "ServerError": "serveri viga",
+          "Other": "muu viga",
+          "ResponseNotCorrelated": "vastust ei õnnestunud päringuga siduda",
+          "DuplicateRequest": "korduv päring",
+          "DuplicateResponse": "korduv vastus"
+        }
+      },
       "response": {
         "title": "Päringu vastus",
         "respondingMemberState": "Vastust esitav liikmesriik",
@@ -2107,6 +2144,43 @@
         "version": "Versioon {{version}}",
         "send": "Saada",
         "resend": "Saada uuesti"
+      },
+      "error": {
+        "error_notification": {
+          "title": "ERRU teatas veast",
+          "text": "ERRU keskus või liikmesriik ei saanud päringut töödelda. Päringut saab vajadusel uuesti saata."
+        },
+        "no_response": {
+          "title": "Vastust ei saadud",
+          "text": "Liikmesriigid ei vastanud ettenähtud aja jooksul. Päringut saab uuesti saata. Hilinenud vastus kuvatakse siin ikkagi."
+        },
+        "error_notification_sent": {
+          "title": "Päringule vastati veateatega",
+          "text": "Saabunud päringut ei õnnestunud töödelda, saatjale saadeti veateade."
+        },
+        "answer_expired": {
+          "title": "Vastus jäi hiljaks",
+          "text": "Päringule ei jõutud ERRU ettenähtud aja jooksul vastata, vastust ei saadetud."
+        },
+        "answer_rejected": {
+          "title": "Meie vastus lükati tagasi",
+          "text": "ERRU keskus ei võtnud meie vastust vastu. Vastus vajab käsitsi kontrolli."
+        },
+        "unknown": {
+          "title": "Päring ebaõnnestus",
+          "text": "Päringu töötlemisel tekkis viga."
+        },
+        "hubDetail": "Tehniline teave ERRU-st",
+        "codes": {
+          "InvalidFormat": "vigane vorming",
+          "InvalidData": "vigased andmed",
+          "Timeout": "aegus",
+          "ServerError": "serveri viga",
+          "Other": "muu viga",
+          "ResponseNotCorrelated": "vastust ei õnnestunud päringuga siduda",
+          "DuplicateRequest": "korduv päring",
+          "DuplicateResponse": "korduv vastus"
+        }
       },
       "response": {
         "title": "Päringu vastus",

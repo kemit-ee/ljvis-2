@@ -145,6 +145,8 @@ WITH latest AS (
       AND a.to_status   = :newStatus
       AND a.direction   = l.direction
   )
+  -- A late answer is still an answer: it turns a no_response error back into responded.
+  OR (l.direction = 'outgoing' AND l.status = 'error' AND l.error_type = 'no_response' AND :newStatus = 'responded')
   RETURNING ctud_request_key, business_case_id, version, status, response_status_code
 )
 SELECT ctud_request_key AS id, business_case_id, version, status, response_status_code FROM ins;

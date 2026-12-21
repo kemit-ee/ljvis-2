@@ -85,6 +85,12 @@ returns:
 - name: error_message
   type: string
   nullable: true
+- name: error_type
+  type: string
+  nullable: true
+- name: error_code
+  type: string
+  nullable: true
 - name: created_at
   type: string
   nullable: true
@@ -118,6 +124,8 @@ SELECT
   handler_personal_code,
   handler_name,
   error_message,
+  error_type,
+  error_code,
   created_at,
   created_by
 FROM erru.ctud_request
