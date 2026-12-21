@@ -36,6 +36,7 @@ const selected = (val: unknown): string =>
 
 const vrSanctionOptions = [
   { value: 'KORRAS', labelKey: 'forms.foreign_violation.sanctionKorras' },
+  { value: 'EI_RAKENDATA', labelKey: 'forms.foreign_violation.sanctionEiRakendata' },
   { value: 'HOIATUS', labelKey: 'forms.foreign_violation.sanctionHoiatus' },
   { value: 'KABOTAAŽVEO AJUTINE KEELAMINE', labelKey: 'forms.foreign_violation.sanctionKabotaaz' },
   { value: 'TRAHV', labelKey: 'forms.foreign_violation.sanctionTrahv' },

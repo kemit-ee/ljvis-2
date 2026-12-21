@@ -575,6 +575,7 @@ export const EU_VIOLATION_GROUPS = [
 // (violations[].sanctionCode) sanktsiooni valikuna.
 export const FOREIGN_VIOLATION_SANCTION_OPTIONS = [
   { value: 'KORRAS', labelKey: 'forms.foreign_violation.sanctionKorras' },
+  { value: 'EI_RAKENDATA', labelKey: 'forms.foreign_violation.sanctionEiRakendata' },
   { value: 'HOIATUS', labelKey: 'forms.foreign_violation.sanctionHoiatus' },
   {
     value: 'KABOTAAŽVEO AJUTINE KEELAMINE',
