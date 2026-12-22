@@ -186,6 +186,9 @@ processCandidates:
         timeout: 30000
         error: returnSummary   # inside iterate the target is ignored: swallow the failure, xtrRes is bound and step 5 classifies it
 
+      # Väljaminev sõnum logisse (XTR-sild logib ainult oma vigu).
+      - log: "${xtr_send ? 'ERRU out NotifyCheckResult_Request technicalId=' + technical_id + ' workflowId=' + workflow_id + ' hub=' + (xtrRes.response != null && xtrRes.response.body != null && xtrRes.response.body.status ? xtrRes.response.body.status : (xtrRes.response != null ? 'xtr-' + xtrRes.response.status : 'none')) : 'ERRU NCR autodispatch businessCaseId=' + business_case_id + (!reserved ? ' not reserved, nothing sent' : (xtr ? ' request incomplete, not sent' : ' sent through the old adapter technicalId=' + technical_id + ' workflowId=' + workflow_id))}"
+
       # 5) Arvuta tulemus. Ainult Hubi HTTP 202 on 'sent'; kindel tagasilükkamine on 'error'
       #    (ametnik saadab käsitsi uuesti); ebaselge tulemus on 'send_unknown' (EI saadeta uuesti).
       - assign:

@@ -47,9 +47,9 @@ messages:
 
 inbound:
   # One-way messages (acknowledgements and responses): durable accept + mapping in ruuter-internal
-  # (DSL/Ruuter.internal/.../erru/xtr/inbound/<Message>.yml). Requests are moving over one type at a time (stage 5): NU, NCR and RSI are handled by
-  # .../erru/xtr/inbound/<Message> (sync: accept -> /erru/<flow>/inbound-request -> answer via /xml-out); CGR/CTUD are accepted
-  # there (202) and answered by cron/erru-xtr-async-requests -> .../erru/xtr/worker/<Message>.
+  # (DSL/Ruuter.internal/.../erru/xtr/inbound/<Message>.yml). Requests: .../erru/xtr/inbound/<Message> accepts durably, returns 202
+  # and starts .../erru/xtr/worker/<Message> in the background (detach), which calls /erru/<flow>/inbound-request and answers via
+  # /xml-out; cron/erru-xtr-async-requests only recovers lost or retried rows.
   # ErrorNotification (Hub rejected / could not correlate one of our messages) is recorded by .../erru/xtr/inbound/ErrorNotification.
   backend: http://ruuter-internal:8080/ljvis/erru/xtr/inbound
   backend_headers_env:
