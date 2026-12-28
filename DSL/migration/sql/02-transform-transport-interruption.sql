@@ -207,11 +207,7 @@ CROSS JOIN LATERAL (VALUES
 ) AS x(target_table, target_key, target_form_number)
 ;
 
--- legal_bases[] intentionally left at its column default -- requires the
--- TransportInterruptionOptionClassifier -> INTERRUPTION_BASES lookup table,
--- which needs the real classifier.classifier_value rows to build (see
--- README.md). Fill in as a follow-up UPDATE
--- keyed by migration.form_link once that lookup exists.
+-- legal_bases[] is filled by details.py in the same transaction.
 
 
 
