@@ -5,6 +5,7 @@ listed stay visible as `unmapped_eav` findings; nothing is guessed.
 """
 import csv
 import re
+from datetime import date
 from pathlib import Path
 
 CHECKED = ('on', 'true', '1')
@@ -75,7 +76,14 @@ def document_check(path):
             'documentCode': l2, 'documentName': l2_name}
 
 
-def violations(table, values, classifiers, finding, form_id):
+# LJVIS1 showed a different checkbox table for controls before this date and two
+# keys meant something else then. None: no unambiguous code, left unmapped.
+TABLE_2017 = date(2017, 8, 3)
+BEFORE_2017 = {'art32_lg3_part1_4': ('MSI205', 'SOIDUMEERIKUD>SOIDUMEERIKUD_09>MSI205'),
+               'art32_lg3_part2_4': None, 'art8_lg6_pA_3': None}
+
+
+def violations(table, values, classifiers, finding, form_id, controlled):
     """Ticked violation and defect checkboxes as {column: [entries]}.
 
     A legacy alias and its EU code are two checkboxes for one violation, so
@@ -87,15 +95,21 @@ def violations(table, values, classifiers, finding, form_id):
         key, column = row['legacy_key'], row['target_column']
         if row['form_type'] != TARGET_FORMS.get(table) or not checked(values, key, finding, form_id):
             continue
+        code, tree = row['code'], row['tree']
+        if key in BEFORE_2017 and controlled and controlled < TABLE_2017:
+            if not BEFORE_2017[key]:
+                finding(form_id, 'unmapped_eav', f'{key}: no target code for the pre-2017 meaning')
+                continue
+            code, tree = BEFORE_2017[key]
         if row['transport_type']:
             if len(transport) != 1:
                 finding(form_id, 'unresolved_transport_type', f'{key}: code depends on a single Veoliik value')
                 continue
             if row['transport_type'] not in transport:
                 continue
-        path = find_path(classifiers.get(CLASSIFIERS.get(column, 'DRIVING_VIOLATION'), {}), row['code'], row['tree'])
+        path = find_path(classifiers.get(CLASSIFIERS.get(column, 'DRIVING_VIOLATION'), {}), code, tree)
         if not path or (column == 'document_checks' and len(path) != 3):
-            finding(form_id, 'classifier_value_missing', f'{key}: {row["code"]} not found in the target classifier')
+            finding(form_id, 'classifier_value_missing', f'{key}: {code} not found in the target classifier')
             continue
         # A defect ticked with two severities is two records, not one.
         severity = re.match(r'(VO|OV|EOV)_', key)
@@ -236,11 +250,11 @@ def consumed_keys(form_type):
     return {row['legacy_key'] for row in VIOLATIONS if row['form_type'] == form_type}
 
 
-def build(table, values, classifiers, summary, finding, form_id):
+def build(table, values, classifiers, summary, finding, form_id, controlled=None):
     """Extra column values for one target row. `summary` is the technical parts summary."""
     if table == 'kv_form':
         return interruption(values, finding, form_id)
-    columns = violations(table, values, classifiers, finding, form_id)
+    columns = violations(table, values, classifiers, finding, form_id, controlled)
     if columns.get('parts_defects'):
         # A recorded defect implies the part was checked (same rule as the form).
         parts = {part['partCode']: dict(part) for part in summary}

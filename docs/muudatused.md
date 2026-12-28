@@ -9,7 +9,7 @@
 - LJVIS1 välisriigi rikkumise vormidelt kantakse üle rakendatud sanktsioon, teise riigi soovitatud meede, EL määruse nr 1071/2009 rikkumised, märkused ja andmete sisestamise kuupäev. Sanktsiooni või meetme valik, millel uues vormis samasõnalist vastet pole (sõiduki konfiskeerimine, ühenduse tegevusloa teatud ajaks peatamine), läheb valikusse „Muu“ koos selgitava märkusega. Vana valik „Ei rakendata“ läheb valikusse „Korras“. Vana (enne 2017) rikkumiste loetelu koodid jäävad nähtavaks leiuna, neid ei kanta üle.
 - LJVIS1 ohtliku veose (ADR) vormidelt kantakse üle veoviis, ohtliku veose kogus ja ühik, peale- ja mahalaadimise koht, märkused, jõustunud otsus ja menetluse lõpetamise alus. Saatja ja saaja jaoks uues vormis eraldi välju pole, seega lisatakse need märkustesse.
 - Tehnilise kontrolli kokkuvõttes läksid „veose kinnitamine“ ja „muu“ omavahel vahetusse, sest vanas süsteemis on nende numbrid teistpidi. See on parandatud.
-- LJVIS1 sõidu- ja puhkeaja vormidelt kantakse üle suur osa rikkumisi ja dokumendikontrolle, tehnilise kontrolli vormidelt tehnilised puudused ning veo katkestamise vormidelt õiguslikud alused. Osa märkeruute on veel vastendamata.
+- LJVIS1 sõidu- ja puhkeaja vormidelt kantakse üle suur osa rikkumisi ja dokumendikontrolle, tehnilise kontrolli vormidelt tehnilised puudused ning veo katkestamise vormidelt õiguslikud alused. Osa märkeruute on veel vastendamata; väiksemate rikkumiste (MI) puhul on uues loetelus olemas olevad vasted lisatud. Enne 3. augustit 2017 tehtud kontrollidel kasutas vana süsteem osa märkeruute teises tähenduses, seda arvestatakse.
 
 ### Migratsioon: kattuvad vorminumbrid leitakse enne laadimist
 
