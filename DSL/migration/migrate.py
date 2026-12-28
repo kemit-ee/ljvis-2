@@ -23,6 +23,7 @@ from psycopg2.extras import RealDictCursor, execute_values
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE / "extract"))
 from config import connect_target, required
+import progress
 import enrich
 import identifiers
 import evidence
@@ -500,6 +501,25 @@ def report(cur, run_id, directory, problems=None):
     print(json.dumps({"run_id":run_id,"report":str(directory/"summary.json"),"findings":output["findings"],"integrity_problems":problems or []},ensure_ascii=False),flush=True)
 
 
+TRANSFORM_TITLES={'01':'hea maine vormid','02':'veo katkestamised','03':'välisriigi rikkumised',
+    '04':'koondvormid ja tehnilised kontrollid','05':'sõidu- ja puhkeaja vormid','06':'ohtliku veose (ADR) vormid',
+    '07':'tööinspektsiooni vormid'}
+
+
+def run_child(name,directory,run_id):
+    """Run an extractor; everything goes to its private log, status lines also to the console."""
+    with (directory/(name+".log")).open("w",encoding="utf-8") as log:
+        with subprocess.Popen([sys.executable,str(HERE/"extract"/name)],stdout=subprocess.PIPE,
+                stderr=subprocess.STDOUT,text=True,encoding="utf-8",errors="replace",
+                env={**os.environ,'RUN_ID':run_id,'MIGRATION_RUN_DIRECTORY':str(directory),'PYTHONIOENCODING':'utf-8'}) as child:
+            for line in child.stdout:
+                log.write(line)
+                log.flush()
+                if line.startswith("PROGRESS "):
+                    progress.say("    "+line[len("PROGRESS "):].rstrip())
+    return child.returncode
+
+
 def observed_step(cur,run_id,directory,step,operation):
     """Recover from SQL errors enough to export evidence, then let caller abort."""
     if diagnostics._journal:
@@ -541,6 +561,8 @@ def main():
         if args.rehearsal and os.getenv("TARGET_DISPOSABLE")!="yes": raise ValueError("--rehearsal requires TARGET_DISPOSABLE=yes")
     run_id=str(uuid.UUID(os.environ["RUN_ID"])) if os.getenv("RUN_ID") else str(uuid.uuid4())
     os.umask(0o077)
+    progress.start()
+    progress.say(f"Alustan migratsiooni, run_id={run_id}" + (" (ainult kontroll)" if args.verify else ""))
     pg=connect_target()
     pg.autocommit=True
     step="initialization"
@@ -583,12 +605,14 @@ def main():
                     continue
                 step=name
                 cur.execute("UPDATE migration.run SET current_step=%s WHERE migration_run_id=%s",(step,run_id))
-                print(f"[migration] run_id={run_id} step={step}",flush=True)
-                with (directory/(name+".log")).open("w") as log:
-                    result=subprocess.run([sys.executable,str(HERE/"extract"/name)],stdout=log,stderr=subprocess.STDOUT,
-                        env={**os.environ,'RUN_ID':run_id,'MIGRATION_RUN_DIRECTORY':str(directory)})
-                if result.returncode: raise RuntimeError(f"{name} failed (exit {result.returncode}); see {directory / (name+'.log')}")
+                if name=="extract_mssql_to_staging.py":
+                    progress.stage(1,"Loen LJVIS1 SQL Serveri andmed")
+                else:
+                    progress.stage(2,"Loen LJVIS1 RavenDB andmed")
+                returncode=run_child(name,directory,run_id)
+                if returncode: raise RuntimeError(f"{name} failed (exit {returncode}); see {directory / (name+'.log')}")
             step="snapshot_and_preflight"
+            progress.stage(3,"Teen allikandmetest hetktõmmise ja eelkontrolli")
             # One transaction for evidence creation; extraction counts are already verified.
             pg.autocommit=False
             snapshot(cur,run_id)
@@ -602,8 +626,10 @@ def main():
                 cur.execute("UPDATE migration.run SET status='blocked',current_step=%s,finished_at=now() WHERE migration_run_id=%s",(step,run_id))
                 report(cur,run_id,directory,existing_problems)
                 diagnostics.emit('run_outcome',outcome='blocked',target_transaction='not_started')
+                progress.say("PEATATUD: eelkontroll leidis takistused (vt eespool loetletud leiud). Vorme sihtbaasi ei lisatud.")
                 return 2
             step="transform"
+            progress.stage(4,"Kannan vormid üle")
             cur.execute("UPDATE migration.run SET current_step=%s WHERE migration_run_id=%s",(step,run_id))
             pg.autocommit=False
             # Blocks application INSERT/UPDATE during allocation/checks. Maintenance
@@ -620,14 +646,18 @@ def main():
                 if value + (1 if called else 0) <= cur.fetchone()[0]:
                     raise RuntimeError(f"Sequence forms.seq_{table}_key is behind existing logical keys; DBA must repair it before migration")
             transforms=sorted((HERE/"sql").glob("0[1-7]-transform-*.sql"))
-            for path in transforms:
+            for number,path in enumerate(transforms,1):
                 step=path.name
-                print(f"[migration] run_id={run_id} step={step}",flush=True)
+                progress.say(f"    {number}/{len(transforms)} {TRANSFORM_TITLES.get(path.name[:2],path.name)}")
                 observed_step(cur,run_id,directory,step,lambda:execute_file(cur,path,run_id,cutoff))
                 if '-- migration-route:' in path.read_text():
                     observed_step(cur,run_id,directory,step+':subtype',lambda:execute_file(cur,path,run_id,cutoff,subtype=True))
+                cur.execute("SELECT count(*) FROM migration.form_link WHERE migration_run_id=%s",(run_id,))
+                progress.say(f"        selles käivituses lisatud kirjeid kokku: {cur.fetchone()[0]}")
             step="enrich_and_group"
+            progress.stage(5,"Täiendan vormide detaile (rikkumised, puudused jms)")
             observed_step(cur,run_id,directory,step,lambda:enrich.apply(cur,run_id,CHILDREN))
+            progress.stage(6,"Säilitan vanad vorminumbrid")
             observed_step(cur,run_id,directory,'preserve_identifiers',lambda:identifiers.preserve(cur,run_id))
             decisions.audit_standalone(cur,run_id)
             cur.execute("""UPDATE migration.form_link f SET source_fingerprint=s.fingerprint
@@ -636,6 +666,7 @@ def main():
                 FROM staging.raw_control_form cf WHERE f.legacy_source='ControlForm' AND f.legacy_id=cf.id::text AND f.migration_run_id=%s""",(run_id,))
             if not args.no_recheck:
                 step="idempotency"
+                progress.stage(7,"Kontrollin, et kordamine midagi ei muuda (umbes sama pikk kui etapid 4-6)")
                 before=state_signature(cur, include_findings=True)
                 for path in transforms:
                     execute_file(cur,path,run_id,cutoff)
@@ -644,6 +675,7 @@ def main():
                 identifiers.preserve(cur,run_id)
                 if before!=state_signature(cur, include_findings=True): raise RuntimeError("Idempotency check changed target/link/quality rows")
             step="verification"
+            progress.stage(8,"Kontrollin terviklikkust")
             problems=check_integrity(cur,run_id)
             if problems:
                 diagnostics.write_json(directory/'attempt'/'integrity_problems.json',problems)
@@ -663,6 +695,7 @@ def main():
             review=cur.fetchone()[0] or unapproved_quality or args.rehearsal
             if review and not args.rehearsal: raise RuntimeError("Unapproved quality substitutions; production transaction rolled back")
             cur.execute("UPDATE migration.run SET status=%s,current_step='complete',finished_at=now() WHERE migration_run_id=%s",("needs_review" if review else "succeeded",run_id))
+            progress.stage(9,"Salvestan ja koostan aruande")
             identifiers.reserve_numbers(cur)
             diagnostics.checkpoint(cur,run_id,directory,'before_commit')
             pg.commit()
@@ -670,6 +703,10 @@ def main():
             target_committed=True
             diagnostics.emit('run_outcome',outcome='needs_review' if review else 'succeeded',target_transaction='committed')
             report(cur,run_id,directory)
+            cur.execute("SELECT count(*) FROM migration.form_link WHERE migration_run_id=%s",(run_id,))
+            added=cur.fetchone()[0]
+            progress.say(f"VALMIS: andmed on salvestatud, lisatud kirjeid: {added}."
+                         + (" Leiud vajavad ülevaatamist (vt aruannet)." if review else ""))
             return 2 if review else 0
     except BaseException as exc:
         # Capture while uncommitted rows are still visible. The append-only
@@ -711,9 +748,13 @@ def main():
             diagnostics.write_json(directory/'failure.json',dict(run_id=run_id,step=step,**diagnostics.exception(exc)))
         if directory:
             diagnostics.export_owner_events(directory)
+        progress.say("EBAÕNNESTUS: " + ("andmed salvestati, kuid aruande koostamine katkes" if target_committed
+                     else "kõik muudatused vormidesse tühistati" if rollback_ok
+                     else "tagasipööramist ei saanud kinnitada, kontrolli andmebaasi"))
         print(f"[migration] FAILED run_id={run_id} step={step}; see private failure.json/events.jsonl",file=sys.stderr,flush=True)
         return 1
     finally:
+        progress.stop()
         pg.close()  # also releases session advisory lock
 
 

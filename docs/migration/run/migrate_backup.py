@@ -19,6 +19,7 @@ import os
 import re
 import shutil
 import subprocess
+import threading
 import sys
 import uuid
 from datetime import date, datetime
@@ -101,6 +102,25 @@ def run(argv, step, timeout=1800, check=True, environment=None):
     if check and result.returncode != 0:
         fail(f'{step} (kood {result.returncode})', 'Detailne vealogi on private-kaustas; ara saada seda kontrollimata.')
     return result
+
+
+def run_live(argv, step, timeout, environment):
+    """Like run() without check, but shows the ETL status lines while it works."""
+    lines = []
+    with subprocess.Popen(argv, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True,
+                          encoding='utf-8', errors='replace',
+                          env={**environment, 'PYTHONIOENCODING': 'utf-8'}) as process:
+        killer = threading.Timer(timeout, process.kill)
+        killer.start()
+        try:
+            for line in process.stdout:
+                lines.append(line)
+                if line.startswith('[migration]'):
+                    say('  ' + line.rstrip())
+        finally:
+            killer.cancel()
+    private_text(step + '.log', ''.join(lines))
+    return process.returncode
 
 
 def main():
@@ -314,15 +334,12 @@ def run_migration(cutoff, pg_args):
     say('\nKaivitan migratsiooni...')
     run_id = str(uuid.uuid4())
     environment = migration_environment(cutoff,pg_args,run_id)
-    result = run([sys.executable,str(ETL/'migrate.py'),'--rehearsal','--sql-only'],
-                 'ETL',7200,check=False,environment=environment)
-    for line in (result.stdout or '').splitlines():
-        if line.startswith('[migration]'):
-            say('  ' + line)
+    returncode = run_live([sys.executable,str(ETL/'migrate.py'),'--rehearsal','--sql-only'],
+                          'ETL',7200,environment)
     os.environ['MIGRATION_RUN_ID'] = run_id
-    if result.returncode not in (0,2):
-        say(f'ETL ebaonnestus (kood {result.returncode}); detailid private-kaustas.')
-    return result.returncode
+    if returncode not in (0,2):
+        say(f'ETL ebaonnestus (kood {returncode}); detailid private-kaustas.')
+    return returncode
 
 
 def collect(pg_args):

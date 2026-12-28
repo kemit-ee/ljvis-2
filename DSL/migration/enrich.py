@@ -10,6 +10,7 @@ import re
 
 from psycopg2 import sql
 from psycopg2.extras import Json
+import progress
 import decisions
 import details
 import diagnostics
@@ -109,7 +110,7 @@ def apply(cur, run_id, children):
             sql.Identifier(table), sql.SQL(',').join(sql.SQL('{}=%s').format(sql.Identifier(k)) for k in data),
             sql.Identifier(table+'_key')), [Json(v) if isinstance(v, (list, dict)) else v for v in data.values()]+[target_key])
 
-    for form_id, target, target_key in links:
+    for form_id, target, target_key in progress.every(links, 'detailid'):
         table = target.removeprefix('forms.')
         values = eav[form_id]
         def get(key, aliases=()):

@@ -39,7 +39,9 @@ import psycopg2
 import psycopg2.extras
 import pymssql
 
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from config import connect_target, required
+import progress
 
 CUTOFF = required("CUTOFF")
 BATCH_SIZE = int(os.getenv("EXTRACT_BATCH_SIZE", "2000"))
@@ -193,6 +195,7 @@ def main():
     try:
         # Count ALL source tables first, inside the SAME source transaction as
         # extraction. This baseline is written before any target staging write.
+        progress.report("loendan lähtetabelite ridu")
         for _,params,table,_,count_sql in TABLES:
             mssql_cur=mssql.cursor()
             mssql_cur.execute(count_sql,params)
@@ -206,6 +209,9 @@ def main():
                 mssql_cur = mssql.cursor()
                 counts=manifest['tables'][index]
                 source_count = counts['source_count']
+                name = table.removeprefix('staging.')
+                progress.report(f"tabel {index+1}/{len(TABLES)} {name}: {source_count} rida")
+                throttle = progress.Throttle()
                 mssql_cur.execute(select_sql, params)
                 pg_cur.execute(f"TRUNCATE {table}")
                 fetched_count = 0
@@ -218,6 +224,7 @@ def main():
                         page_size=BATCH_SIZE,
                     )
                     fetched_count += len(rows)
+                    throttle(f"    {name}: {fetched_count}/{source_count} ({100*fetched_count//max(source_count,1)}%)")
                 mssql_cur.close()
                 counts['fetched_count']=fetched_count
                 save_manifest()

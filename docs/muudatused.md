@@ -11,6 +11,10 @@
 - Tehnilise kontrolli kokkuvõttes läksid „veose kinnitamine“ ja „muu“ omavahel vahetusse, sest vanas süsteemis on nende numbrid teistpidi. See on parandatud.
 - LJVIS1 sõidu- ja puhkeaja vormidelt kantakse üle suur osa rikkumisi ja dokumendikontrolle, tehnilise kontrolli vormidelt tehnilised puudused ning veo katkestamise vormidelt õiguslikud alused. Osa märkeruute on veel vastendamata; väiksemate rikkumiste (MI) puhul on uues loetelus olemas olevad vasted lisatud. Enne 3. augustit 2017 tehtud kontrollidel kasutas vana süsteem osa märkeruute teises tähenduses, seda arvestatakse.
 
+### Migratsioon: ülekande käik on jälgitav
+
+- Andmete ülekande ajal kuvatakse, millises etapis (üheksast) ülekanne on, kui palju ridu või vorme on tehtud ja kui kaua see on kestnud. Pika päringu ajal teatatakse iga poole minuti järel, et töö käib. Lõpus öeldakse selgelt, kas andmed salvestati, ülekanne peatus või ebaõnnestus.
+
 ### Migratsioon: kattuvad vorminumbrid leitakse enne laadimist
 
 - Kui LJVIS1 vormi number on LJVIS2 andmebaasis juba kasutusel, peatub andmete ülekanne kohe alguses ja aruanne loetleb kattuvad numbrid. Varem selgus see alles ülekande lõpus, kui kogu tulemus tagasi pöörati.

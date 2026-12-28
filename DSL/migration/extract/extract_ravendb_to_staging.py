@@ -6,12 +6,16 @@ this is a REST extractor, not a smuggler-file parser.
 """
 import os
 import re
+import sys
+from pathlib import Path
 from urllib.parse import quote
 
 import psycopg2.extras
 import requests
 
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from config import connect_target, required
+import progress
 
 
 class ExtractError(RuntimeError):
@@ -103,6 +107,8 @@ def main():
         total = 0
         for collection, version in collections.items():
             fetched = 0
+            throttle = progress.Throttle()
+            progress.report(f"{collection}: {before.get(collection, 0)} dokumenti")
             for batch in fetch_collection(session, base, collection, timeout):
                 rows = [(d["@metadata"]["@id"], version, psycopg2.extras.Json(d),
                          d["@metadata"].get("@last-modified")) for d in batch]
@@ -110,6 +116,7 @@ def main():
                     "INSERT INTO staging.raw_job_inspection "
                     "(raven_id,schema_version,document_json,last_modified_at) VALUES %s", rows)
                 fetched += len(rows)
+                throttle(f"    {collection}: {fetched}/{before.get(collection, 0)}")
             expected = before.get(collection, 0)
             if fetched != expected:  # zero is a real count too
                 raise ExtractError(f"{collection}: extracted={fetched}, expected={expected}")
