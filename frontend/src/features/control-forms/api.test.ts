@@ -116,8 +116,11 @@ describe('välisriigi rikkumise vorm', () => {
     expect(lastGet()[1]).toEqual({ companyRegCode: '123', id: '' });
     await api.createVrFormFromNcr('bc');
     expect(lastPost()[1]).toEqual({ businessCaseId: 'bc' });
-    await api.checkDuplicateForeignViolationForm({ companyRegCode: 'x' });
-    expect(lastPost()[1]).toEqual({ companyRegCode: 'x' });
+    await api.checkDuplicateForeignViolationForm({
+      reportingCountryCode: 'SE', vehicleRegNr: 'ABC123', inspectionDate: '2026-02-03',
+      violationCodes: 'SI912', minorViolationsCount: '', excludeId: '',
+    });
+    expect(lastPost()[1]).toMatchObject({ reportingCountryCode: 'SE', violationCodes: 'SI912' });
     await api.deleteForeignViolationForm('2', 'VR-1', 'saved');
     expect(lastPost()[1]).toEqual({ id: '2', form_number: 'VR-1', old_status: 'saved' });
     await api.getForeignViolationFormSnapshot('2', 'k');

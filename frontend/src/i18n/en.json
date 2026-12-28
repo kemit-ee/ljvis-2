@@ -939,7 +939,7 @@
       "sanctionLiiklemiskeeld": "Prohibition from driving",
       "sanctionSoiduk": "Immobilisation of vehicle",
       "sanctionMuu": "Other",
-      "duplicateWarning": "Warning: a control card with this company, vehicle and inspection date combination already exists ({{formNumber}}). Please check that you are not creating a duplicate.",
+      "duplicateWarning": "Probable duplicate: a control card with the same country, inspection date, vehicle and violations already exists:",
       "addSanction": "+ Add sanction",
       "additionalSanctions": "Additional sanctions",
       "adminProc": {
