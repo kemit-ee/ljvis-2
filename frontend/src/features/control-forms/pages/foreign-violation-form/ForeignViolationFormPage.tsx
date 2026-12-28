@@ -195,6 +195,7 @@ export function ForeignViolationFormPage() {
               orgOptions={orgOptions}
               structureUnits={structureUnits}
               formType={FORM_TYPE.FOREIGN_VIOLATION}
+              ncr={snapshot.ncrSource}
             />
 
             {id && (
@@ -301,6 +302,7 @@ export function ForeignViolationFormPage() {
               inspectionCitiesParishes={inspectionCitiesParishes}
               handleInspectionRegionChange={handleInspectionRegionChange}
               formType={FORM_TYPE.FOREIGN_VIOLATION}
+              ncr={form.ncrSource}
               showAdminSection={canUseAdministrativeProcedure}
             />
 

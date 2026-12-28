@@ -238,7 +238,15 @@ SELECT
   foreign_authority_proposal,
   notify_carrier,
   notify_labor_inspector,
-  erru_ncr_message_key,
+  -- varem kadus lüli salvestamisel, seetõttu otsitakse seda ka vanematest snapshotidest
+  (
+    SELECT s.erru_ncr_message_key
+    FROM forms.foreign_violation_form s
+    WHERE s.foreign_violation_form_key = :id::BIGINT
+      AND s.erru_ncr_message_key IS NOT NULL
+    ORDER BY s.created_at DESC
+    LIMIT 1
+  ) AS erru_ncr_message_key,
   status,
   created_by
 FROM forms.foreign_violation_form

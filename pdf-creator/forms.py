@@ -122,7 +122,9 @@ def build_standalone_context(template, payload=None, blank=False):
             code_label = label('violations', code)
             own_sanction = v.get('sanctionCode') if isinstance(v, dict) else None
             if own_sanction:
-                return code_label + ' (' + label('sanctions', own_sanction) + ')'
+                extra = structured(v.get('additionalSanctionCodes'), list)
+                sanctions = [label('sanctions', x) for x in [own_sanction, *extra]]
+                return code_label + ' (' + ', '.join(sanctions) + ')'
             return code_label
 
         data.update(

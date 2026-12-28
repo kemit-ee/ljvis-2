@@ -12,6 +12,9 @@ vi.mock('@tedi-design-system/react/tedi', async (orig) => {
     Textarea: stubs.TextareaStub,
     ChoiceGroup: stubs.ChoiceGroupStub,
     ...stubs.AccordionStubs,
+    AccordionItem: ({ children, expanded }: { children?: import('react').ReactNode; expanded?: boolean }) => (
+      <div data-testid="accordion-item" data-expanded={String(!!expanded)}>{children}</div>
+    ),
   };
 });
 vi.mock('../shared/MaskedDateField', async () => ({
@@ -34,6 +37,7 @@ vi.mock('../CompanyPickerModal', () => ({
 vi.mock('../../../auth/AuthContext', () => ({ useAuth: () => ({ hasPermission: () => true }) }));
 vi.mock('../../../classifiers/ClassifierProvider', () => ({
   useClassifiers: () => ({
+    getValue: (_c: string, code: string) => ({ LV: { name: 'Läti' }, EE: { name: 'Eesti' } })[code],
     getByCode: () => [
       { code: 'LV', name: 'Läti', isValid: true },
       { code: 'EE', name: 'Eesti', isValid: true },
@@ -435,5 +439,184 @@ describe('ForeignViolationFormFields (lugemine)', () => {
     const measure = document.querySelector(`[data-testid^="violationMeasure_${code}_"]`) as HTMLInputElement;
     fireEvent.click(measure);
     expect(f.setFieldValue).not.toHaveBeenCalledWith('violations', expect.anything());
+  });
+});
+
+const imposed = (over: Vals = {}) => ({
+  penaltyImposedIdentifier: 'PI-1',
+  penaltyTypeImposed: '102',
+  finalDecisionDate: '2026-02-03',
+  isExecuted: 'Yes',
+  startDate: '2026-02-04',
+  endDate: '2026-02-05T00:00:00Z',
+  notExecutedReason: null,
+  ...over,
+});
+const serious = (over: Vals = {}) => ({
+  category: 'SI',
+  infringementType: '912',
+  dateOfInfringement: '2026-01-02',
+  detectionCheckDate: '2026-01-03',
+  appealPossible: true,
+  penaltiesImposed: [] as unknown[],
+  penaltiesRequested: [] as unknown[],
+  ...over,
+});
+const ncrNotice = (over: Vals = {}) => ({
+  businessCaseId: 'BC-1',
+  sentAt: '2026-01-05T12:00:00',
+  ncrFrom: 'LV',
+  originatingAuthority: 'ATD',
+  requestSource: 'CA',
+  requestPurpose: 'PURP',
+  transportUndertakingName: 'SIA Vedaja',
+  communityLicenceNumber: 'LIC-9',
+  vehicleRegistrationNumber: 'AB1234',
+  vehicleRegistrationCountry: 'EE',
+  checkResult: 'Fail',
+  checkDate: '2026-01-04',
+  minorInfringement: { numberOfInfringements: 3, dateOfInfringement: '2026-01-01' },
+  seriousInfringements: [serious()],
+  ...over,
+});
+const hints = () =>
+  Array.from(document.querySelectorAll('p'))
+    .map((p) => p.textContent ?? '')
+    .filter((text) => text.startsWith('NCR: '));
+const allHints = () => hints().join('\n');
+const F = 'erru.ncr.form.';
+
+describe('ForeignViolationFormFields (NCR-teate andmed väljade all)', () => {
+  it('ilma NCR-teateta ei teki ühtegi „NCR:" rida', () => {
+    setup({ values: { violations: [{ code: 'SI912' }] } });
+    expect(hints()).toEqual([]);
+  });
+
+  it.each([[false], [true]])('näitab iga välja ja teate üldandmete vihjet (vaatamine: %s)', (readOnly) => {
+    setup({ readOnly, values: { violations: [{ code: 'SI912' }] }, props: { ncr: ncrNotice() } });
+    for (const value of ['NCR: Läti', 'NCR: ATD', 'NCR: SIA Vedaja', 'NCR: AB1234', 'NCR: Eesti', 'NCR: LIC-9', 'NCR: 04.01.2026']) {
+      expect(hints()).toContain(value);
+    }
+    // teate saatnud riik ja kontrolli koha riik
+    expect(hints().filter((h) => h === 'NCR: Läti')).toHaveLength(2);
+    for (const part of [
+      `${F}messageNumber: BC-1`, `${F}messageDate: 05.01.2026`, `${F}requestSource: CA`, `${F}requestPurpose: PURP`,
+      `${F}checkResult: Fail`, `${F}minorInfringementCount: 3`, `${F}minorInfringementDate: 01.01.2026`,
+      `${F}infringementDate: 02.01.2026`, `${F}detectionCheckDate: 03.01.2026`, `${F}appealPossible: common.yes`,
+    ]) {
+      expect(allHints()).toContain(part);
+    }
+  });
+
+  it('näitab kõiki määratud ja taotletud karistusi, ka kestust 0', () => {
+    const infringement = serious({
+      appealPossible: false,
+      penaltiesImposed: [
+        imposed(),
+        imposed({ penaltyImposedIdentifier: 'PI-2', isExecuted: 'No', notExecutedReason: 'põhjus', startDate: null, endDate: null }),
+        imposed({ penaltyImposedIdentifier: 'PI-3', isExecuted: 'Unknown' }),
+      ],
+      penaltiesRequested: [
+        { penaltyRequestedIdentifier: 'PR-1', penaltyTypeRequested: '101', duration: 0 },
+        { penaltyRequestedIdentifier: 'PR-2', penaltyTypeRequested: '302', duration: 30 },
+      ],
+    });
+    setup({ readOnly: true, values: { violations: [{ code: 'SI912' }] }, props: { ncr: ncrNotice({ seriousInfringements: [infringement] }) } });
+    const lines = hints();
+    const line = (id: string) => lines.find((l) => l.includes(id)) ?? '';
+    expect(line('PI-1')).toBe(
+      `NCR: ${F}penaltyTypeImposed: 102 · ${F}penaltyImposedIdentifier: PI-1 · ${F}finalDecisionDate: 03.02.2026 · ${F}isExecuted: common.yes · ${F}penaltyStartDate: 04.02.2026 · ${F}penaltyEndDate: 05.02.2026`,
+    );
+    expect(line('PI-2')).toContain(`${F}isExecuted: common.no · ${F}notExecutedReason: põhjus`);
+    expect(line('PI-2')).not.toContain('penaltyStartDate');
+    expect(line('PI-3')).toContain(`${F}isExecuted: Unknown`);
+    expect(line('PR-1')).toBe(`NCR: ${F}penaltyTypeRequested: 101 · ${F}penaltyRequestedIdentifier: PR-1 · ${F}penaltyDuration: 0`);
+    expect(line('PR-2')).toContain(`${F}penaltyDuration: 30`);
+    expect(allHints()).toContain(`${F}appealPossible: common.no`);
+  });
+
+  it('tühjad väärtused ei anna rida', () => {
+    setup({
+      values: { violations: [] },
+      props: {
+        ncr: {
+          businessCaseId: '', sentAt: null, ncrFrom: null, originatingAuthority: '', requestSource: null, requestPurpose: null,
+          transportUndertakingName: null, communityLicenceNumber: null, vehicleRegistrationNumber: null,
+          vehicleRegistrationCountry: null, checkResult: null, checkDate: null, minorInfringement: null, seriousInfringements: [],
+        },
+      },
+    });
+    expect(hints()).toEqual([]);
+    expect(screen.queryByText('forms.foreign_violation.ncrUnmatched')).toBeNull();
+  });
+
+  it('vormilt eemaldatud rikkumine kuvatakse eraldi plokis koos karistustega', () => {
+    const removed = serious({ category: 'VSI', infringementType: '819', penaltiesImposed: [imposed()] });
+    setup({ values: { violations: [{ code: 'SI912' }] }, props: { ncr: ncrNotice({ seriousInfringements: [serious(), removed] }) } });
+    const block = screen.getByText('forms.foreign_violation.ncrUnmatched').parentElement!;
+    expect(block.textContent).toContain(`${F}infringementType: VSI819`);
+    expect(block.textContent).toContain('PI-1');
+    expect(block.textContent).not.toContain('SI912 ·');
+  });
+
+  it('sama koodiga rikkumised: kumbki oma andmete, id-de ja valikuga', () => {
+    const notice = ncrNotice({
+      seriousInfringements: [serious({ dateOfInfringement: '2026-01-02' }), serious({ dateOfInfringement: '2026-01-09' })],
+    });
+    const violations = [{ code: 'SI912', sanctionCode: 'TRAHV' }, { code: 'SI912', sanctionCode: 'HOIATUS' }];
+    const errors = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const f = setup({ values: { violations }, props: { ncr: notice } });
+    expect(errors.mock.calls.flat().join(' ')).not.toContain('same key');
+    errors.mockRestore();
+    expect(allHints()).toContain('02.01.2026');
+    expect(allHints()).toContain('09.01.2026');
+    expect(screen.queryByText('forms.foreign_violation.ncrUnmatched')).toBeNull();
+
+    fireEvent.click(screen.getByTestId('violationSanction_SI912_2_MUU'));
+    expect(f.setFieldValue).toHaveBeenLastCalledWith('violations', [violations[0], { code: 'SI912', sanctionCode: 'MUU' }]);
+    type('violationSanctionNotes_SI912', 'märkus');
+    expect(f.setFieldValue).toHaveBeenLastCalledWith('violations', [{ ...violations[0], sanctionNotes: 'märkus' }, violations[1]]);
+  });
+
+  it('sama koodiga kirjed säilivad, kui samas grupis valitakse veel rikkumisi', () => {
+    const violations = [{ code: 'SI912', sanctionCode: 'TRAHV' }, { code: 'SI912', sanctionCode: 'HOIATUS' }];
+    const f = setup({ values: { violations } });
+    const other = Array.from(document.querySelectorAll<HTMLInputElement>('input[data-testid^="euViolation_SI"]'))
+      .find((i) => !i.checked && i.closest('[id^="euViolations_"]')?.querySelector('[data-testid="euViolation_SI912"]'))!;
+    fireEvent.click(other);
+    const next = f.setFieldValue.mock.calls.at(-1)![1] as Vals[];
+    expect(next.slice(0, 2)).toEqual(violations);
+    expect(next).toHaveLength(3);
+  });
+
+  it('mitme määratud karistuse puhul saab muuta lisakaristusi ja põhikaristus eemaldub nende seast', () => {
+    const notice = ncrNotice({ seriousInfringements: [serious({ penaltiesImposed: [imposed(), imposed({ penaltyImposedIdentifier: 'PI-2' })] })] });
+    const violations = [{ code: 'SI912', sanctionCode: 'TRAHV', additionalSanctionCodes: ['MUU'] }];
+    const f = setup({ values: { violations }, props: { ncr: notice } });
+    expect(screen.queryByTestId('violationAdditionalSanction_SI912_TRAHV')).toBeNull();
+    fireEvent.click(screen.getByTestId('violationAdditionalSanction_SI912_HOIATUS'));
+    expect(f.setFieldValue).toHaveBeenLastCalledWith('violations', [{ ...violations[0], additionalSanctionCodes: ['MUU', 'HOIATUS'] }]);
+    fireEvent.click(screen.getByTestId('violationSanction_SI912_MUU'));
+    expect(f.setFieldValue).toHaveBeenLastCalledWith('violations', [{ code: 'SI912', sanctionCode: 'MUU', additionalSanctionCodes: [] }]);
+  });
+
+  it('lisakaristuste plokk on olemas, kui teates on mitu karistust, ja puudub ühe puhul', () => {
+    setup({
+      values: { violations: [{ code: 'SI912' }] },
+      props: { ncr: ncrNotice({ seriousInfringements: [serious({ penaltiesImposed: [imposed(), imposed()] })] }) },
+    });
+    expect(screen.getByTestId('violationAdditionalSanction_SI912_TRAHV')).toBeTruthy();
+    cleanup();
+    setup({
+      values: { violations: [{ code: 'SI912' }] },
+      props: { ncr: ncrNotice({ seriousInfringements: [serious({ penaltiesImposed: [imposed()] })] }) },
+    });
+    expect(screen.queryByTestId('violationAdditionalSanction_SI912_TRAHV')).toBeNull();
+  });
+
+  it('rikkumiste plokk on avatud ka siis, kui kõik NCR-i rikkumised on vormilt eemaldatud', () => {
+    setup({ readOnly: true, values: { violations: [] }, props: { ncr: ncrNotice() } });
+    const block = screen.getByText('forms.foreign_violation.ncrUnmatched').closest('[data-testid="accordion-item"]')!;
+    expect(block.getAttribute('data-expanded')).toBe('true');
   });
 });

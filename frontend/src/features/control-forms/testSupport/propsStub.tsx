@@ -19,9 +19,13 @@ export const stubRefApi = {
   setFormData: vi.fn(),
 };
 
+/** Viimati renderdatud props'id nime (ja `scope`) järgi — kui test peab tagasikutse kutsuma omaenda väärtustega. */
+export const stubProps: Record<string, Record<string, any>> = {};
+
 export function makeStub(name: string, withRef = false) {
   const Impl = (props: Record<string, any>, ref?: React.Ref<unknown>) => {
     React.useImperativeHandle(ref, () => stubRefApi);
+    stubProps[props.scope ? `${name}-${props.scope}` : name] = props;
     return (
       <div data-testid={name}>
         {Object.entries(props).flatMap(([key, value]) => {

@@ -1,3 +1,4 @@
+import type { NcrMessage } from '../erru/types';
 export interface FormAttachment {
   id: string;
   formNumber?: string;
@@ -77,6 +78,8 @@ export interface ForeignViolationFormViolation {
   /** EU 1071/2009 violation code, e.g. "MSI101", "VSI819", "SI912". */
   code: string;
   sanctionCode?: string;
+  /** Sama rikkumise ülejäänud karistused, kui neid määrati mitu. */
+  additionalSanctionCodes?: string[];
   /** ERRU penaltyTypeRequested koodid (101, 301–307), mida välisriik taotles. */
   requestedPenaltyCodes?: string[];
   sanctionNotes?: string;
@@ -90,6 +93,24 @@ export interface NotificationHistoryEntry {
   status: string;
   recipientAddress?: string;
 }
+
+export type NcrSource = Pick<
+  NcrMessage,
+  | 'businessCaseId'
+  | 'sentAt'
+  | 'ncrFrom'
+  | 'originatingAuthority'
+  | 'requestSource'
+  | 'requestPurpose'
+  | 'transportUndertakingName'
+  | 'communityLicenceNumber'
+  | 'vehicleRegistrationNumber'
+  | 'vehicleRegistrationCountry'
+  | 'checkResult'
+  | 'checkDate'
+  | 'minorInfringement'
+  | 'seriousInfringements'
+>;
 
 export interface ForeignViolationForm {
   id?: string;
@@ -147,6 +168,8 @@ export interface ForeignViolationForm {
   notificationHistory?: NotificationHistoryEntry[];
   carrierRegistryEmail?: string;
   erruNcrMessageKey?: number | null;
+  /** NCR-teade, millest kaart loodi, saabunud kujul (ainult kuvamiseks). */
+  ncrSource?: NcrSource | null;
   inspectorFirstName: string;
   inspectorLastName: string;
   inspectorOrganisationId: string;

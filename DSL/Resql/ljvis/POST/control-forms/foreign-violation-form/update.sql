@@ -253,6 +253,7 @@ INSERT INTO forms.foreign_violation_form (
   foreign_authority_proposal,
   notify_carrier,
   notify_labor_inspector,
+  erru_ncr_message_key,
   created_by
 )
 SELECT
@@ -313,6 +314,15 @@ SELECT
   COALESCE(NULLIF(:foreignAuthorityProposal, ''), 'false')::BOOLEAN,
   COALESCE(NULLIF(:notifyCarrier, ''), 'false')::BOOLEAN,
   COALESCE(NULLIF(:notifyLaborInspector, ''), 'false')::BOOLEAN,
+  -- NCR-i lüli kandub edasi viimasest snapshotist, kus see on olemas
+  (
+    SELECT s.erru_ncr_message_key
+    FROM forms.foreign_violation_form s
+    WHERE s.foreign_violation_form_key = :key::BIGINT
+      AND s.erru_ncr_message_key IS NOT NULL
+    ORDER BY s.created_at DESC
+    LIMIT 1
+  ),
   :created_by
 FROM latest
 WHERE (NULLIF(:expected_revision, '') IS NULL OR latest.revision = NULLIF(:expected_revision, '')::BIGINT)

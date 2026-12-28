@@ -92,7 +92,7 @@ mapResponseArchive:
     body:
       forms: "${(archiveRes.response.body && archiveRes.response.body[0]) ? [archiveRes.response.body[0].payload] : []}"
   result: mapped
-  next: returnSuccess
+  next: prepareForm
 
 mapResponse:
   call: http.post
@@ -104,8 +104,52 @@ mapResponse:
     body:
       forms: ${res.response.body}
   result: mapped
+  next: prepareForm
+
+prepareForm:
+  assign:
+    form: "${(typeof mapped.response.body === 'string' ? JSON.parse(mapped.response.body) : mapped.response.body)}"
+    ncr_source: null
+  next: checkNcrLink
+
+checkNcrLink:
+  switch:
+    - condition: ${form != null && form.erruNcrMessageKey != null}
+      next: getNcrSource
+    - condition: ${form != null && form.id != null}
+      next: returnSuccess
+  next: returnForm
+
+# NCR-teatest loodud kaardil kuvatakse väljade all teate algsed andmed.
+getNcrSource:
+  call: http.post
+  args:
+    url: "[#LJVIS_RESQL]/erru/ncr/get-original-by-key"
+    headers:
+      Authorization: "Bearer [#RESQL_INTER_SERVICE_TOKEN]"
+      x-internal-service-token: "[#INTERNAL_COMMUNICATION_KEY]"
+      type: json
+    body:
+      ncrMessageKey: ${form.erruNcrMessageKey}
+  result: ncrRes
+  error: returnSuccess
+  next: mergeNcrSource
+
+mergeNcrSource:
+  assign:
+    ncr_source: >-
+      ${(function() {
+        var n = Array.isArray(ncrRes.response.body) ? ncrRes.response.body[0] : null;
+        if (!n) { return null; }
+        var p = function(v) { return (v == null || v === '') ? null : (typeof v === 'string' ? JSON.parse(v) : v); };
+        return Object.assign({}, n, { minorInfringement: p(n.minorInfringement), seriousInfringements: p(n.seriousInfringements) || [] });
+      })()}
   next: returnSuccess
 
+returnForm:
+  return: ${form}
+  next: end
+
 returnSuccess:
-  return: "${(typeof mapped.response.body === 'string' ? JSON.parse(mapped.response.body) : mapped.response.body)}"
+  return: "${Object.assign({}, form, { ncrSource: ncr_source })}"
   next: end
