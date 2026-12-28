@@ -38,6 +38,7 @@ export function useForeignViolationForm(
   const [organisations, setOrganisations] = useState<Organisation[]>([]);
   const [licenceCopyNumberError, setLicenceCopyNumberError] = useState(false);
   const [duplicateWarning, setDuplicateWarning] = useState<{
+    id: number;
     formNumber: string;
     status: string;
   } | null>(null);
@@ -315,25 +316,39 @@ export function useForeignViolationForm(
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [form?.companyRegCode, form?.id]);
 
+  // Tõenäoline duplikaat: sama riik, kontrolli kuupäev, sõiduk ja rikkumised. Ettevõtet ei
+  // võrrelda, sest NCR-teatest loodud kaardil registrikoodi ei ole.
+  const violationCodes = (
+    Array.isArray(formik.values.violations)
+      ? (formik.values.violations as ForeignViolationFormViolation[])
+      : []
+  )
+    .map((v) => v.code)
+    .filter(Boolean)
+    .join(',');
+  const duplicateInspectionDate = toIsoDate(formik.values.inspectionDate);
+
   useEffect(() => {
-    const { companyRegCode, vehicleRegNr, inspectionDate } = formik.values;
-    if (!companyRegCode || !vehicleRegNr || !inspectionDate) {
+    const { reportingCountryCode, vehicleRegNr, minorViolationsCount } = formik.values;
+    if (!reportingCountryCode || !vehicleRegNr || !duplicateInspectionDate) {
       setDuplicateWarning(null);
       return;
     }
     let cancelled = false;
     const timer = setTimeout(() => {
       checkDuplicateForeignViolationForm({
-        companyRegCode: companyRegCode as string,
+        reportingCountryCode: reportingCountryCode as string,
         vehicleRegNr: vehicleRegNr as string,
-        inspectionDate: inspectionDate as string,
-        excludeId: form?.id ?? '',
+        inspectionDate: duplicateInspectionDate,
+        violationCodes,
+        minorViolationsCount: String(minorViolationsCount ?? ''),
+        excludeId: String(form?.id ?? ''),
       })
         .then((res) => {
           if (!cancelled) {
             setDuplicateWarning(
               res?.[0]
-                ? { formNumber: res[0].formNumber, status: res[0].status }
+                ? { id: res[0].id, formNumber: res[0].formNumber, status: res[0].status }
                 : null,
             );
           }
@@ -348,9 +363,11 @@ export function useForeignViolationForm(
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [
-    formik.values.companyRegCode,
+    formik.values.reportingCountryCode,
     formik.values.vehicleRegNr,
-    formik.values.inspectionDate,
+    duplicateInspectionDate,
+    violationCodes,
+    formik.values.minorViolationsCount,
     form?.id,
   ]);
 

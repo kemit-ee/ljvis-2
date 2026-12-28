@@ -220,10 +220,13 @@ export const createVrFormFromNcr = (businessCaseId: string) =>
   );
 
 export const checkDuplicateForeignViolationForm = (params: {
-  companyRegCode?: string;
-  vehicleRegNr?: string;
-  inspectionDate?: string;
-  excludeId?: string;
+  reportingCountryCode: string;
+  vehicleRegNr: string;
+  inspectionDate: string;
+  /** Komaga eraldatud rikkumiste koodid, järjekord pole oluline. */
+  violationCodes: string;
+  minorViolationsCount: string;
+  excludeId: string;
 }) =>
   post<{ id: number; formNumber: string; status: string }[]>(
     `/v1/control-forms/foreign-violation-form/check-duplicate`,

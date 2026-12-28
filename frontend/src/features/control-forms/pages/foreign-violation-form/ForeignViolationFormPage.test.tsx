@@ -11,7 +11,7 @@ const h = vi.hoisted(() => ({
   adminProc: false,
   detail: { form: null as null | Record<string, unknown>, loading: false, refetch: vi.fn() },
   callbacks: {} as { saved?: () => void; confirmed?: () => void; published?: () => void },
-  duplicate: null as null | { formNumber: string },
+  duplicate: null as null | { id: number; formNumber: string },
   triggerConfirm: vi.fn(),
   triggerPublish: vi.fn(),
   submitForm: vi.fn(),
@@ -21,6 +21,7 @@ const h = vi.hoisted(() => ({
 }));
 
 vi.mock('react-router-dom', () => ({
+  Link: ({ to, children }: { to: string; children: React.ReactNode }) => <a href={to}>{children}</a>,
   useNavigate: () => h.navigate,
   useParams: () => h.params,
   useLocation: () => ({ state: h.state }),
@@ -111,11 +112,11 @@ describe('ForeignViolationFormPage (detail)', () => {
     h.admin = true;
     h.adminProc = true;
     h.perms = ['foreign_violation_form.write'];
-    h.duplicate = { formNumber: 'VR-0' };
+    h.duplicate = { id: 7, formNumber: 'VR-0' };
     render(<ForeignViolationFormPage />);
     expect(screen.getByText('VR-1/3')).toBeTruthy();
     expect(screen.getByTestId('fields').getAttribute('data-admin')).toBe('true');
-    expect(screen.getByText('forms.foreign_violation.duplicateWarning')).toBeTruthy();
+    expect(screen.getByText('VR-0').getAttribute('href')).toBe('/control-forms/foreign-violation/7');
     fireEvent.click(screen.getByText('common.save'));
     expect(h.submitForm).toHaveBeenCalled();
     fireEvent.click(screen.getByText('common.confirm'));

@@ -2,6 +2,14 @@
 
 Ülevaade LJVIS2 kasutajale nähtavatest muudatustest, uusim üleval.
 
+## 2026-12-28
+
+### Välisriigi rikkumise kontrollkaart: hoiatus tõenäolise duplikaadi kohta
+
+- Hoiatus ilmub, kui süsteemis on juba kontrollkaart, millel on sama teate saatnud riik, kontrolli kuupäev, sõiduki registreerimisnumber ja samad rikkumised (koodid ja kergemate rikkumiste arv). Ettevõtte registrikoodi enam ei nõuta, seega töötab hoiatus ka korduvast NCR-teatest loodud kaardil.
+- Hoiatus on nüüd ka uue kaardi loomise lehel ja sisaldab linki varasemale kaardile (avaneb uues kaardis). Salvestamist hoiatus ei takista.
+- Registreerimisnumbri võrdlus ei arvesta tühikuid, sidekriipse ega tähesuurust. Arvesse läheb kaardi viimane versioon, kustutatud kaardid enam hoiatust ei anna.
+
 ## 2026-12-21
 
 ### ERRU: liikmesriigi päringule saadetakse vastus pärast päringu vastuvõtu kinnitamist

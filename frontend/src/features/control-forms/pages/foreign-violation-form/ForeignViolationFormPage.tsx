@@ -19,6 +19,7 @@ import {
   deleteForeignViolationForm,
   getForeignViolationFormSnapshot,
 } from '../../api';
+import { DuplicateWarning } from '../../components/ForeignViolationForm/DuplicateWarning';
 import { ForeignViolationFormFields } from '../../components/ForeignViolationForm/ForeignViolationFormFields.tsx';
 import { DeleteConfirmModal } from '../../../../shared/components/DeleteConfirmModal.tsx';
 import { AsyncButton } from '../../../../shared/components/AsyncButton';
@@ -258,13 +259,7 @@ export function ForeignViolationFormPage() {
         </Alert>
       )}
 
-      {isEditActive && duplicateWarning && (
-        <Alert icon="warning" className="mb-1" type="warning" size="small">
-          {t('forms.foreign_violation.duplicateWarning', {
-            formNumber: duplicateWarning.formNumber,
-          })}
-        </Alert>
-      )}
+      {isEditActive && <DuplicateWarning duplicate={duplicateWarning} />}
 
       <Card>
         <Card.Content className="pb-0">

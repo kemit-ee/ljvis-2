@@ -5,6 +5,7 @@ import { useForeignViolationForm } from './useForeignViolationForm';
 import { useAuth } from '../../../auth/AuthContext';
 import { useMediaQuery } from '../../../../hooks/useMediaQuery';
 import { BREAKPOINTS, FORM_TYPE } from '../../../../constants/constants';
+import { DuplicateWarning } from '../../components/ForeignViolationForm/DuplicateWarning';
 import { ForeignViolationFormFields } from '../../components/ForeignViolationForm/ForeignViolationFormFields';
 import { AsyncButton } from '../../../../shared/components/AsyncButton.tsx';
 import { FormPrintButton } from '../../components/FormPrintButton/FormPrintButton';
@@ -37,6 +38,7 @@ export function ForeignViolationFormCreatePage() {
     setVehicleSearchError,
     licenceCopyNumberError,
     setLicenceCopyNumberError,
+    duplicateWarning,
     handleCompanyRegCodeSearch,
     handleCompanyNameSearch,
     handleVehicleSearch,
@@ -58,6 +60,7 @@ export function ForeignViolationFormCreatePage() {
   return (
     <div>
       <form onSubmit={formik.handleSubmit}>
+        <DuplicateWarning duplicate={duplicateWarning} />
         <Card>
           <Card.Content className="pb-0">
             <div className="card-main">

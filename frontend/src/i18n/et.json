@@ -1130,7 +1130,7 @@
       "sanctionLiiklemiskeeld": "Liiklemiskeeld",
       "sanctionSoiduk": "Sõiduki kasutamise takistamine",
       "sanctionMuu": "Muu",
-      "duplicateWarning": "Hoiatus: selle ettevõtte, sõiduki ja kontrollikuupäeva kombinatsiooniga kontrollkaart on juba olemas ({{formNumber}}). Palun kontrollige, et te ei loo duplikaati.",
+      "duplicateWarning": "Tõenäoline duplikaat: sama riigi, kontrolli kuupäeva, sõiduki ja rikkumistega kontrollkaart on juba olemas:",
       "addSanction": "+ Lisa sanktsioon",
       "additionalSanctions": "Lisasanktsioonid",
       "adminProc": {
