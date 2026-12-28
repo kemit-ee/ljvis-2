@@ -1,0 +1,199 @@
+declaration:
+  internal: false
+  returns: []
+
+  version: "1.0"
+  description: >-
+    X-tee pakutav teenus EttevoteRiskiskoor (v1): tagastab veoettevõtte viimase
+    riskiskoori registrikoodi järgi, kindla värviga ettevõtted (ERRU kood) või
+    ilma filtrita kõik ettevõtted, kellele on skoor arvutatud. Vastus on lehekülgede kaupa. Read-only. Juurdepääs ainult X-tee
+    turvaserveri kaudu - ruuter-internal ei ole nginx-ist proxitud. Vt docs/xtee/11-ettevote-riskiskoor.md.
+  namespace: xroad
+  allowlist:
+    body:
+      - field: registrikood
+        type: string
+      - field: riskiskoori_varv
+        type: string
+      - field: leht
+        type: number
+      - field: lehe_suurus
+        type: number
+
+# Andmejälgija (aj/log_usage) kirjet ei tehta, sest teenus isikuandmeid ei väljasta.
+
+# Samm 1: registrikood on valikuline - puuduv, null või tühikutest koosnev väärtus tähendab kõiki ettevõtteid
+assignParams:
+  assign:
+    registrikood: "${(incoming.body.registrikood || '').trim()}"
+    riskiskoori_varv: "${(incoming.body.riskiskoori_varv || '').trim()}"
+    leht: ${incoming.body.leht ?? 1}
+    lehe_suurus: ${incoming.body.lehe_suurus ?? 100}
+    start_time: "${new Date().getTime()}"
+    xroad_client: "${incoming.headers['x-road-client']}"
+    has_body: "${Number(incoming.headers['content-length'] || 0) > 0 || !!incoming.headers['transfer-encoding']}"
+    is_json: "${(incoming.headers['content-type'] || '').toLowerCase().indexOf('application/json') === 0}"
+  next: checkContentType
+
+# Muu Content-Type'iga keha ei loeta - ilma selle kontrollita saaks ühe ettevõtte päring vastuseks kõik ettevõtted
+checkContentType:
+  switch:
+    - condition: ${has_body && !is_json}
+      next: returnInvalidContentType
+  next: validateInput
+
+# Samm 2: Valideeri filtrid ja lehekülg
+validateInput:
+  switch:
+    - condition: "${registrikood !== '' && !(/^[A-Za-z0-9-]{1,20}$/.test(registrikood))}"
+      next: returnInvalidRegistrikood
+    - condition: "${riskiskoori_varv !== '' && ['Grey', 'Green', 'Amber', 'Red'].indexOf(riskiskoori_varv) === -1}"
+      next: returnInvalidVarv
+    - condition: "${!Number.isInteger(leht) || leht < 1 || leht > 1000000}"
+      next: returnInvalidLeht
+    - condition: "${!Number.isInteger(lehe_suurus) || lehe_suurus < 1 || lehe_suurus > 1000}"
+      next: returnInvalidLeheSuurus
+  next: queryRiskiskoorid
+
+# Samm 3: Päri viimased riskiskoorid Resql-ist
+queryRiskiskoorid:
+  call: http.post
+  args:
+    url: "[#LJVIS_RESQL]/xroad/provide/ettevote-riskiskoor"
+    headers:
+      Authorization: "Bearer [#RESQL_INTER_SERVICE_TOKEN]"
+      x-internal-service-token: "[#INTERNAL_COMMUNICATION_KEY]"
+      type: json
+    body:
+      registrikood: ${registrikood}
+      riskiskoori_varv: ${riskiskoori_varv}
+      limit: ${lehe_suurus}
+      offset: ${(leht - 1) * lehe_suurus}
+  result: queryResult
+  next: checkQueryStatus
+
+# Samm 4: Kontrolli Resql vastuse HTTP staatust
+checkQueryStatus:
+  switch:
+    - condition: "${queryResult.response.status < 200 || queryResult.response.status >= 300}"
+      next: logFailure
+  next: buildItems
+
+# Samm 5: Tühja lehe korral tuleb üks rida ilma registrikoodita, ainult koguarvuga. Resql annab veerunimed camelCase kujul ja NUMERIC väärtuse stringina -
+# vastuses on väljad snake_case kujul ja skoor arvuna (puuduv skoor jääb null-iks)
+buildItems:
+  assign:
+    kokku: "${((queryResult.response.body || [])[0] || {}).kokku || 0}"
+    mapped_items: >-
+      ${(queryResult.response.body || []).filter(function(source) { return source.registrikood != null; }).map(function(source) {
+        var row = {};
+        Object.keys(source).forEach(function(key) { row[key.replace(/[A-Z]/g, function(c) { return "_" + c.toLowerCase(); })] = source[key]; });
+        return {
+          registrikood: row.registrikood,
+          nimi: row.nimi == null ? null : row.nimi,
+          riskiskoor: row.riskiskoor == null ? null : Number(row.riskiskoor),
+          riskiskoori_varv: row.riskiskoori_varv,
+          arvutuse_kuupaev: row.arvutuse_kuupaev
+        };
+      })}
+  next: logSuccess
+
+# Samm 6a: Logi edukas päring - vastusest salvestatakse ainult kirjete arv
+logSuccess:
+  call: http.post
+  args:
+    url: "[#LJVIS_RESQL]/xroad/log_integration"
+    headers:
+      Authorization: "Bearer [#RESQL_INTER_SERVICE_TOKEN]"
+      x-internal-service-token: "[#INTERNAL_COMMUNICATION_KEY]"
+      type: json
+    body:
+      service_code: "xroad.provide.ettevote-riskiskoor"
+      request_xml: "${'registrikood=' + registrikood + ';riskiskoori_varv=' + riskiskoori_varv + ';leht=' + leht + ';lehe_suurus=' + lehe_suurus}"
+      response_xml: "${JSON.stringify({count: mapped_items.length})}"
+      duration_ms: "${new Date().getTime() - start_time}"
+      success: true
+      error_message: ""
+      person_identifier: ""
+      source_type: "xroad_client"
+      source_record_id: "${xroad_client}"
+  result: logResult
+  next: returnSuccess
+
+# Edukas vastus - tühi loend on samuti edukas (HTTP 200)
+returnSuccess:
+  status: 200
+  wrapper: false
+  return: "${({riskiskoorid: {item: mapped_items}, leht: leht, lehe_suurus: lehe_suurus, kokku: Number(kokku)})}"
+  next: end
+
+# Samm 6b: Logi ebaõnnestunud päring - stack trace'i ega SQL-i ei edastata
+logFailure:
+  call: http.post
+  args:
+    url: "[#LJVIS_RESQL]/xroad/log_integration"
+    headers:
+      Authorization: "Bearer [#RESQL_INTER_SERVICE_TOKEN]"
+      x-internal-service-token: "[#INTERNAL_COMMUNICATION_KEY]"
+      type: json
+    body:
+      service_code: "xroad.provide.ettevote-riskiskoor"
+      request_xml: "${'registrikood=' + registrikood + ';riskiskoori_varv=' + riskiskoori_varv + ';leht=' + leht + ';lehe_suurus=' + lehe_suurus}"
+      response_xml: ""
+      duration_ms: "${new Date().getTime() - start_time}"
+      success: false
+      error_message: "${'Resql HTTP ' + queryResult.response.status}"
+      person_identifier: ""
+      source_type: "xroad_client"
+      source_record_id: "${xroad_client}"
+  result: logResult
+  next: returnServerError
+
+# Veavastused - ei sisalda sisemist infot (SQL, stack trace)
+returnServerError:
+  status: 500
+  wrapper: false
+  return:
+    error: SERVER_ERROR
+    message: 'Internal error'
+  next: end
+
+returnInvalidRegistrikood:
+  status: 400
+  wrapper: false
+  return:
+    error: INVALID_PARAMETER
+    message: 'registrikood must be 1-20 letters, digits or hyphens'
+  next: end
+
+returnInvalidContentType:
+  status: 400
+  wrapper: false
+  return:
+    error: INVALID_PARAMETER
+    message: 'Content-Type must be application/json'
+  next: end
+
+returnInvalidVarv:
+  status: 400
+  wrapper: false
+  return:
+    error: INVALID_PARAMETER
+    message: 'riskiskoori_varv must be one of: Grey, Green, Amber, Red'
+  next: end
+
+returnInvalidLeht:
+  status: 400
+  wrapper: false
+  return:
+    error: INVALID_PARAMETER
+    message: 'leht must be an integer between 1 and 1000000'
+  next: end
+
+returnInvalidLeheSuurus:
+  status: 400
+  wrapper: false
+  return:
+    error: INVALID_PARAMETER
+    message: 'lehe_suurus must be an integer between 1 and 1000'
+  next: end

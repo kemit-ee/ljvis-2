@@ -21,7 +21,7 @@
 | Liides | Versiooni kandja | Praegune | Leping | Paralleelsed versioonid |
 |---|---|---|---|---|
 | LJVIS 2 REST API (sisemine, UI jaoks) | URL-i prefiks `/ljvis/v1/…` | v1 | [`docs/openapi.yaml`](../openapi.yaml) | Uus peaversioon lisatakse prefiksiga `/v2/`; v1 jääb tööle väljasuremise tähtajani |
-| X-tee pakutavad teenused (IsikuKontroll, IsikuEttevoteKontrollid, ErakorralineYV, RegisterJobInspection) | Teenuse versioon X-tee teenusekoodis (`…/IsikuKontroll/v1`) | v1; `RegisterJobInspection` ka v3 | [`XroadOpenapi.yaml`](../xtee/XroadOpenapi.yaml) | v1 ja v3 koos |
+| X-tee pakutavad teenused (IsikuKontroll, IsikuEttevoteKontrollid, ErakorralineYV, RegisterJobInspection, EttevoteRiskiskoor) | Teenuse versioon X-tee teenusekoodis (`…/IsikuKontroll/v1`) | v1; `RegisterJobInspection` ka v3 | [`XroadOpenapi.yaml`](../xtee/XroadOpenapi.yaml) | v1 ja v3 koos |
 | Andmejälgija (AJ) `findUsage` | RIA protokolli versioon (v1.6.1), URL `/v2/…` | protokoll v1.6.1 | [`FindUsageOpenapi.yaml`](../xtee/FindUsageOpenapi.yaml) | — |
 | ERRU (MOVEHUB) | EL ERRU liidese XSD/WSDL versioon | 3.5 | [`contracts/erru/3.5`](../../contracts/erru/3.5) | Uus ERRU versioon = uus kaust `contracts/erru/<ver>`; adapter valib versiooni konfiguratsiooniga |
 | e-Toimik `AnnaIsikuKvalifikatsioonid` | X-tee teenuse versioon | v6 (vaikeväärtus XTR-i DSL-is `DSL/xtr/etoimik/AnnaIsikuKvalifikatsioonid.yml`) | tarnija WSDL | muutub XTR-i DSL-i muudatusega |

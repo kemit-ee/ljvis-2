@@ -9,7 +9,11 @@ export const subState = {
   hasErrors: false,
   submitSaves: true,
   getFormDataUndefined: false,
+  /** Asendaja hoiab väärtusi nagu päris formik: muutus teatatakse vanemale (v.a esimene renderdus). */
+  stateful: false,
 };
+/** `stateful` asendajate väärtused ja „ametniku sisestus" (change) nime järgi. */
+export const subForms: Record<string, { values: Record<string, unknown>; change: (v: Record<string, unknown>) => void }> = {};
 export const subRefs: Record<string, { setFormData: ReturnType<typeof vi.fn>; validateForm: ReturnType<typeof vi.fn>; handleSubmit: ReturnType<typeof vi.fn> }> = {};
 
 export function makeSubPageStub(label: string) {
@@ -17,6 +21,19 @@ export function makeSubPageStub(label: string) {
     const name = props.type ? `${label}-${props.type}${props.trailerIndex != null ? `-${props.trailerIndex}` : ''}` : label;
     const propsRef = React.useRef(props);
     propsRef.current = props;
+    const [values, setValues] = React.useState<Record<string, unknown>>({ spApplicability: '', tachographTypeCode: '' });
+    const mounted = React.useRef(false);
+    if (subState.stateful) {
+      subForms[name] = { values, change: (v) => setValues((old) => ({ ...old, ...v })) };
+    }
+    React.useEffect(() => {
+      if (!subState.stateful) return;
+      if (!mounted.current) {
+        mounted.current = true;
+        return;
+      }
+      propsRef.current.onValuesChange?.(values);
+    }, [values]);
     const api = React.useMemo(() => {
       const entry = subRefs[name] ?? (subRefs[name] = { setFormData: vi.fn(), validateForm: vi.fn(), handleSubmit: vi.fn() });
       entry.handleSubmit.mockImplementation((id?: number) => {
@@ -29,7 +46,9 @@ export function makeSubPageStub(label: string) {
       () => {
         if (subState.refMode === 'none') return null as never;
         const base: any = {
-          setFormData: api.setFormData,
+          setFormData: subState.stateful
+            ? (data: Record<string, unknown>) => setValues((old) => ({ ...old, ...data }))
+            : api.setFormData,
           validateForm: api.validateForm,
           hasErrors: () => subState.hasErrors,
           getFormData: () => (subState.getFormDataUndefined ? undefined : { from: name }),

@@ -53,7 +53,12 @@ afterEach(cleanup);
 
 function Where() {
   const loc = useLocation();
-  return <div data-testid="where">{loc.pathname}</div>;
+  return (
+    <>
+      <div data-testid="where">{loc.pathname}</div>
+      <div data-testid="where-state">{JSON.stringify(loc.state)}</div>
+    </>
+  );
 }
 const renderAt = (path: string, element: React.ReactNode, route: string, state?: object) =>
   render(
@@ -212,5 +217,61 @@ describe('CtudFormPage', () => {
     await act(async () => mocks.onSaved());
     expect(detail.reload).toHaveBeenCalled();
     expect(screen.getByText('common.saved')).toBeTruthy();
+  });
+});
+
+describe('CtudFormPage — koondvormi loomine vastusest', () => {
+  const found = (over: object = {}) => ({
+    id: 3,
+    version: 2,
+    direction: 'outgoing',
+    status: 'answered',
+    businessCaseId: 'BC-3',
+    ctudTo: 'LV',
+    responseStatusCode: 'Found',
+    transportUndertakingName: 'AS',
+    communityLicenceNumber: null,
+    vehicleRegistrationNumber: 'AB1234',
+    vehicleRegistrationCountry: 'LV',
+    responseContent: {
+      transportUndertakingName: 'SIA Vedaja',
+      address: { address: 'Brīvības 1', postCode: 'LV-1010', city: 'Riga', country: 'LV' },
+      certifiedTrueCopyDetails: [{ trueCopyNumber: 'TC-1' }],
+    },
+    ...over,
+  });
+  const show = (request: object) => {
+    mocks.detail = { request, isLoading: false, notFound: false, send: vi.fn(), isSending: false, sendError: null, reload: vi.fn() };
+    renderAt('/erru/ctud/3', <CtudFormPage />, '/erru/ctud/:id');
+  };
+  const button = () => screen.queryByText('erru.ctud.form.createCompound');
+
+  it('avab uue koondvormi eeltäidetud üldosaga', () => {
+    mocks.permissions = ['ctud.read', 'compound_form.write'];
+    show(found());
+    fireEvent.click(button()!);
+    expect(screen.getByTestId('where').textContent).toBe('/control-forms/compound/new');
+    expect(JSON.parse(screen.getByTestId('where-state').textContent!)).toEqual({
+      compoundPrefill: {
+        companyName: 'SIA Vedaja',
+        companyCountryCode: 'LV',
+        companyAddressLine1: 'Brīvības 1',
+        companyCity: 'Riga',
+        companyPostalCode: 'LV-1010',
+        companyActivityLicenceCopyNumber: 'TC-1',
+        vehicleRegNr: 'AB1234',
+        vehicleCountryCode: 'LV',
+      },
+    });
+  });
+
+  it.each([
+    ['õiguseta', ['ctud.read'], {}],
+    ['negatiivse vastusega', ['ctud.read', 'compound_form.write'], { responseStatusCode: 'NotFound' }],
+    ['sissetulnud päringul', ['ctud.read', 'compound_form.write'], { direction: 'incoming' }],
+  ])('nuppu ei ole %s', (_name, permissions, over) => {
+    mocks.permissions = permissions as string[];
+    show(found(over as object));
+    expect(button()).toBeNull();
   });
 });

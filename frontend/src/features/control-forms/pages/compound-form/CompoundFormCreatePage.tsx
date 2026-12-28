@@ -1,7 +1,7 @@
 import { useState, useRef, useEffect, useMemo } from 'react';
 import { useContainerWidth } from '../../../../hooks/useContainerWidth';
 import React from 'react';
-import { useNavigate, useSearchParams } from 'react-router-dom';
+import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { OTHER, ROAD } from '../../../../constants/constants';
 
@@ -26,7 +26,10 @@ import {
 } from '@tedi-design-system/react/tedi';
 import { useCompoundForm, emptyTrailer, emptyDriver } from './useCompoundForm';
 import { vehicleCategoryColWidth } from '../../components/CompoundForm/vehicleCategoryLayout';
+import type { CompoundFormNavigationState } from './ctudPrefill';
+import { driverToTeammateSync } from '../drive-rest-form/teammateSync';
 import type {
+  CompoundForm,
   Trailer,
   DriveRestForm,
   Driver,
@@ -118,6 +121,8 @@ export function CompoundFormCreatePage() {
   const { t } = useTranslation();
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
+  // Tegevusloa kontrolli (CTUD) vastusest loodud vormi üldosa algväärtused
+  const prefill = (useLocation().state as CompoundFormNavigationState | null)?.compoundPrefill;
   const type = searchParams.get('type');
   // Dashboard "Kompleksvorm" checklist (LJVIS2-37) — lets the officer
   // pre-select several sub-form types at once, e.g. ?types=driver,adr
@@ -402,7 +407,7 @@ export function CompoundFormCreatePage() {
     driverSearchLoading,
     handleDriverPersonSearch,
     availableForms,
-  } = useCompoundForm(undefined, handleSaved);
+  } = useCompoundForm(prefill as CompoundForm | undefined, handleSaved);
 
   // Välisriigi ettevõtte puhul ei kohaldu Eesti EHAK-klassifikaator —
   // maakond/linn-vald sisestatakse vabatekstina.
@@ -484,6 +489,18 @@ export function CompoundFormCreatePage() {
     };
     formRefs.current[teammateTabId]?.current?.setFormData?.(personValues);
   }, [formik.values.drivers, openTabs]);
+
+  // Hiljem lisatud meeskonnaliikme vorm saab juhi vormilt juba kantud väärtused kohe avamisel,
+  // muidu kirjutaks vormi enda tühjad algväärtused need üle.
+  useEffect(() => {
+    if (!teammateTabOpen) return;
+    const teammate = savedFormData.current[teammateTabId] as Partial<DriveRestForm> | undefined;
+    const driver = savedFormData.current[ROUTE_TO_TAB['/sp-driver'].tabId] as Partial<DriveRestForm> | undefined;
+    const prefillValues = { ...teammate, ...driverToTeammateSync(driver, undefined, teammate) };
+    if (Object.keys(prefillValues).length > 0) {
+      formRefs.current[teammateTabId]?.current?.setFormData?.(prefillValues);
+    }
+  }, [teammateTabOpen]);
 
   // Trigger validation for compound form on mount and value changes
   useEffect(() => {
@@ -2580,7 +2597,22 @@ export function CompoundFormCreatePage() {
                 compoundFormKey={undefined}
                 initialValidate={validatedTabs.has(tabId)}
                 onValuesChange={(values) => {
+                  const previousValues = savedFormData.current[tabId] as Partial<DriveRestForm> | undefined;
                   savedFormData.current[tabId] = values;
+                  if (tabType === 'driver') {
+                    const synced = driverToTeammateSync(
+                      values,
+                      previousValues,
+                      savedFormData.current[teammateTabId] as Partial<DriveRestForm> | undefined,
+                    );
+                    if (Object.keys(synced).length > 0) {
+                      savedFormData.current[teammateTabId] = {
+                        ...savedFormData.current[teammateTabId],
+                        ...synced,
+                      };
+                      formRefs.current[teammateTabId]?.current?.setFormData?.(synced);
+                    }
+                  }
                   if (tabType === 'driver' && values.transportType) {
                     const sharedValues = {
                       transportType: values.transportType,

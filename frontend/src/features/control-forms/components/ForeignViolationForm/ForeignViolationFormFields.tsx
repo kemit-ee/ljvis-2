@@ -16,7 +16,7 @@ import {
   AccordionItemHeader,
   AccordionItemContent,
 } from '@tedi-design-system/react/tedi';
-import { toIsoDate } from '../../../../hooks/dateUtils';
+import { formatDate, toIsoDate } from '../../../../hooks/dateUtils';
 import { MaskedDateField } from '../shared/MaskedDateField';
 import { MaskedTimeField } from '../shared/MaskedTimeField';
 import { CompanyPickerModal } from '../CompanyPickerModal';
@@ -34,8 +34,20 @@ import styles from '../../../control-forms/pages/foreign-violation-form/ForeignV
 import type {
   ForeignViolationForm,
   ForeignViolationFormViolation,
+  NcrSource,
   NotificationHistoryEntry,
 } from '../../types';
+import {
+  matchInfringements,
+  NcrHint,
+  NcrInfringementHint,
+  NcrMessageHint,
+  NcrMinorHint,
+  NcrPenaltiesImposedHint,
+  NcrPenaltiesRequestedHint,
+  NcrUnmatchedInfringements,
+} from './NcrHint';
+import { useClassifierLabel } from '../../../classifiers/useClassifierLabel';
 import { FileUploadBlock } from '../shared/FileUploadBlock.tsx';
 import { AsyncButton } from '../../../../shared/components/AsyncButton.tsx';
 import { useExpandedWhenSelected } from '../../hooks/useExpandedWhenSelected';
@@ -80,6 +92,8 @@ interface ForeignViolationFormFieldsProps {
   associatedPersonsLoading?: boolean;
   formType?: string;
   showAdminSection?: boolean;
+  /** NCR-teade, millest kaart loodi; algsed andmed kuvatakse väljade all. */
+  ncr?: NcrSource | null;
 }
 
 const recommendedMeasureOptions = FOREIGN_VIOLATION_RECOMMENDED_MEASURE_OPTIONS;
@@ -115,11 +129,15 @@ export function ForeignViolationFormFields({
   associatedPersons,
   associatedPersonsLoading,
   showAdminSection,
+  ncr,
 }: ForeignViolationFormFieldsProps) {
   const { t } = useTranslation();
   const { hasPermission } = useAuth();
   const canNotifyCarrier = hasPermission(PERMISSIONS.CARRIER_NOTIFICATION_SEND);
   const { getByCode } = useClassifiers();
+  const { label: classifierLabel } = useClassifierLabel();
+  const ncrCountry = (code?: string | null) =>
+    code ? classifierLabel('COUNTRY', code) : '';
   const { values, errors, touched, setFieldValue } = formik;
   const [showAdditionalSanctions, setShowAdditionalSanctions] = useState(false);
 
@@ -130,8 +148,12 @@ export function ForeignViolationFormFields({
     ? (values.violations as ForeignViolationFormViolation[])
     : [];
   const violationCodes = violationEntries.map((v) => v.code);
+  const ncrInfringements = matchInfringements(violationEntries, ncr);
   // Valitud rikkumisega plokk on alati avatud, et rikkumine oleks kogu aeg näha.
-  const euViolationsAccordion = useExpandedWhenSelected(violationEntries.length > 0);
+  // Avatud ka siis, kui kõik NCR-i rikkumised on vormilt eemaldatud — teate andmed jäävad näha.
+  const euViolationsAccordion = useExpandedWhenSelected(
+    violationEntries.length > 0 || ncrInfringements.rest.length > 0,
+  );
 
   // Valitud rikkumise rida on ühtlasi sanktsiooniploki pealkiri
   // ("<rikkumine> — Kontrolli tulemus"), et sama teksti ei kuvataks kaks korda.
@@ -198,14 +220,20 @@ export function ForeignViolationFormFields({
   const cityOptions = useMemo(
     () => [
       { value: '', label: '\u2014' },
-      ...companyCitiesParishes.map((c) => ({ value: String(c.id), label: c.name })),
+      ...companyCitiesParishes.map((c) => ({
+        value: String(c.id),
+        label: c.name,
+      })),
     ],
     [companyCitiesParishes],
   );
   const inspectionCityOptions = useMemo(
     () => [
       { value: '', label: '\u2014' },
-      ...inspectionCitiesParishes.map((c) => ({ value: String(c.id), label: c.name })),
+      ...inspectionCitiesParishes.map((c) => ({
+        value: String(c.id),
+        label: c.name,
+      })),
     ],
     [inspectionCitiesParishes],
   );
@@ -232,56 +260,63 @@ export function ForeignViolationFormFields({
           <div className={isDesktop ? 'form-grid-desktop' : 'form-grid-mobile'}>
             {/* NCR-ist loodud kaardil on teate saatnud riik lukus — vt
                 create-from-ncr.yml, mis täidab välja NCR ncrFrom järgi. */}
-            <Select
-              id="reportingCountry"
-              label={t('forms.foreign_violation.reportingCountry')}
-              options={countries}
-              value={
-                countries.find(
-                  (o) => o.value === values.reportingCountryCode,
-                ) ?? null
-              }
-              onChange={(val) =>
-                setFieldValue(
-                  'reportingCountryCode',
-                  val && !Array.isArray(val)
-                    ? (val as { value: string }).value
-                    : '',
-                )
-              }
-              required={!readOnly}
-              disabled={readOnly || !!values.erruNcrMessageKey}
-              {...(!readOnly &&
-              touched.reportingCountryCode &&
-              errors.reportingCountryCode
-                ? {
-                    helper: {
-                      text: errors.reportingCountryCode as string,
-                      type: 'error' as const,
-                    },
-                  }
-                : {})}
-            />
-            <TextField
-              id="reportingAuthority"
-              label={t('forms.foreign_violation.reportingAuthority')}
-              value={(values.reportingAuthority as string) ?? ''}
-              input={{ maxLength: 600 }}
-              onChange={(v) => setFieldValue('reportingAuthority', v)}
-              required={!readOnly}
-              disabled={readOnly}
-              {...(!readOnly &&
-              touched.reportingAuthority &&
-              errors.reportingAuthority
-                ? {
-                    helper: {
-                      text: errors.reportingAuthority as string,
-                      type: 'error' as const,
-                    },
-                  }
-                : {})}
-            />
+            <div>
+              <Select
+                id="reportingCountry"
+                label={t('forms.foreign_violation.reportingCountry')}
+                options={countries}
+                value={
+                  countries.find(
+                    (o) => o.value === values.reportingCountryCode,
+                  ) ?? null
+                }
+                onChange={(val) =>
+                  setFieldValue(
+                    'reportingCountryCode',
+                    val && !Array.isArray(val)
+                      ? (val as { value: string }).value
+                      : '',
+                  )
+                }
+                required={!readOnly}
+                disabled={readOnly || !!values.erruNcrMessageKey}
+                {...(!readOnly &&
+                touched.reportingCountryCode &&
+                errors.reportingCountryCode
+                  ? {
+                      helper: {
+                        text: errors.reportingCountryCode as string,
+                        type: 'error' as const,
+                      },
+                    }
+                  : {})}
+              />
+              <NcrHint value={ncrCountry(ncr?.ncrFrom)} />
+            </div>
+            <div>
+              <TextField
+                id="reportingAuthority"
+                label={t('forms.foreign_violation.reportingAuthority')}
+                value={(values.reportingAuthority as string) ?? ''}
+                input={{ maxLength: 600 }}
+                onChange={(v) => setFieldValue('reportingAuthority', v)}
+                required={!readOnly}
+                disabled={readOnly}
+                {...(!readOnly &&
+                touched.reportingAuthority &&
+                errors.reportingAuthority
+                  ? {
+                      helper: {
+                        text: errors.reportingAuthority as string,
+                        type: 'error' as const,
+                      },
+                    }
+                  : {})}
+              />
+              <NcrHint value={ncr?.originatingAuthority} />
+            </div>
           </div>
+          <NcrMessageHint ncr={ncr} />
         </Card.Content>
       </Card>
 
@@ -299,32 +334,41 @@ export function ForeignViolationFormFields({
                 styles[isDesktop ? 'date-row-desktop' : 'date-row-mobile']
               }
             >
-              <MaskedDateField
-                id="inspectionDate"
-                label={t('forms.foreign_violation.inspectionDate')}
-                monthYearSelectType="grid"
-                disableFuture
-                selected={
-                  values.inspectionDate
-                    ? new Date(values.inspectionDate as string)
-                    : undefined
-                }
-                onSelect={(v) => setFieldValue('inspectionDate', toIsoDate(v))}
-                placeholder={t('common.dateFieldPlaceholder')}
-                required={!readOnly}
-                inputProps={
-                  readOnly
-                    ? { disabled: true }
-                    : touched.inspectionDate && errors.inspectionDate
-                      ? {
-                          helper: {
-                            text: errors.inspectionDate as string,
-                            type: 'error' as const,
-                          },
-                        }
+              <div>
+                <MaskedDateField
+                  id="inspectionDate"
+                  label={t('forms.foreign_violation.inspectionDate')}
+                  monthYearSelectType="grid"
+                  disableFuture
+                  selected={
+                    values.inspectionDate
+                      ? new Date(values.inspectionDate as string)
                       : undefined
-                }
-              />
+                  }
+                  onSelect={(v) =>
+                    setFieldValue('inspectionDate', toIsoDate(v))
+                  }
+                  placeholder={t('common.dateFieldPlaceholder')}
+                  required={!readOnly}
+                  inputProps={
+                    readOnly
+                      ? { disabled: true }
+                      : touched.inspectionDate && errors.inspectionDate
+                        ? {
+                            helper: {
+                              text: errors.inspectionDate as string,
+                              type: 'error' as const,
+                            },
+                          }
+                        : undefined
+                  }
+                />
+                <NcrHint
+                  value={
+                    ncr?.checkDate ? formatDate(ncr.checkDate.slice(0, 10)) : ''
+                  }
+                />
+              </div>
               <MaskedTimeField
                 id="inspectionTime"
                 label={t('forms.foreign_violation.inspectionTime')}
@@ -429,28 +473,31 @@ export function ForeignViolationFormFields({
                 disabled={readOnly}
               />
             ) : null}
-            <Select
-              id="inspectionCountry"
-              label={t('forms.foreign_violation.inspectionCountry')}
-              options={countries}
-              value={
-                countries.find(
-                  (o) => o.value === values.inspectionCountryCode,
-                ) ?? null
-              }
-              onChange={() => {
-                // Väli on lukustatud reportingCountryCode külge — vt allolev
-                // useEffect (import ülal) — kasutajal ei ole seda vaja käsitsi
-                // muuta, "Loo kontrollkaart" (create-from-ncr.yml) täidab selle
-                // teate saatnud riigi järgi.
-              }}
-              required={!readOnly}
-              disabled
-              helper={{
-                text: t('forms.foreign_violation.inspectionCountryAutoHint'),
-                type: 'hint' as const,
-              }}
-            />
+            <div>
+              <Select
+                id="inspectionCountry"
+                label={t('forms.foreign_violation.inspectionCountry')}
+                options={countries}
+                value={
+                  countries.find(
+                    (o) => o.value === values.inspectionCountryCode,
+                  ) ?? null
+                }
+                onChange={() => {
+                  // Väli on lukustatud reportingCountryCode külge — vt allolev
+                  // useEffect (import ülal) — kasutajal ei ole seda vaja käsitsi
+                  // muuta, "Loo kontrollkaart" (create-from-ncr.yml) täidab selle
+                  // teate saatnud riigi järgi.
+                }}
+                required={!readOnly}
+                disabled
+                helper={{
+                  text: t('forms.foreign_violation.inspectionCountryAutoHint'),
+                  type: 'hint' as const,
+                }}
+              />
+              <NcrHint value={ncrCountry(ncr?.ncrFrom)} />
+            </div>
           </div>
         </Card.Content>
       </Card>
@@ -480,12 +527,15 @@ export function ForeignViolationFormFields({
                   value={(values.companyRegCode as string) ?? ''}
                   disabled
                 />
-                <TextField
-                  id="companyName"
-                  label={t('forms.foreign_violation.companyName')}
-                  value={(values.companyName as string) ?? ''}
-                  disabled
-                />
+                <div>
+                  <TextField
+                    id="companyName"
+                    label={t('forms.foreign_violation.companyName')}
+                    value={(values.companyName as string) ?? ''}
+                    disabled
+                  />
+                  <NcrHint value={ncr?.transportUndertakingName} />
+                </div>
               </>
             ) : (
               <>
@@ -506,22 +556,25 @@ export function ForeignViolationFormFields({
                     {t('common.search')}
                   </AsyncButton>
                 </div>
-                <div className={styles['select-row']}>
-                  <div className={styles['select-wrapper']}>
-                    <TextField
-                      id="companyName"
-                      label={t('forms.foreign_violation.companyName')}
-                      value={(values.companyName as string) ?? ''}
-                      input={{ maxLength: 300 }}
-                      onChange={(v) => setFieldValue('companyName', v)}
-                    />
+                <div>
+                  <div className={styles['select-row']}>
+                    <div className={styles['select-wrapper']}>
+                      <TextField
+                        id="companyName"
+                        label={t('forms.foreign_violation.companyName')}
+                        value={(values.companyName as string) ?? ''}
+                        input={{ maxLength: 300 }}
+                        onChange={(v) => setFieldValue('companyName', v)}
+                      />
+                    </div>
+                    <AsyncButton
+                      type="button"
+                      onClick={() => handleCompanyNameSearch?.()}
+                    >
+                      {t('common.search')}
+                    </AsyncButton>
                   </div>
-                  <AsyncButton
-                    type="button"
-                    onClick={() => handleCompanyNameSearch?.()}
-                  >
-                    {t('common.search')}
-                  </AsyncButton>
+                  <NcrHint value={ncr?.transportUndertakingName} />
                 </div>
               </>
             )}
@@ -708,34 +761,37 @@ export function ForeignViolationFormFields({
             className={isDesktop ? 'form-grid-desktop' : 'form-grid-mobile'}
             style={{ alignItems: 'start' }}
           >
-            {readOnly ? (
-              <TextField
-                id="vehicleRegNr"
-                label={t('forms.foreign_violation.vehicleRegNr')}
-                value={(values.vehicleRegNr as string) ?? ''}
-                disabled
-              />
-            ) : (
-              <div className={styles['select-row']}>
-                <div className={styles['select-wrapper']}>
-                  <TextField
-                    id="vehicleRegNr"
-                    label={t('forms.foreign_violation.vehicleRegNr')}
-                    value={(values.vehicleRegNr as string) ?? ''}
-                    input={{ maxLength: 20 }}
-                    onChange={(v) =>
-                      setFieldValue('vehicleRegNr', v.toUpperCase())
-                    }
-                  />
+            <div>
+              {readOnly ? (
+                <TextField
+                  id="vehicleRegNr"
+                  label={t('forms.foreign_violation.vehicleRegNr')}
+                  value={(values.vehicleRegNr as string) ?? ''}
+                  disabled
+                />
+              ) : (
+                <div className={styles['select-row']}>
+                  <div className={styles['select-wrapper']}>
+                    <TextField
+                      id="vehicleRegNr"
+                      label={t('forms.foreign_violation.vehicleRegNr')}
+                      value={(values.vehicleRegNr as string) ?? ''}
+                      input={{ maxLength: 20 }}
+                      onChange={(v) =>
+                        setFieldValue('vehicleRegNr', v.toUpperCase())
+                      }
+                    />
+                  </div>
+                  <AsyncButton
+                    type="button"
+                    onClick={() => handleVehicleSearch?.()}
+                  >
+                    {t('common.search')}
+                  </AsyncButton>
                 </div>
-                <AsyncButton
-                  type="button"
-                  onClick={() => handleVehicleSearch?.()}
-                >
-                  {t('common.search')}
-                </AsyncButton>
-              </div>
-            )}
+              )}
+              <NcrHint value={ncr?.vehicleRegistrationNumber} />
+            </div>
             <TextField
               id="vehicleMake"
               label={t('forms.foreign_violation.vehicleMake')}
@@ -752,25 +808,28 @@ export function ForeignViolationFormFields({
               onChange={(v) => setFieldValue('vehicleModel', v)}
               disabled={readOnly}
             />
-            <Select
-              id="vehicleCountry"
-              label={t('forms.foreign_violation.vehicleCountry')}
-              options={countriesWithEmpty}
-              value={
-                countriesWithEmpty.find(
-                  (o) => o.value === values.vehicleCountryCode,
-                ) ?? null
-              }
-              onChange={(val) =>
-                setFieldValue(
-                  'vehicleCountryCode',
-                  val && !Array.isArray(val)
-                    ? (val as { value: string }).value
-                    : '',
-                )
-              }
-              disabled={readOnly}
-            />
+            <div>
+              <Select
+                id="vehicleCountry"
+                label={t('forms.foreign_violation.vehicleCountry')}
+                options={countriesWithEmpty}
+                value={
+                  countriesWithEmpty.find(
+                    (o) => o.value === values.vehicleCountryCode,
+                  ) ?? null
+                }
+                onChange={(val) =>
+                  setFieldValue(
+                    'vehicleCountryCode',
+                    val && !Array.isArray(val)
+                      ? (val as { value: string }).value
+                      : '',
+                  )
+                }
+                disabled={readOnly}
+              />
+              <NcrHint value={ncrCountry(ncr?.vehicleRegistrationCountry)} />
+            </div>
             <TextField
               id="vehicleVin"
               label={t('forms.foreign_violation.vehicleVin')}
@@ -829,29 +888,32 @@ export function ForeignViolationFormFields({
             </div>
           )}
           <div className={isDesktop ? 'form-grid-desktop' : 'form-grid-mobile'}>
-            {readOnly ? (
-              <TextField
-                id="licenceCopyNumber"
-                label={t('forms.foreign_violation.licenceCopyNumber')}
-                value={(values.licenceCopyNumber as string) ?? ''}
-                disabled
-              />
-            ) : (
-              <div className={styles['select-row']}>
-                <div className={styles['select-wrapper']}>
-                  <TextField
-                    id="licenceCopyNumber"
-                    label={t('forms.foreign_violation.licenceCopyNumber')}
-                    value={(values.licenceCopyNumber as string) ?? ''}
-                    input={{ maxLength: 100 }}
-                    onChange={(v) => setFieldValue('licenceCopyNumber', v)}
-                  />
+            <div>
+              {readOnly ? (
+                <TextField
+                  id="licenceCopyNumber"
+                  label={t('forms.foreign_violation.licenceCopyNumber')}
+                  value={(values.licenceCopyNumber as string) ?? ''}
+                  disabled
+                />
+              ) : (
+                <div className={styles['select-row']}>
+                  <div className={styles['select-wrapper']}>
+                    <TextField
+                      id="licenceCopyNumber"
+                      label={t('forms.foreign_violation.licenceCopyNumber')}
+                      value={(values.licenceCopyNumber as string) ?? ''}
+                      input={{ maxLength: 100 }}
+                      onChange={(v) => setFieldValue('licenceCopyNumber', v)}
+                    />
+                  </div>
+                  <Button type="button" onClick={handleLicenceCopyNumberSearch}>
+                    {t('common.search')}
+                  </Button>
                 </div>
-                <Button type="button" onClick={handleLicenceCopyNumberSearch}>
-                  {t('common.search')}
-                </Button>
-              </div>
-            )}
+              )}
+              <NcrHint value={ncr?.communityLicenceNumber} />
+            </div>
           </div>
         </Card.Content>
       </Card>
@@ -883,129 +945,136 @@ export function ForeignViolationFormFields({
             {t('forms.foreign_violation.minorViolationsBasicInfo')}
           </Heading>
           <div className={isDesktop ? 'form-grid-desktop' : 'form-grid-mobile'}>
-            <TextField
-              id="minorViolationsCount"
-              label={t('forms.foreign_violation.minorViolationsCount')}
-              value={(values.minorViolationsCount as string) ?? ''}
-              onChange={(v) => {
-                const numericValue = v.replace(/\D/g, '');
-                const parsedValue = parseInt(numericValue, 10) || 0;
-                setFieldValue('minorViolationsCount', String(parsedValue));
-              }}
-              input={{ maxLength: 3 }}
-              disabled={readOnly}
-            />
+            <div>
+              <TextField
+                id="minorViolationsCount"
+                label={t('forms.foreign_violation.minorViolationsCount')}
+                value={(values.minorViolationsCount as string) ?? ''}
+                onChange={(v) => {
+                  const numericValue = v.replace(/\D/g, '');
+                  const parsedValue = parseInt(numericValue, 10) || 0;
+                  setFieldValue('minorViolationsCount', String(parsedValue));
+                }}
+                input={{ maxLength: 3 }}
+                disabled={readOnly}
+              />
+              <NcrMinorHint ncr={ncr} />
+            </div>
           </div>
         </Card.Content>
       </Card>
 
       {violationCodes.length === 0 && (
-      <Card className="mb-1">
-        <Card.Content>
-          <Heading element="h3" className="mb-1">
-            {t('forms.foreign_violation.sanctionBasicInfo')}
-          </Heading>
-          <ChoiceGroup
-            id="sanctionCode"
-            name="sanctionCode"
-            inputType="radio"
-            label={<strong>{t('forms.foreign_violation.sanctionCode')}</strong>}
-            value={
-              readOnly
-                ? ((values.sanctionCode as string) ?? '')
-                : [values.sanctionCode as string]
-            }
-            required={!readOnly}
-            items={sanctionOptions.map((opt) => ({
-              id: `sanctionCode_${opt.value}`,
-              label: t(opt.labelKey),
-              value: opt.value,
-              disabled: readOnly,
-            }))}
-            onChange={(val) => {
-              if (!readOnly) {
-                setFieldValue(
-                  'sanctionCode',
-                  Array.isArray(val) ? val[0] : val,
-                );
+        <Card className="mb-1">
+          <Card.Content>
+            <Heading element="h3" className="mb-1">
+              {t('forms.foreign_violation.sanctionBasicInfo')}
+            </Heading>
+            <ChoiceGroup
+              id="sanctionCode"
+              name="sanctionCode"
+              inputType="radio"
+              label={
+                <strong>{t('forms.foreign_violation.sanctionCode')}</strong>
               }
-            }}
-            className="mb-1"
-          />
-          {!readOnly && !showAdditionalSanctions && (
-            <div className="mb-1">
-              <Button
-                type="button"
-                visualType="secondary"
-                iconLeft="add"
-                onClick={() => setShowAdditionalSanctions(true)}
-              >
-                {t('forms.foreign_violation.addSanction')}
-              </Button>
-            </div>
-          )}
-          {(showAdditionalSanctions ||
-            ((values.additionalSanctionCodes as string[])?.length ?? 0) >
-              0) && (
-            <div className="mb-1">
-              <ChoiceGroup
-                id="additionalSanctionCodes"
-                name="additionalSanctionCodes"
-                inputType="checkbox"
-                label={
-                  <strong>
-                    {t('forms.foreign_violation.additionalSanctions')}
-                  </strong>
+              value={
+                readOnly
+                  ? ((values.sanctionCode as string) ?? '')
+                  : [values.sanctionCode as string]
+              }
+              required={!readOnly}
+              items={sanctionOptions.map((opt) => ({
+                id: `sanctionCode_${opt.value}`,
+                label: t(opt.labelKey),
+                value: opt.value,
+                disabled: readOnly,
+              }))}
+              onChange={(val) => {
+                if (!readOnly) {
+                  setFieldValue(
+                    'sanctionCode',
+                    Array.isArray(val) ? val[0] : val,
+                  );
                 }
-                value={
-                  Array.isArray(values.additionalSanctionCodes)
-                    ? (values.additionalSanctionCodes as string[])
-                    : []
-                }
-                items={sanctionOptions
-                  .filter(
-                    (opt) => opt.value !== (values.sanctionCode as string),
-                  )
-                  .map((opt) => ({
-                    id: `additionalSanctionCode_${opt.value}`,
-                    label: t(opt.labelKey),
-                    value: opt.value,
-                    disabled: readOnly,
-                    ...(readOnly
-                      ? {
-                          defaultChecked:
-                            (
-                              values.additionalSanctionCodes as
-                                | string[]
-                                | undefined
-                            )?.includes(opt.value) ?? false,
-                        }
-                      : {}),
-                  }))}
-                onChange={(val) => {
-                  if (!readOnly) {
-                    setFieldValue('additionalSanctionCodes', val);
+              }}
+              className="mb-1"
+            />
+            {!readOnly && !showAdditionalSanctions && (
+              <div className="mb-1">
+                <Button
+                  type="button"
+                  visualType="secondary"
+                  iconLeft="add"
+                  onClick={() => setShowAdditionalSanctions(true)}
+                >
+                  {t('forms.foreign_violation.addSanction')}
+                </Button>
+              </div>
+            )}
+            {(showAdditionalSanctions ||
+              ((values.additionalSanctionCodes as string[])?.length ?? 0) >
+                0) && (
+              <div className="mb-1">
+                <ChoiceGroup
+                  id="additionalSanctionCodes"
+                  name="additionalSanctionCodes"
+                  inputType="checkbox"
+                  label={
+                    <strong>
+                      {t('forms.foreign_violation.additionalSanctions')}
+                    </strong>
                   }
-                }}
+                  value={
+                    Array.isArray(values.additionalSanctionCodes)
+                      ? (values.additionalSanctionCodes as string[])
+                      : []
+                  }
+                  items={sanctionOptions
+                    .filter(
+                      (opt) => opt.value !== (values.sanctionCode as string),
+                    )
+                    .map((opt) => ({
+                      id: `additionalSanctionCode_${opt.value}`,
+                      label: t(opt.labelKey),
+                      value: opt.value,
+                      disabled: readOnly,
+                      ...(readOnly
+                        ? {
+                            defaultChecked:
+                              (
+                                values.additionalSanctionCodes as
+                                  | string[]
+                                  | undefined
+                              )?.includes(opt.value) ?? false,
+                          }
+                        : {}),
+                    }))}
+                  onChange={(val) => {
+                    if (!readOnly) {
+                      setFieldValue('additionalSanctionCodes', val);
+                    }
+                  }}
+                />
+              </div>
+            )}
+            <div
+              className={isDesktop ? 'form-grid-desktop' : 'form-grid-mobile'}
+            >
+              <Textarea
+                id="sanctionNotes"
+                label={t('forms.foreign_violation.sanctionNotes')}
+                value={(values.sanctionNotes as string) ?? ''}
+                placeholder={
+                  readOnly ? undefined : t('common.enterNotesPlaceholder')
+                }
+                maxHeight="8rem"
+                onChange={(v) => setFieldValue('sanctionNotes', v)}
+                className={styles['full-span']}
+                disabled={readOnly}
               />
             </div>
-          )}
-          <div className={isDesktop ? 'form-grid-desktop' : 'form-grid-mobile'}>
-            <Textarea
-              id="sanctionNotes"
-              label={t('forms.foreign_violation.sanctionNotes')}
-              value={(values.sanctionNotes as string) ?? ''}
-              placeholder={
-                readOnly ? undefined : t('common.enterNotesPlaceholder')
-              }
-              maxHeight="8rem"
-              onChange={(v) => setFieldValue('sanctionNotes', v)}
-              className={styles['full-span']}
-              disabled={readOnly}
-            />
-          </div>
-        </Card.Content>
-      </Card>
+          </Card.Content>
+        </Card>
       )}
 
       <Card className="mb-1">
@@ -1020,6 +1089,9 @@ export function ForeignViolationFormFields({
                 }
               />
               <AccordionItemContent>
+                <NcrUnmatchedInfringements
+                  infringements={ncrInfringements.rest}
+                />
                 {euViolationGroups.map((group) => {
                   const groupCodes = new Set(
                     group.items.map((item) => item.value),
@@ -1076,121 +1148,200 @@ export function ForeignViolationFormFields({
                           const keepOtherGroups = violationEntries.filter(
                             (v) => !groupCodes.has(v.code),
                           );
-                          const updatedGroupEntries = selectedCodes.map(
-                            (code) =>
-                              violationEntries.find((v) => v.code === code) ?? {
-                                code,
-                              },
-                          );
+                          const updatedGroupEntries = [
+                            ...new Set(selectedCodes),
+                          ].flatMap((code) => {
+                            const existing = violationEntries.filter(
+                              (v) => v.code === code,
+                            );
+                            return existing.length ? existing : [{ code }];
+                          });
                           setFieldValue('violations', [
                             ...keepOtherGroups,
                             ...updatedGroupEntries,
                           ]);
                         }}
                       />
-                      {selectedInGroup.map((violation) => (
-                        <div
-                          key={violation.code}
-                          className="mb-1"
-                          style={{ marginLeft: '1.5rem' }}
-                        >
-                          <ChoiceGroup
-                            id={`violationSanction_${violation.code}`}
-                            name={`violationSanction_${violation.code}`}
-                            inputType="radio"
-                            label={t('forms.foreign_violation.sanctionCode')}
-                            value={
-                              readOnly
-                                ? (violation.sanctionCode ?? '')
-                                : [violation.sanctionCode ?? '']
-                            }
-                            required={!readOnly}
-                            items={sanctionOptions.map((opt) => ({
-                              id: `violationSanction_${violation.code}_${opt.value}`,
-                              label: t(opt.labelKey),
-                              value: opt.value,
-                              disabled: readOnly,
-                            }))}
-                            onChange={(val) => {
-                              if (readOnly) return;
-                              const newVal = Array.isArray(val) ? val[0] : val;
-                              setFieldValue(
-                                'violations',
-                                violationEntries.map((v) =>
-                                  v.code === violation.code
-                                    ? { ...v, sanctionCode: newVal }
-                                    : v,
-                                ),
-                              );
-                            }}
+                      {selectedInGroup.map((violation) => {
+                        const index = violationEntries.indexOf(violation);
+                        const infringement = ncrInfringements.matched[index];
+                        // NCR-is võib sama kood olla mitu korda — igal kirjel oma id-d ja väärtused
+                        const earlier = violationEntries
+                          .slice(0, index)
+                          .filter((v) => v.code === violation.code).length;
+                        const rowKey = earlier
+                          ? `${violation.code}_${earlier + 1}`
+                          : violation.code;
+                        return (
+                          <div
+                            key={rowKey}
                             className="mb-1"
-                          />
-                          <Textarea
-                            id={`violationSanctionNotes_${violation.code}`}
-                            label={t('forms.foreign_violation.sanctionNotes')}
-                            value={violation.sanctionNotes ?? ''}
-                            placeholder={
-                              readOnly
-                                ? undefined
-                                : t('common.enterNotesPlaceholder')
-                            }
-                            maxHeight="6rem"
-                            onChange={(v) =>
-                              setFieldValue(
-                                'violations',
-                                violationEntries.map((entry) =>
-                                  entry.code === violation.code
-                                    ? { ...entry, sanctionNotes: v }
-                                    : entry,
-                                ),
-                              )
-                            }
-                            className="mb-1"
-                            disabled={readOnly}
-                          />
-                          <ChoiceGroup
-                            id={`violationMeasure_${violation.code}`}
-                            name={`violationMeasure_${violation.code}`}
-                            inputType="checkbox"
-                            label={t(
-                              'forms.foreign_violation.recommendedMeasureCode',
+                            style={{ marginLeft: '1.5rem' }}
+                          >
+                            <NcrInfringementHint infringement={infringement} />
+                            <ChoiceGroup
+                              id={`violationSanction_${rowKey}`}
+                              name={`violationSanction_${rowKey}`}
+                              inputType="radio"
+                              label={t('forms.foreign_violation.sanctionCode')}
+                              value={
+                                readOnly
+                                  ? (violation.sanctionCode ?? '')
+                                  : [violation.sanctionCode ?? '']
+                              }
+                              required={!readOnly}
+                              items={sanctionOptions.map((opt) => ({
+                                id: `violationSanction_${rowKey}_${opt.value}`,
+                                label: t(opt.labelKey),
+                                value: opt.value,
+                                disabled: readOnly,
+                              }))}
+                              onChange={(val) => {
+                                if (readOnly) return;
+                                const newVal = Array.isArray(val)
+                                  ? val[0]
+                                  : val;
+                                setFieldValue(
+                                  'violations',
+                                  violationEntries.map((v) =>
+                                    v === violation
+                                      ? {
+                                          ...v,
+                                          sanctionCode: newVal,
+                                          // põhikaristus ei tohi korduda lisakaristusena
+                                          ...(v.additionalSanctionCodes && {
+                                            additionalSanctionCodes:
+                                              v.additionalSanctionCodes.filter(
+                                                (c) => c !== newVal,
+                                              ),
+                                          }),
+                                        }
+                                      : v,
+                                  ),
+                                );
+                              }}
+                            />
+                            {((violation.additionalSanctionCodes?.length ?? 0) >
+                              0 ||
+                              (infringement?.penaltiesImposed?.length ?? 0) >
+                                1) && (
+                              <ChoiceGroup
+                                id={`violationAdditionalSanctions_${rowKey}`}
+                                name={`violationAdditionalSanctions_${rowKey}`}
+                                inputType="checkbox"
+                                label={t(
+                                  'forms.foreign_violation.additionalSanctions',
+                                )}
+                                value={violation.additionalSanctionCodes ?? []}
+                                items={sanctionOptions
+                                  .filter(
+                                    (opt) =>
+                                      opt.value !== violation.sanctionCode,
+                                  )
+                                  .map((opt) => ({
+                                    id: `violationAdditionalSanction_${rowKey}_${opt.value}`,
+                                    label: t(opt.labelKey),
+                                    value: opt.value,
+                                    disabled: readOnly,
+                                  }))}
+                                onChange={(val) => {
+                                  if (readOnly) return;
+                                  const codes = (
+                                    Array.isArray(val) ? val : [val]
+                                  ).filter(
+                                    (x): x is string => typeof x === 'string',
+                                  );
+                                  setFieldValue(
+                                    'violations',
+                                    violationEntries.map((v) =>
+                                      v === violation
+                                        ? {
+                                            ...v,
+                                            additionalSanctionCodes: codes,
+                                          }
+                                        : v,
+                                    ),
+                                  );
+                                }}
+                              />
                             )}
-                            value={effectiveRecommendedMeasures(violation)}
-                            items={recommendedMeasureOptions.map((opt) => ({
-                              id: `violationMeasure_${violation.code}_${opt.value}`,
-                              label: t(opt.labelKey),
-                              value: opt.value,
-                              disabled: readOnly,
-                            }))}
-                            onChange={(val) => {
-                              if (readOnly) return;
-                              const next = (Array.isArray(val) ? val : [val]).filter(
-                                (x): x is string => typeof x === 'string',
-                              );
-                              const current = effectiveRecommendedMeasures(violation);
-                              const added = next.filter(
-                                (x) => !current.includes(x),
-                              );
-                              const newVal =
-                                added[added.length - 1] ??
-                                next[next.length - 1] ??
-                                'PUUDUVAD';
-                              setFieldValue(
-                                'violations',
-                                violationEntries.map((v) =>
-                                  v.code === violation.code
-                                    ? {
-                                        ...v,
-                                        recommendedMeasureCode: newVal,
-                                      }
-                                    : v,
-                                ),
-                              );
-                            }}
-                            className="mb-1"
-                          />
-                        </div>
-                      ))}
+                            <div className="mb-1">
+                              <NcrPenaltiesImposedHint
+                                infringement={infringement}
+                              />
+                            </div>
+                            <Textarea
+                              id={`violationSanctionNotes_${rowKey}`}
+                              label={t('forms.foreign_violation.sanctionNotes')}
+                              value={violation.sanctionNotes ?? ''}
+                              placeholder={
+                                readOnly
+                                  ? undefined
+                                  : t('common.enterNotesPlaceholder')
+                              }
+                              maxHeight="6rem"
+                              onChange={(v) =>
+                                setFieldValue(
+                                  'violations',
+                                  violationEntries.map((entry) =>
+                                    entry === violation
+                                      ? { ...entry, sanctionNotes: v }
+                                      : entry,
+                                  ),
+                                )
+                              }
+                              className="mb-1"
+                              disabled={readOnly}
+                            />
+                            <ChoiceGroup
+                              id={`violationMeasure_${rowKey}`}
+                              name={`violationMeasure_${rowKey}`}
+                              inputType="checkbox"
+                              label={t(
+                                'forms.foreign_violation.recommendedMeasureCode',
+                              )}
+                              value={effectiveRecommendedMeasures(violation)}
+                              items={recommendedMeasureOptions.map((opt) => ({
+                                id: `violationMeasure_${rowKey}_${opt.value}`,
+                                label: t(opt.labelKey),
+                                value: opt.value,
+                                disabled: readOnly,
+                              }))}
+                              onChange={(val) => {
+                                if (readOnly) return;
+                                const next = (
+                                  Array.isArray(val) ? val : [val]
+                                ).filter(
+                                  (x): x is string => typeof x === 'string',
+                                );
+                                const current =
+                                  effectiveRecommendedMeasures(violation);
+                                const added = next.filter(
+                                  (x) => !current.includes(x),
+                                );
+                                const newVal =
+                                  added[added.length - 1] ??
+                                  next[next.length - 1] ??
+                                  'PUUDUVAD';
+                                setFieldValue(
+                                  'violations',
+                                  violationEntries.map((v) =>
+                                    v === violation
+                                      ? {
+                                          ...v,
+                                          recommendedMeasureCode: newVal,
+                                        }
+                                      : v,
+                                  ),
+                                );
+                              }}
+                            />
+                            <NcrPenaltiesRequestedHint
+                              infringement={infringement}
+                            />
+                          </div>
+                        );
+                      })}
                     </div>
                   );
                 })}
@@ -1203,53 +1354,55 @@ export function ForeignViolationFormFields({
       <Card className="mb-1">
         <Card.Content>
           {violationCodes.length === 0 && (
-          <>
-          <ChoiceGroup
-            id="recommendedMeasureCode"
-            name="recommendedMeasureCode"
-            inputType="radio"
-            label={
-              <strong>
-                {t('forms.foreign_violation.recommendedMeasureCode')}
-              </strong>
-            }
-            value={
-              readOnly
-                ? ((values.recommendedMeasureCode as string) ?? '')
-                : [values.recommendedMeasureCode as string]
-            }
-            required={!readOnly}
-            items={recommendedMeasureOptions.map((opt) => ({
-              id: `recommendedMeasureCode_${opt.value}`,
-              label: t(opt.labelKey),
-              value: opt.value,
-              disabled: readOnly,
-            }))}
-            onChange={(val) => {
-              if (!readOnly) {
-                setFieldValue(
-                  'recommendedMeasureCode',
-                  Array.isArray(val) ? val[0] : val,
-                );
-              }
-            }}
-            className="mb-1"
-          />
-          {(values.recommendedMeasureCode as string) === 'MUU' && (
-            <div
-              className={`${isDesktop ? 'form-grid-desktop' : 'form-grid-mobile'} mb-1`}
-            >
-              <TextField
-                id="recommendedMeasureNotes"
-                label={t('forms.foreign_violation.recommendedMeasureNotes')}
-                value={(values.recommendedMeasureNotes as string) ?? ''}
-                onChange={(v) => setFieldValue('recommendedMeasureNotes', v)}
-                className={styles['full-span']}
-                disabled={readOnly}
+            <>
+              <ChoiceGroup
+                id="recommendedMeasureCode"
+                name="recommendedMeasureCode"
+                inputType="radio"
+                label={
+                  <strong>
+                    {t('forms.foreign_violation.recommendedMeasureCode')}
+                  </strong>
+                }
+                value={
+                  readOnly
+                    ? ((values.recommendedMeasureCode as string) ?? '')
+                    : [values.recommendedMeasureCode as string]
+                }
+                required={!readOnly}
+                items={recommendedMeasureOptions.map((opt) => ({
+                  id: `recommendedMeasureCode_${opt.value}`,
+                  label: t(opt.labelKey),
+                  value: opt.value,
+                  disabled: readOnly,
+                }))}
+                onChange={(val) => {
+                  if (!readOnly) {
+                    setFieldValue(
+                      'recommendedMeasureCode',
+                      Array.isArray(val) ? val[0] : val,
+                    );
+                  }
+                }}
+                className="mb-1"
               />
-            </div>
-          )}
-          </>
+              {(values.recommendedMeasureCode as string) === 'MUU' && (
+                <div
+                  className={`${isDesktop ? 'form-grid-desktop' : 'form-grid-mobile'} mb-1`}
+                >
+                  <TextField
+                    id="recommendedMeasureNotes"
+                    label={t('forms.foreign_violation.recommendedMeasureNotes')}
+                    value={(values.recommendedMeasureNotes as string) ?? ''}
+                    onChange={(v) =>
+                      setFieldValue('recommendedMeasureNotes', v)
+                    }
+                    className={styles['full-span']}
+                    disabled={readOnly}
+                  />
+                </div>
+              )}
+            </>
           )}
           <div className={isDesktop ? 'form-grid-desktop' : 'form-grid-mobile'}>
             <Textarea
@@ -1471,12 +1624,17 @@ export function ForeignViolationFormFields({
                 // võtab linnukese pärast saatmist maha; muudatuse korral
                 // märgitakse see uuesti. Ajalugu: notifications.outbound_log.
                 if (canNotifyCarrier) {
-                  setFieldValue('notifyCarrier', vals.includes('notifyCarrier'));
+                  setFieldValue(
+                    'notifyCarrier',
+                    vals.includes('notifyCarrier'),
+                  );
                 }
               }
             }}
           />
-          {((values.notificationHistory as NotificationHistoryEntry[] | undefined)?.length ?? 0) > 0 && (
+          {((
+            values.notificationHistory as NotificationHistoryEntry[] | undefined
+          )?.length ?? 0) > 0 && (
             <div className="mt-1">
               <Text element="p" modifiers="bold">
                 {t('forms.foreign_violation.notifications.historyTitle')}

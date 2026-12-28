@@ -1,0 +1,388 @@
+# X-tee EttevoteRiskiskoor (POST /xroad/provide/ettevote-riskiskoor).
+mode: mock-http
+constants:
+  LJVIS_RESQL: '{MOCK}/resql'
+tests:
+- name: puuduv X-Road-Client -> 403
+  request:
+    method: POST
+    path: /ljvis/xroad/provide/ettevote-riskiskoor
+    body: {}
+  expect:
+    status: 403
+  verify_mocks:
+  - url_matches: /xroad/provide/ettevote-riskiskoor
+    count: 0
+
+- name: registrikoodiga päring, skoor arvuna ja väljad snake_case kujul
+  setup:
+    mocks:
+    - url_matches: /xroad/provide/ettevote-riskiskoor
+      method: POST
+      status: 200
+      body:
+      - kokku: 1
+        registrikood: '10000001'
+        nimi: Testveod OÜ
+        riskiskoor: '125.5000'
+        riskiskooriVarv: Amber
+        arvutuseKuupaev: '2026-06-15'
+    - &log
+      url_matches: /xroad/log_integration
+      method: POST
+      status: 200
+      body: []
+  request:
+    method: POST
+    path: /ljvis/xroad/provide/ettevote-riskiskoor
+    headers:
+      x-road-client: EE/GOV/70000310/ljvis-test
+      content-type: application/json
+    body:
+      registrikood: ' 10000001 '
+  expect:
+    status: 200
+    body:
+      riskiskoorid:
+        item:
+        - registrikood: '10000001'
+          nimi: Testveod OÜ
+          riskiskoor: 125.5
+          riskiskoori_varv: Amber
+          arvutuse_kuupaev: '2026-06-15'
+      leht: 1
+      lehe_suurus: 100
+      kokku: 1
+  verify_mocks:
+  - url_matches: /xroad/provide/ettevote-riskiskoor
+    count: 1
+    body_matches:
+      registrikood: '10000001'
+  - url_matches: /xroad/log_integration
+    count: 1
+    body_matches:
+      service_code: xroad.provide.ettevote-riskiskoor
+      response_xml: '{"count":1}'
+      success: true
+
+- name: puuduv skoor jääb null-iks
+  setup:
+    mocks:
+    - url_matches: /xroad/provide/ettevote-riskiskoor
+      method: POST
+      status: 200
+      body:
+      - kokku: 1
+        registrikood: '10000002'
+        nimi: null
+        riskiskoor: null
+        riskiskooriVarv: Grey
+        arvutuseKuupaev: '2026-06-15'
+    - *log
+  request:
+    method: POST
+    path: /ljvis/xroad/provide/ettevote-riskiskoor
+    headers:
+      x-road-client: EE/GOV/70000310/ljvis-test
+      content-type: application/json
+    body:
+      registrikood: '10000002'
+  expect:
+    status: 200
+    body:
+      riskiskoorid:
+        item:
+        - registrikood: '10000002'
+          nimi: null
+          riskiskoor: null
+          riskiskoori_varv: Grey
+          arvutuse_kuupaev: '2026-06-15'
+      leht: 1
+      lehe_suurus: 100
+      kokku: 1
+
+- name: tühi {} keha = kõik ettevõtted
+  setup:
+    mocks:
+    - &all
+      url_matches: /xroad/provide/ettevote-riskiskoor
+      method: POST
+      status: 200
+      body: []
+    - *log
+  request:
+    method: POST
+    path: /ljvis/xroad/provide/ettevote-riskiskoor
+    headers:
+      x-road-client: EE/GOV/70000310/ljvis-test
+      content-type: application/json
+    body: {}
+  expect:
+    status: 200
+    body:
+      riskiskoorid:
+        item: []
+      leht: 1
+      lehe_suurus: 100
+      kokku: 0
+  verify_mocks: &verify_all
+  - url_matches: /xroad/provide/ettevote-riskiskoor
+    count: 1
+    body_matches:
+      registrikood: ''
+      riskiskoori_varv: ''
+      limit: 100
+      offset: 0
+
+- name: keha puudub = kõik ettevõtted
+  setup:
+    mocks:
+    - *all
+    - *log
+  request:
+    method: POST
+    path: /ljvis/xroad/provide/ettevote-riskiskoor
+    headers:
+      x-road-client: EE/GOV/70000310/ljvis-test
+      content-type: application/json
+  expect:
+    status: 200
+  verify_mocks: *verify_all
+
+- name: null registrikood = kõik ettevõtted
+  setup:
+    mocks:
+    - *all
+    - *log
+  request:
+    method: POST
+    path: /ljvis/xroad/provide/ettevote-riskiskoor
+    headers:
+      x-road-client: EE/GOV/70000310/ljvis-test
+      content-type: application/json
+    body:
+      registrikood: null
+  expect:
+    status: 200
+  verify_mocks: *verify_all
+
+- name: tühikutest koosnev registrikood = kõik ettevõtted
+  setup:
+    mocks:
+    - *all
+    - *log
+  request:
+    method: POST
+    path: /ljvis/xroad/provide/ettevote-riskiskoor
+    headers:
+      x-road-client: EE/GOV/70000310/ljvis-test
+      content-type: application/json
+    body:
+      registrikood: '   '
+  expect:
+    status: 200
+  verify_mocks: *verify_all
+
+- name: vale formaat -> 400, Resql-i ei kutsuta
+  request:
+    method: POST
+    path: /ljvis/xroad/provide/ettevote-riskiskoor
+    headers:
+      x-road-client: EE/GOV/70000310/ljvis-test
+      content-type: application/json
+    body:
+      registrikood: '1000 0001;'
+  expect:
+    status: 400
+    body:
+      error: INVALID_PARAMETER
+      message: registrikood must be 1-20 letters, digits or hyphens
+  verify_mocks:
+  - url_matches: /xroad/provide/ettevote-riskiskoor
+    count: 0
+
+- name: üle 20 märgi -> 400
+  request:
+    method: POST
+    path: /ljvis/xroad/provide/ettevote-riskiskoor
+    headers:
+      x-road-client: EE/GOV/70000310/ljvis-test
+      content-type: application/json
+    body:
+      registrikood: '123456789012345678901'
+  expect:
+    status: 400
+  verify_mocks:
+  - url_matches: /xroad/provide/ettevote-riskiskoor
+    count: 0
+
+- name: arvuna saadetud registrikood -> 400 (väli peab olema string)
+  request:
+    method: POST
+    path: /ljvis/xroad/provide/ettevote-riskiskoor
+    headers:
+      x-road-client: EE/GOV/70000310/ljvis-test
+      content-type: application/json
+    body:
+      registrikood: 12345678
+  expect:
+    status: 400
+  verify_mocks:
+  - url_matches: /xroad/provide/ettevote-riskiskoor
+    count: 0
+
+- name: Resql 500 -> 500 SERVER_ERROR ja logikirje success=false
+  setup:
+    mocks:
+    - url_matches: /xroad/provide/ettevote-riskiskoor
+      method: POST
+      status: 500
+      body:
+        message: relation risk.company_risk_score does not exist
+    - *log
+  request:
+    method: POST
+    path: /ljvis/xroad/provide/ettevote-riskiskoor
+    headers:
+      x-road-client: EE/GOV/70000310/ljvis-test
+      content-type: application/json
+    body:
+      registrikood: '10000001'
+  expect:
+    status: 500
+    body:
+      error: SERVER_ERROR
+      message: Internal error
+  verify_mocks:
+  - url_matches: /xroad/log_integration
+    count: 1
+    body_matches:
+      success: false
+      error_message: Resql HTTP 500
+
+- name: kehaga päring ilma JSON Content-Type'ita -> 400, mitte kõik ettevõtted
+  setup:
+    mocks:
+    - *all
+    - *log
+  request:
+    method: POST
+    path: /ljvis/xroad/provide/ettevote-riskiskoor
+    headers:
+      x-road-client: EE/GOV/70000310/ljvis-test
+      content-type: text/plain
+      content-length: '30'
+  expect:
+    status: 400
+    body_contains: Content-Type
+  verify_mocks:
+  - url_matches: /xroad/provide/ettevote-riskiskoor
+    count: 0
+
+- name: värvi järgi teine leht, tühja lehe korral jääb koguarv alles
+  setup:
+    mocks:
+    - url_matches: /xroad/provide/ettevote-riskiskoor
+      method: POST
+      status: 200
+      body: [{kokku: 7, registrikood: null, nimi: null, riskiskoor: null, riskiskooriVarv: null, arvutuseKuupaev: null}]
+    - *log
+  request:
+    method: POST
+    path: /ljvis/xroad/provide/ettevote-riskiskoor
+    headers:
+      x-road-client: EE/GOV/70000310/ljvis-test
+      content-type: application/json
+    body: {riskiskoori_varv: Red, leht: 3, lehe_suurus: 50}
+  expect:
+    status: 200
+    body:
+      riskiskoorid:
+        item: []
+      leht: 3
+      lehe_suurus: 50
+      kokku: 7
+  verify_mocks:
+  - url_matches: /xroad/provide/ettevote-riskiskoor
+    count: 1
+    body_matches:
+      registrikood: ''
+      riskiskoori_varv: Red
+      limit: 50
+      offset: 100
+
+- name: tundmatu värvikood -> 400
+  setup:
+    mocks:
+    - *all
+    - *log
+  request:
+    method: POST
+    path: /ljvis/xroad/provide/ettevote-riskiskoor
+    headers:
+      x-road-client: EE/GOV/70000310/ljvis-test
+      content-type: application/json
+    body: {riskiskoori_varv: Yellow}
+  expect:
+    status: 400
+    body_contains: riskiskoori_varv
+  verify_mocks:
+  - url_matches: /xroad/provide/ettevote-riskiskoor
+    count: 0
+
+- name: leht 0 -> 400
+  setup:
+    mocks:
+    - *all
+    - *log
+  request:
+    method: POST
+    path: /ljvis/xroad/provide/ettevote-riskiskoor
+    headers:
+      x-road-client: EE/GOV/70000310/ljvis-test
+      content-type: application/json
+    body: {leht: 0}
+  expect:
+    status: 400
+    body_contains: leht must
+  verify_mocks:
+  - url_matches: /xroad/provide/ettevote-riskiskoor
+    count: 0
+
+- name: murdarvuline leht -> 400
+  setup:
+    mocks:
+    - *all
+    - *log
+  request:
+    method: POST
+    path: /ljvis/xroad/provide/ettevote-riskiskoor
+    headers:
+      x-road-client: EE/GOV/70000310/ljvis-test
+      content-type: application/json
+    body: {leht: 1.5}
+  expect:
+    status: 400
+    body_contains: leht must
+  verify_mocks:
+  - url_matches: /xroad/provide/ettevote-riskiskoor
+    count: 0
+
+- name: üle 1000 ettevõtte lehel -> 400
+  setup:
+    mocks:
+    - *all
+    - *log
+  request:
+    method: POST
+    path: /ljvis/xroad/provide/ettevote-riskiskoor
+    headers:
+      x-road-client: EE/GOV/70000310/ljvis-test
+      content-type: application/json
+    body: {lehe_suurus: 1001}
+  expect:
+    status: 400
+    body_contains: lehe_suurus must
+  verify_mocks:
+  - url_matches: /xroad/provide/ettevote-riskiskoor
+    count: 0

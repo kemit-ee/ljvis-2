@@ -4,6 +4,28 @@
 
 ## 2026-12-28
 
+### Välisriigi rikkumise kontrollkaart: NCR-teate andmed on kaardil näha
+
+- NCR-teatest loodud kaardil on väljade all väikeses hallis kirjas teates olnud algne väärtus („NCR: …“), nii muutmisel kui ka vaatamisel. Kui ametnik välja muudab, jääb algne väärtus nähtavale.
+- Näha on ka teate andmed, millel kaardil oma välja ei ole: teate number ja aeg, päringu allikas ja eesmärk, kontrolli tulemus, kergema rikkumise kuupäev, rikkumise ja selle tuvastamise kuupäev, edasikaebamise võimalus ning kõik määratud ja taotletud karistused koos tunnuse, kuupäevade, täitmise ja kestusega.
+- Kui teates on ühe rikkumise eest määratud mitu karistust, kantakse kaardile kõik, mitte ainult esimene. Lisakaristused on ka väljatrükil. See kehtib uutele kaartidele.
+- Kaardi seos NCR-teatega kadus varem esimesel salvestamisel. Nüüd see säilib ja varem salvestatud kaartidel leitakse seos üles.
+
+### Tegevusloa kontroll (CTUD): vastusest saab luua koondkontrollkaardi
+
+- Kui väljuva päringu vastuses on ettevõte leitud, on lehel nupp „Loo koondkontrollkaart“. Uue kaardi üldosas on ette täidetud ettevõtte nimi, riik, aadress, tegevusloa või ärakirja number ning päringus olnud sõiduki number ja riik. Kõiki välju saab muuta.
+- Kui vastuses on mitu ärakirja ja päringus numbrit ei olnud, jääb loa number tühjaks ja ametnik valib selle ise.
+
+### Meeskonnaliikme kontrollkaart: „Rakendatakse“ ja sõidumeeriku liik tulevad autojuhi kaardilt
+
+- Autojuhi sõidu- ja puhkeaja kaardil tehtud märge „Rakendatakse“ ja sõidumeeriku liik kanduvad meeskonnaliikme kaardile. Päevade arve üle ei kanta.
+- Kui ametnik on meeskonnaliikme kaardile sisestanud teise väärtuse, seda üle ei kirjutata.
+
+### X-tee: uus teenus veoettevõtte riskiskoori küsimiseks
+
+- Teenus `EttevoteRiskiskoor` tagastab registrikoodi järgi ettevõtte nime, riskiskoori, skoori värvi ERRU koodina ja arvutuse kuupäeva. Ilma registrikoodita tagastatakse kõik ettevõtted, kellele on skoor arvutatud, ja värvikoodi järgi saab küsida näiteks ainult punased. Vastus on lehekülgede kaupa (vaikimisi 100, kuni 1000 ettevõtet lehel).
+- Teenus on ka arendaja-mockis väljamõeldud ettevõtetega, et liidestuja saaks lehti ja värvi järgi küsimist enne kasutuselevõttu proovida.
+
 ### Välisriigi rikkumise kontrollkaart: hoiatus tõenäolise duplikaadi kohta
 
 - Hoiatus ilmub, kui süsteemis on juba kontrollkaart, millel on sama teate saatnud riik, kontrolli kuupäev, sõiduki registreerimisnumber ja samad rikkumised (koodid ja kergemate rikkumiste arv). Ettevõtte registrikoodi enam ei nõuta, seega töötab hoiatus ka korduvast NCR-teatest loodud kaardil.

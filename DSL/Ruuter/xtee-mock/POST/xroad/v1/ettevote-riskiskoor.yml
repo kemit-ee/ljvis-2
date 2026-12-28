@@ -1,0 +1,155 @@
+declaration:
+  internal: false
+  returns: []
+  version: '1.0'
+  description: 'EttevoteRiskiskoor: sünteetiline mock. Valideerimine ja vastuse kaardistus päris workflow''st POST/xroad/provide/ettevote-riskiskoor.yml.
+    X-Mock-Scenario: empty või server-error.'
+  namespace: xtee-mock
+  allowlist:
+    headers:
+    - field: content-type
+      required: false
+    - field: content-length
+      required: false
+    - field: transfer-encoding
+      required: false
+    - field: x-road-client
+      required: false
+    - field: x-mock-scenario
+      required: false
+    body:
+    - field: lehe_suurus
+      type: number
+      required: false
+    - field: leht
+      type: number
+      required: false
+    - field: registrikood
+      type: string
+      required: false
+    - field: riskiskoori_varv
+      type: string
+      required: false
+    params: []
+assignParams:
+  assign:
+    registrikood: ${(incoming.body.registrikood || '').trim()}
+    riskiskoori_varv: ${(incoming.body.riskiskoori_varv || '').trim()}
+    leht: ${incoming.body.leht ?? 1}
+    lehe_suurus: ${incoming.body.lehe_suurus ?? 100}
+    start_time: ${new Date().getTime()}
+    xroad_client: ${incoming.headers['x-road-client']}
+    has_body: ${Number(incoming.headers['content-length'] || 0) > 0 || !!incoming.headers['transfer-encoding']}
+    is_json: ${(incoming.headers['content-type'] || '').toLowerCase().indexOf('application/json') === 0}
+  next: checkContentType
+checkContentType:
+  switch:
+  - condition: ${has_body && !is_json}
+    next: returnInvalidContentType
+  next: validateInput
+validateInput:
+  switch:
+  - condition: ${registrikood !== '' && !(/^[A-Za-z0-9-]{1,20}$/.test(registrikood))}
+    next: returnInvalidRegistrikood
+  - condition: ${riskiskoori_varv !== '' && ['Grey', 'Green', 'Amber', 'Red'].indexOf(riskiskoori_varv) === -1}
+    next: returnInvalidVarv
+  - condition: ${!Number.isInteger(leht) || leht < 1 || leht > 1000000}
+    next: returnInvalidLeht
+  - condition: ${!Number.isInteger(lehe_suurus) || lehe_suurus < 1 || lehe_suurus > 1000}
+    next: returnInvalidLeheSuurus
+  next: queryRiskiskoorid
+queryRiskiskoorid:
+  assign:
+    queryResult:
+      response:
+        status: '${incoming.headers[''x-mock-scenario''] === ''server-error'' ? 500 : 200}'
+        body: '${(function(all) {var page = all.slice((leht - 1) * lehe_suurus, leht * lehe_suurus).map(function(r)
+          {return Object.assign({kokku: all.length}, r);}); return page.length > 0 ? page : [{kokku: all.length,
+          registrikood: null}];})((incoming.headers[''x-mock-scenario''] === ''empty'' ? [] : [{"registrikood":
+          "00000001", "nimi": "Mockvedaja O\u00dc", "riskiskoor": "312.5000", "riskiskooriVarv": "Red", "arvutuseKuupaev":
+          "2026-06-15"}, {"registrikood": "00000002", "nimi": "Mock Kaubavedu AS", "riskiskoor": "150.5000", "riskiskooriVarv":
+          "Amber", "arvutuseKuupaev": "2026-06-15"}, {"registrikood": "00000003", "nimi": "Mock Transport O\u00dc",
+          "riskiskoor": "45.5000", "riskiskooriVarv": "Green", "arvutuseKuupaev": "2026-06-14"}, {"registrikood":
+          "00000004", "nimi": "Mock Logistika O\u00dc", "riskiskoor": "275.2500", "riskiskooriVarv": "Red", "arvutuseKuupaev":
+          "2026-06-15"}, {"registrikood": "00000005", "nimi": null, "riskiskoor": "120.7500", "riskiskooriVarv":
+          "Amber", "arvutuseKuupaev": "2026-06-13"}, {"registrikood": "00000006", "nimi": "Mock Reisid O\u00dc",
+          "riskiskoor": null, "riskiskooriVarv": "Grey", "arvutuseKuupaev": "2026-06-15"}, {"registrikood": "00000007",
+          "nimi": "Mock Ekspress AS", "riskiskoor": "230.5000", "riskiskooriVarv": "Red", "arvutuseKuupaev": "2026-06-12"}]).filter(function(r)
+          {return (registrikood === '''' || r.registrikood === registrikood) && (riskiskoori_varv === '''' || r.riskiskooriVarv
+          === riskiskoori_varv) && (registrikood !== '''' || riskiskoori_varv !== '''' || r.riskiskoor !== null);}))}'
+  next: checkQueryStatus
+checkQueryStatus:
+  switch:
+  - condition: ${queryResult.response.status < 200 || queryResult.response.status >= 300}
+    next: logFailure
+  next: buildItems
+buildItems:
+  assign:
+    kokku: ${((queryResult.response.body || [])[0] || {}).kokku || 0}
+    mapped_items: "${(queryResult.response.body || []).filter(function(source) { return source.registrikood != null;\
+      \ }).map(function(source) {\n  var row = {};\n  Object.keys(source).forEach(function(key) { row[key.replace(/[A-Z]/g,\
+      \ function(c) { return \"_\" + c.toLowerCase(); })] = source[key]; });\n  return {\n    registrikood: row.registrikood,\n\
+      \    nimi: row.nimi == null ? null : row.nimi,\n    riskiskoor: row.riskiskoor == null ? null : Number(row.riskiskoor),\n\
+      \    riskiskoori_varv: row.riskiskoori_varv,\n    arvutuse_kuupaev: row.arvutuse_kuupaev\n  };\n})}"
+  next: logSuccess
+logSuccess:
+  assign:
+    logResult:
+      response:
+        status: '${incoming.headers[''x-mock-scenario''] === ''server-error'' ? 500 : 200}'
+        body: ${[]}
+  next: returnSuccess
+returnSuccess:
+  status: 200
+  wrapper: false
+  return: '${({riskiskoorid: {item: mapped_items}, leht: leht, lehe_suurus: lehe_suurus, kokku: Number(kokku)})}'
+  next: end
+logFailure:
+  assign:
+    logResult:
+      response:
+        status: '${incoming.headers[''x-mock-scenario''] === ''server-error'' ? 500 : 200}'
+        body: ${[]}
+  next: returnServerError
+returnServerError:
+  status: 500
+  wrapper: false
+  return:
+    error: SERVER_ERROR
+    message: Internal error
+  next: end
+returnInvalidRegistrikood:
+  status: 400
+  wrapper: false
+  return:
+    error: INVALID_PARAMETER
+    message: registrikood must be 1-20 letters, digits or hyphens
+  next: end
+returnInvalidContentType:
+  status: 400
+  wrapper: false
+  return:
+    error: INVALID_PARAMETER
+    message: Content-Type must be application/json
+  next: end
+returnInvalidVarv:
+  status: 400
+  wrapper: false
+  return:
+    error: INVALID_PARAMETER
+    message: 'riskiskoori_varv must be one of: Grey, Green, Amber, Red'
+  next: end
+returnInvalidLeht:
+  status: 400
+  wrapper: false
+  return:
+    error: INVALID_PARAMETER
+    message: leht must be an integer between 1 and 1000000
+  next: end
+returnInvalidLeheSuurus:
+  status: 400
+  wrapper: false
+  return:
+    error: INVALID_PARAMETER
+    message: lehe_suurus must be an integer between 1 and 1000
+  next: end

@@ -20,16 +20,16 @@ dokumentides. Uue integratsiooni lisamisel kasuta [malli](mall.md); versiooniree
 ## 1. X-tee pakutavad teenused
 
 ### 1.1 Liidese kirjeldus
-LJVIS 2 pakub X-tee kaudu kuut teenust: `IsikuKontroll`, `IsikuEttevoteKontrollid`, `ErakorralineYVquery`,
-`ErakorralineYVconfirm`, `RegisterJobInspection` (v1) ja `RegisterJobInspection_v3`.
-Pakkuja: `EE/GOV/70001231/ljvis2` (dev `ee-dev`, test `ee-test`). Tarbijad: Transpordiamet, MNT, Tööinspektsioon.
+LJVIS 2 pakub X-tee kaudu seitset teenust: `IsikuKontroll`, `IsikuEttevoteKontrollid`, `ErakorralineYVquery`,
+`ErakorralineYVconfirm`, `RegisterJobInspection` (v1), `RegisterJobInspection_v3` ja [`EttevoteRiskiskoor`](../xtee/11-ettevote-riskiskoor.md).
+Pakkuja: `EE/GOV/70001231/ljvis2` (dev `ee-dev`, test `ee-test`). Tarbijad: Transpordiamet, MNT, Tööinspektsioon, PPA.
 Voog: tarbija → tema turvaserver → LJVIS 2 turvaserver → `ruuter-internal` (`/ljvis/xroad/provide/*`) → Resql → PostgreSQL.
 Avalik Nginx neid teid ei serveeri.
 - Kirjeldus: [publikatsioonijuhend](../xtee/00-xtee-teenused-publikatsiooni-juhend.md), [liidestumine](../developer/integration.md), [teenused](../developer/services.md)
 - Leping: [`XroadOpenapi.yaml`](../xtee/XroadOpenapi.yaml)
 
 ### 1.2 Testid ja veahaldus
-- Testid: Newman `xroad-provide-query`, `xroad-provide-write`; mock-skeem [`DSL-mock-tests/xtee.test.yml`](../../DSL-mock-tests/xtee.test.yml);
+- Testid: DSL-test `DSL-tests-internal/xroad/ettevote-riskiskoor.test.yml`; Newman `xroad-provide-query`, `xroad-provide-write`; mock-skeem [`DSL-mock-tests/xtee.test.yml`](../../DSL-mock-tests/xtee.test.yml);
   arendaja-mock ja kollektsioon ([developer/](../developer/README.md), `scripts/test-xtee-mock.sh`); [X-tee testprotokoll](../xtee/08-testprotokoll.md).
 - Vead: `MISSING_PARAMETER`/`INVALID_PARAMETER`/`MISSING_HEADER` (400), `FORBIDDEN` (403, `X-Road-Client` puudub), `NOT_FOUND` (404),
   `SERVER_ERROR` (500); kuju `{"error","message"}` ([errors.md](../developer/errors.md)).

@@ -2,7 +2,7 @@
 
 Dokument kirjeldab kõiki LJVIS2 alamsüsteemi poolt pakutavaid X-tee teenuseid: teenuse kood, sisendid, väljundid, näidispäringud ja turvaserveri admin juhend.
 
-Masinloetav OpenAPI 3.0.3 leping (kuus LJVIS2 teenust, sh näidis sisendid/väljundid iga vastuskoodi kohta): [XroadOpenapi.yaml](XroadOpenapi.yaml).
+Masinloetav OpenAPI 3.0.3 leping (seitse LJVIS2 teenust, sh näidis sisendid/väljundid iga vastuskoodi kohta): [XroadOpenapi.yaml](XroadOpenapi.yaml).
 Andmejälgija (AJ) teenusel `findUsage` on eraldi leping: [FindUsageOpenapi.yaml](FindUsageOpenapi.yaml).
 Sama sisu on turvaserverile kättesaadav ka otse Ruuter.internal-i kaudu (vt [4.8](#48-openapi-kirjelduse-registreerimine-turvaserveris)) — turvaserver saab selle URL-i teenuse kirjeldusena registreerida ja lepingut automaatselt uuendada.
 Sünteetiliste testandmetega mocki leping on eraldi failis [../developer/xtee-openapi.yaml](../developer/xtee-openapi.yaml).
@@ -37,6 +37,7 @@ Teenuste testid ja nende tulemused: [X-tee testprotokoll](08-testprotokoll.md).
 | 7 | `findUsage` (AJ) — otspunkt `/v2/findUsage` | GET | `/ljvis/xroad/v2/findUsage` | v2 | eesti.ee Andmejälgija |
 | 8 | `findUsage` (AJ) — otspunkt `/v2/usagePeriod` | GET | `/ljvis/xroad/v2/usagePeriod` | v2 | eesti.ee Andmejälgija |
 | 9 | `findUsage` (AJ) — otspunkt `/v2/heartbeat` | GET | `/ljvis/xroad/v2/heartbeat` | v2 | eesti.ee Andmejälgija |
+| 10 | `EttevoteRiskiskoor` | POST | `/ljvis/xroad/provide/ettevote-riskiskoor` | v1 | PPA (Apollo) |
 
 Read 7–9 on **üks** X-tee REST teenus koodiga `findUsage` kolme otspunktiga (AJ protokoll §6), mitte kolm eraldi teenust.
 
@@ -541,6 +542,50 @@ Andmebaasi rikke korral:
 
 ---
 
+### 3.10 EttevoteRiskiskoor
+
+**DSL:** `DSL/Ruuter.internal/ljvis/POST/xroad/provide/ettevote-riskiskoor.yml`
+
+Tagastab veoettevõtte viimase riskiskoori (PPA süsteem Apollo). Read-only. Täielik kirjeldus: [11-ettevote-riskiskoor.md](11-ettevote-riskiskoor.md).
+
+#### Sisendid
+
+| Väli | Tüüp | Kohustuslik | Kirjeldus |
+|---|---|---|---|
+| `X-Road-Client` (header) | string | Jah | Tarbija identiteet |
+| `registrikood` (body) | string | Ei | 1–20 tähte, numbrit või sidekriipsu. Puudub või tühi = kõik ettevõtted, kellele on skoor arvutatud |
+| `riskiskoori_varv` (body) | string | Ei | ERRU värvikood `Grey` / `Green` / `Amber` / `Red`, nt `Red` = ainult punased |
+| `leht` (body) | integer | Ei | Lehe number, vaikimisi 1 |
+| `lehe_suurus` (body) | integer | Ei | Ettevõtteid lehel, 1–1000, vaikimisi 100 |
+
+#### Väljundid
+
+| Väli | Tüüp | Kirjeldus |
+|---|---|---|
+| `riskiskoorid.item[]` | array | Ettevõtted registrikoodi järjekorras |
+| `.registrikood` | string | Registrikood |
+| `.nimi` | string\|null | Ettevõtte nimi |
+| `.riskiskoor` | number\|null | Riskiskoor |
+| `.riskiskoori_varv` | string | `Grey` / `Green` / `Amber` / `Red` (ERRU) |
+| `.arvutuse_kuupaev` | string | Arvutuse kuupäev (Europe/Tallinn) |
+| `leht`, `lehe_suurus`, `kokku` | integer | Lehe number, lehe suurus ja leitud ettevõtete koguarv |
+
+#### Näidispäring
+
+```bash
+curl -X POST https://<turvaserver>/r1/EE/GOV/70001231/ljvis2/EttevoteRiskiskoor/v1 \
+  -H "Content-Type: application/json" \
+  -H "X-Road-Client: <instance>/<memberClass>/<memberCode>/<subsystem>" \
+  -d '{"registrikood": "12345678"}'
+```
+
+**Vastus (HTTP 200):**
+```json
+{"riskiskoorid": {"item": [{"registrikood": "12345678", "nimi": "OÜ Kiirkaubaveos", "riskiskoor": 125.5, "riskiskoori_varv": "Amber", "arvutuse_kuupaev": "2026-06-15"}]}, "leht": 1, "lehe_suurus": 100, "kokku": 1}
+```
+
+---
+
 ## 4. Turvaserveri admin juhend (REST)
 
 ### 4.1 Ülevaade
@@ -590,6 +635,7 @@ http://ruuter-internal:8080/ljvis/xroad/provide/isiku-kontroll
 | `ErakorralineYVconfirm` | POST | `/ljvis/xroad/provide/erakorraline-yv-confirm` |
 | `RegisterJobInspection` | POST | `/ljvis/xroad/provide/register-job-inspection` |
 | `RegisterJobInspection_v3` | POST | `/ljvis/xroad/provide/register-job-inspection-v3` |
+| `EttevoteRiskiskoor` | POST | `/ljvis/xroad/provide/ettevote-riskiskoor` |
 | `findUsage` (AJ) — `/v2/findUsage` | GET | `/ljvis/xroad/v2/findUsage` |
 | `findUsage` (AJ) — `/v2/usagePeriod` | GET | `/ljvis/xroad/v2/usagePeriod` |
 | `findUsage` (AJ) — `/v2/heartbeat` | GET | `/ljvis/xroad/v2/heartbeat` |
@@ -654,7 +700,7 @@ curl -v -X POST "https://<turvaserver>/r1/EE/GOV/70001231/ljvis2/IsikuKontroll/v
 
 ### 4.8 OpenAPI kirjelduse registreerimine turvaserveris
 
-**DSL:** `DSL/Ruuter.internal/ljvis/GET/xroad/provide/openapi.yml` (kuus LJVIS2 teenust) ja `DSL/Ruuter.internal/ljvis/GET/xroad/v2/openapi.yml` (AJ teenus `findUsage`, allikas [FindUsageOpenapi.yaml](FindUsageOpenapi.yaml), URL `…/ljvis/xroad/v2/openapi`)
+**DSL:** `DSL/Ruuter.internal/ljvis/GET/xroad/provide/openapi.yml` (seitse LJVIS2 teenust) ja `DSL/Ruuter.internal/ljvis/GET/xroad/v2/openapi.yml` (AJ teenus `findUsage`, allikas [FindUsageOpenapi.yaml](FindUsageOpenapi.yaml), URL `…/ljvis/xroad/v2/openapi`)
 
 Sama Ruuter.internal komponent serveerib [XroadOpenapi.yaml](XroadOpenapi.yaml) sisu GET-päringu peale JSON-kujul (`Content-Type: application/json`, ilma Ruuteri `{"response": …}` ümbriseta) — sisuliselt sama dokument, mida Swagger UI/Editor ja turvaserver otse parsivad. Turvaserver saab selle URL-i registreerida REST-teenuse **kirjeldusena** ja lepingut sealt automaatselt värskendada, selle asemel et OpenAPI faili käsitsi üles laadida.
 
@@ -662,7 +708,7 @@ Sama Ruuter.internal komponent serveerib [XroadOpenapi.yaml](XroadOpenapi.yaml) 
 
 | Leping | Kirjelduse URL |
 |---|---|
-| Kuus LJVIS2 teenust ([XroadOpenapi.yaml](XroadOpenapi.yaml)) | `https://ljvis2dev.xtpnl.kemitaws.ee/ljvis/xroad/provide/openapi` |
+| Seitse LJVIS2 teenust ([XroadOpenapi.yaml](XroadOpenapi.yaml)) | `https://ljvis2dev.xtpnl.kemitaws.ee/ljvis/xroad/provide/openapi` |
 | Andmejälgija teenus `findUsage` ([FindUsageOpenapi.yaml](FindUsageOpenapi.yaml)) | `https://ljvis2dev.xtpnl.kemitaws.ee/ljvis/xroad/v2/openapi` |
 
 TEST-is ja PRELIVE-is on sama tee vastava keskkonna hostil ([4.2](#42-sihtaadress)).

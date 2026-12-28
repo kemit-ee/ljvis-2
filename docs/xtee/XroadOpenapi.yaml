@@ -4,7 +4,7 @@ info:
   version: 1.0.0
   description: >
     LJVIS2 alamsüsteemi poolt pakutavate X-tee teenuste ametlik leping (production).
-    Vastab dokumendis 00-xtee-teenused-publikatsiooni-juhend.md kirjeldatud kuuele
+    Vastab dokumendis 00-xtee-teenused-publikatsiooni-juhend.md kirjeldatud seitsmele
     LJVIS2 teenusele. Andmejälgija (AJ) teenus findUsage on eraldi lepingus
     FindUsageOpenapi.yaml. Iga tarbija pöördub oma turvaserveri kaudu - vt server-URL-id allpool
     ja asenda {securityserver} enda turvaserveriga.
@@ -543,5 +543,99 @@ paths:
               example:
                 error: FORBIDDEN
                 message: 'X-Road-Client header is missing or has invalid format (expected: instance/memberClass/memberCode/subsystem)'
+        '500':
+          $ref: '#/components/responses/ServerError'
+  /EttevoteRiskiskoor/v1:
+    post:
+      operationId: EttevoteRiskiskoor
+      summary: EttevoteRiskiskoor - veoettevõtete riskiskoorid
+      description: >
+        Read-only, tarbija PPA (Apollo). Registrikoodiga tagastab ettevõtte viimase riskiskoori, ilma registrikoodita
+        kõik ettevõtted, kelle viimasel arvutusel on skoor olemas (järjestatud registrikoodi järgi).
+        Värvi järgi saab küsida näiteks ainult punased ettevõtted. Vastus on alati lehekülgede kaupa.
+        Värv on ERRU kood (Grey/Green/Amber/Red), arvutuse kuupäev Eesti ajavööndis.
+      x-provider-path: /ljvis/xroad/provide/ettevote-riskiskoor
+      parameters:
+        - $ref: '#/components/parameters/XRoadClient'
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                registrikood:
+                  type: string
+                  nullable: true
+                  description: 1-20 tähte, numbrit või sidekriipsu. Puudub, null või tühi = kõik ettevõtted.
+                riskiskoori_varv:
+                  type: string
+                  nullable: true
+                  enum: [Grey, Green, Amber, Red, null]
+                  description: ERRU värvikood. Grey tagastab kontrollimata ettevõtted (skoor puudub).
+                leht: {type: integer, minimum: 1, maximum: 1000000, default: 1}
+                lehe_suurus: {type: integer, minimum: 1, maximum: 1000, default: 100}
+            examples:
+              ettevote:
+                value: {registrikood: '12345678'}
+              koik:
+                value: {}
+              punased:
+                value: {riskiskoori_varv: Red, leht: 1, lehe_suurus: 100}
+      responses:
+        '200':
+          description: Riskiskooride loend (tühi array = tundmatu registrikood või skoore pole)
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  riskiskoorid:
+                    type: object
+                    properties:
+                      item:
+                        type: array
+                        items:
+                          type: object
+                          properties:
+                            registrikood: {type: string}
+                            nimi: {type: string, nullable: true}
+                            riskiskoor: {type: number, nullable: true}
+                            riskiskoori_varv: {type: string, enum: [Grey, Green, Amber, Red]}
+                            arvutuse_kuupaev: {type: string, format: date}
+                  leht: {type: integer}
+                  lehe_suurus: {type: integer}
+                  kokku: {type: integer, description: Leitud ettevõtete arv kõigil lehtedel}
+              example:
+                riskiskoorid:
+                  item:
+                    - registrikood: '12345678'
+                      nimi: OÜ Kiirkaubaveos
+                      riskiskoor: 125.5
+                      riskiskoori_varv: Amber
+                      arvutuse_kuupaev: '2026-06-15'
+                leht: 1
+                lehe_suurus: 100
+                kokku: 1
+        '400':
+          description: INVALID_PARAMETER (või Ruuteri tüübiviga, kui registrikood pole string)
+          content:
+            application/json:
+              schema:
+                type: object
+                properties: {error: {type: string}, message: {type: string}}
+              examples:
+                invalid:
+                  value: {error: INVALID_PARAMETER, message: 'registrikood must be 1-20 letters, digits or hyphens'}
+                varv:
+                  value: {error: INVALID_PARAMETER, message: 'riskiskoori_varv must be one of: Grey, Green, Amber, Red'}
+                leht:
+                  value: {error: INVALID_PARAMETER, message: leht must be an integer between 1 and 1000000}
+                lehe_suurus:
+                  value: {error: INVALID_PARAMETER, message: lehe_suurus must be an integer between 1 and 1000}
+                type:
+                  value: {error: 'Field type mismatch in body: registrikood expected string, got number'}
+        '403':
+          $ref: '#/components/responses/Forbidden'
         '500':
           $ref: '#/components/responses/ServerError'

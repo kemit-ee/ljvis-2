@@ -111,10 +111,12 @@ mapResponse:
   result: mapped
   next: initNotificationHistory
 
-# Ajalugu on abiinfo: päringu vea korral läheb `error:` otse returnSuccess'ile tühja ajalooga.
+# Ajalugu ja NCR-teade on abiinfo: päringu vea korral jääb väärtus tühjaks ja vorm avaneb ikkagi.
 initNotificationHistory:
   assign:
     notification_history: []
+    ncr_source: null
+    ncr_message_key: ${res.response.body[0].erruNcrMessageKey}
   next: getNotificationHistory
 
 # p.5: teavituse saatmise ajalugu (kuupäevad) tuleb notifications.outbound_log-ist,
@@ -136,19 +138,51 @@ getNotificationHistory:
       sort_by: "send_date"
       sort_dir: "desc"
   result: historyRes
-  error: returnSuccess
+  error: checkNcrLink
   next: mergeNotificationHistory
 
 mergeNotificationHistory:
   assign:
     notification_history: >-
-      ${(historyRes.response.body || []).map(function(row) {
+      ${(Array.isArray(historyRes.response.body) ? historyRes.response.body : []).map(function(row) {
         return { type: row.notificationType, sentAt: row.sendDate, status: row.status, recipientAddress: row.recipientAddress };
       })}
+  next: checkNcrLink
+
+checkNcrLink:
+  switch:
+    - condition: ${ncr_message_key != null && ncr_message_key !== ''}
+      next: getNcrSource
+  next: returnSuccess
+
+# NCR-teatest loodud kaardil kuvatakse väljade all teate algsed andmed.
+getNcrSource:
+  call: http.post
+  args:
+    url: "[#LJVIS_RESQL]/erru/ncr/get-original-by-key"
+    headers:
+      Authorization: "Bearer [#RESQL_INTER_SERVICE_TOKEN]"
+      x-internal-service-token: "[#INTERNAL_COMMUNICATION_KEY]"
+      type: json
+    body:
+      ncrMessageKey: ${ncr_message_key}
+  result: ncrRes
+  error: returnSuccess
+  next: mergeNcrSource
+
+mergeNcrSource:
+  assign:
+    ncr_source: >-
+      ${(function() {
+        var n = Array.isArray(ncrRes.response.body) ? ncrRes.response.body[0] : null;
+        if (!n) { return null; }
+        var p = function(v) { return (v == null || v === '') ? null : (typeof v === 'string' ? JSON.parse(v) : v); };
+        return Object.assign({}, n, { minorInfringement: p(n.minorInfringement), seriousInfringements: p(n.seriousInfringements) || [] });
+      })()}
   next: returnSuccess
 
 returnSuccess:
-  return: "${Object.assign({}, (typeof mapped.response.body === 'string' ? JSON.parse(mapped.response.body) : mapped.response.body), { notificationHistory: notification_history })}"
+  return: "${Object.assign({}, (typeof mapped.response.body === 'string' ? JSON.parse(mapped.response.body) : mapped.response.body), { notificationHistory: notification_history, ncrSource: ncr_source })}"
   next: end
 
 returnNotFound:

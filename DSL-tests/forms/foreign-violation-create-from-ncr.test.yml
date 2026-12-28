@@ -1,0 +1,42 @@
+# NCR-teatest vr-kaardi loomine: esimene karistus läheb sanctionCode'i, ülejäänud additionalSanctionCodes'i (kordusteta, ilma põhikaristuseta).
+# Resql-ile saadetavas JSON-stringis on võtmed tähestiku järjekorras.
+mode: mock-http
+constants:
+  LJVIS_RESQL: '{MOCK}/resql'
+  LJVIS_TIM: '{MOCK}/tim'
+tests:
+- name: every imposed penalty of a violation is carried over to the card
+  setup:
+    mocks:
+    - url_matches: /jwt/userinfo
+      method: GET
+      status: 200
+      body: {userinfo: {claims: {personalCode: SESSION1}}}
+    - url_matches: /user/get_user_permissions_by_personal_code
+      method: POST
+      status: 200
+      body:
+      - {personalcode: SESSION1, firstname: Real, lastname: Person, organisationid: 5, permissions: [foreign_violation_form.write, foreign_violation_form.read]}
+    - url_matches: /erru/ncr/get
+      method: POST
+      status: 200
+      body: [{"id": 55, "ncrFrom": "LV", "checkResult": "Fail", "checkDate": "2026-02-01", "seriousInfringements": "[{\"category\":\"SI\",\"infringementType\":\"912\",\"penaltiesImposed\":[{\"penaltyTypeImposed\":\"202\"},{\"penaltyTypeImposed\":\"201\"},{\"penaltyTypeImposed\":\"202\"},{\"penaltyTypeImposed\":\"999\"}]},{\"category\":\"VSI\",\"infringementType\":\"875\",\"penaltiesImposed\":[{\"penaltyTypeImposed\":\"204\"}]},{\"category\":\"MSI\",\"infringementType\":\"101\",\"penaltiesImposed\":[{\"penaltyTypeImposed\":\"202\"},{\"penaltyTypeImposed\":\"202\"}]}]"}]
+    - url_matches: /control-forms/foreign-violation-form/insert
+      method: POST
+      status: 200
+      body: [{id: 7, formNumber: vr-1, version: 1, revision: 1}]
+    - url_matches: /erru/ncr/append-vr-link
+      method: POST
+      status: 200
+      body: [{ncrMessageKey: 55}]
+  request:
+    method: POST
+    path: /ljvis/v1/control-forms/foreign-violation-form/edit/create-from-ncr
+    headers: {cookie: test, content-type: application/json}
+    body: {businessCaseId: LV-NCR-1}
+  expect:
+    status: 200
+  verify_mocks:
+  - url_matches: /control-forms/foreign-violation-form/insert
+    count: 1
+    body_matches: {erruNcrMessageKey: '55', violations: '[{"additionalSanctionCodes":["KABOTAAŽVEO AJUTINE KEELAMINE","MUU"],"code":"SI912","sanctionCode":"TRAHV"},{"code":"VSI875","sanctionCode":"SÕIDUKI KASUTAMISE TAKISTAMINE"},{"code":"MSI101","sanctionCode":"TRAHV"}]'}
