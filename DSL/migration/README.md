@@ -264,6 +264,12 @@ teadlik tervikliku ülekande kaitse; vaikimisi ei jäeta vigu sisaldavaid vorme 
 allika ID, sihttabeli ja veeru ning lubatud ja tegeliku pikkuse; kogu teisenduse transaktsioon pööratakse tagasi.
 RavenDB kuupäeva aastaga alla 1000 käsitletakse puuduva ajapiirina, mitte vana aktina.
 
+Sihtbaas võib olla juba kasutuses ja rakendus annab vormidele numbreid samal kujul nagu LJVIS 1
+(nt `th-2026-00001`). Kui lähtevormi number on sihttabelis juba olemas (sõiduki ja haagise ning juhi
+ja teise juhi vormidel arvestatakse ühist numbrijada), peatub käivitus enne laadimist leiuga
+`target_number_collision`, ka proovirežiimis. `findings-detailed.csv` loetleb iga kattuva numbri ja
+tabeli. Lahendus kooskõlastage andmeomanikuga; skript numbreid ümber ei nummerda.
+
 `--verify` kontrollib lisaks vormide numbritele/seostele ka säilitatud lähteandmeid:
 `source_manifest` hoiab skeemi `staging` ridade arvu ja sisu kontrollsummat iga lähtetabeli
 kohta; `source_snapshot` peab nendega kattuma. Vea annab ka EAV-andmete muutmine ilma ridade arvu muutuseta või

@@ -31,6 +31,12 @@
 - Sama kehtib tegevusloa kontrolli (CTUD) päringute kohta: veaseis ja selgitus on näha plokis „Päringu vastus“.
 - Varasemaid, juba toimunud tõrkeid tagantjärele päringutele ei lisata; vanad vastuseta päringud märgib uus töö veaseisu esimesel käivitusel.
 
+## 2026-12-16
+
+### Migratsioon: kattuvad vorminumbrid leitakse enne laadimist
+
+- Kui LJVIS1 vormi number on LJVIS2 andmebaasis juba kasutusel, peatub andmete ülekanne kohe alguses ja aruanne loetleb kattuvad numbrid. Varem selgus see alles ülekande lõpus, kui kogu tulemus tagasi pöörati.
+
 ## 2026-12-15
 
 ### ERRU: CGR päringu vastuses on Eesti vastuse saatjaks Kliimaministeerium
