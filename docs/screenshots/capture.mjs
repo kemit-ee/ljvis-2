@@ -367,6 +367,57 @@ const shots = [
     },
   },
 
+  // --- NCR-teade → välisriigi rikkumise kontrollkaart: teate andmed kaardil ---
+  // Näidisteade: DSL/Liquibase/test/20261228110000-user-guide-ncr-vr-fixture.sql. Võte loob
+  // teatest kaardi, seega laadi enne iga käivitust uus näidisteade (sama fail uuesti).
+  {
+    name: 'user-guide/ncr-vr-kaart',
+    run: async (page) => {
+      const dir = 'user-guide/images/06-vorm-valisrikkumine';
+      // Kerib elemendi akna ülaserva lähedale.
+      const scrollTo = async (locator, offset = 40) => {
+        await locator.evaluate((el, y) => {
+          const top = el.getBoundingClientRect().top + window.scrollY - y;
+          window.scrollTo({ top, behavior: 'instant' });
+        }, offset);
+        await sleep(500);
+      };
+
+      const list = page.waitForResponse((r) => /erru\/ncr\/list/.test(r.url()) && r.ok());
+      await page.goto(`${BASE}/erru/ncr`, { waitUntil: 'domcontentloaded' });
+      await list;
+      await settle(page);
+      await page.getByRole('row').filter({ hasText: 'Näidis Veod OÜ' }).filter({ hasText: 'Saabunud' }).first()
+        .getByRole('link').first().click();
+      // Vastamisõigusega kasutajale ilmub nupp alles pärast vastuse mustandi salvestamist.
+      await page.getByRole('button', { name: 'Salvesta', exact: true }).click();
+      const create = page.getByRole('button', { name: /^Loo välisriigis teostatud/ });
+      await create.waitFor({ timeout: 15000 });
+      await settle(page);
+      await create.evaluate((el) => el.scrollIntoView({ block: 'center' }));
+      await shoot(page, `${dir}/02-ncr-loo-kontrollkaart.png`);
+
+      await create.click();
+      await page.waitForURL(/\/control-forms\/foreign-violation\/\d+/, { timeout: 30000 });
+      await page.getByText(/^NCR: /).first().waitFor({ timeout: 15000 });
+      await settle(page);
+      await scrollTo(page.getByRole('heading', { name: 'Teate saatnud riik ja asutus' }));
+      await shoot(page, `${dir}/03-ncr-andmed-kaardil.png`);
+
+      await scrollTo(page.getByRole('heading', { name: 'Sõiduki andmed' }));
+      await shoot(page, `${dir}/04-ncr-soiduk-ja-luba.png`);
+
+      await scrollTo(page.getByText(/^NCR: Rikkumise kuupäev/).first(), 90);
+      await shoot(page, `${dir}/05-ncr-rikkumine-ja-karistused.png`);
+
+      // Muudetud väli: algne väärtus jääb välja alla alles (muudatust ei salvestata).
+      await page.getByLabel('Ettevõtte nimi').first().fill('Näidis Veod Grupp OÜ');
+      await page.keyboard.press('Tab');
+      await scrollTo(page.getByRole('heading', { name: 'Ettevõtte/vedaja andmed' }));
+      await shoot(page, `${dir}/06-ncr-muudetud-vali.png`);
+    },
+  },
+
   // --- Failide lisamine: välisriigi rikkumise vorm 95003001 (salvestatud, manustega) ---
   {
     name: 'user-guide/failide-lisamine',

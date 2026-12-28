@@ -10,6 +10,7 @@
 - Näha on ka teate andmed, millel kaardil oma välja ei ole: teate number ja aeg, päringu allikas ja eesmärk, kontrolli tulemus, kergema rikkumise kuupäev, rikkumise ja selle tuvastamise kuupäev, edasikaebamise võimalus ning kõik määratud ja taotletud karistused koos tunnuse, kuupäevade, täitmise ja kestusega.
 - Kui teates on ühe rikkumise eest määratud mitu karistust, kantakse kaardile kõik, mitte ainult esimene. Lisakaristused on ka väljatrükil. See kehtib uutele kaartidele.
 - Kaardi seos NCR-teatega kadus varem esimesel salvestamisel. Nüüd see säilib ja varem salvestatud kaartidel leitakse seos üles.
+- Kasutusjuhendis on kaardi loomine NCR-teatest samm-sammult koos piltidega.
 
 ### Tegevusloa kontroll (CTUD): vastusest saab luua koondkontrollkaardi
 

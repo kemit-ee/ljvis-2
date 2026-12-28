@@ -27,8 +27,10 @@ Uue teate loomiseks klõpsake **„Uus NCR teade"**.
 
 Teate saab luua ka otse sõidu- ja puhkeaja kontrollkaardi vaatamisvaates —
 nupp **„Loo NCR teade"** eeltäidab teate sõiduki, vedaja ja rikkumisandmetega.
-Samuti saab NCR-teatisest luua **välisriigi rikkumise kontrollkaardi** —
-nupp **„Loo välisriigis toimunud rikkumise kontrollkaart"** ilmub NCR teate vaatamisvaates.
+Saabunud NCR-teatest saab luua **välisriigi rikkumise kontrollkaardi** nupuga
+**„Loo välisriigis teostatud autoveoalase kontrolli kontrollkaart"**. Kui teade ootab teie
+vastust, ilmub nupp pärast vastuse mustandi salvestamist. Juhised ja pildid:
+[Kaardi loomine NCR-teatest](06-vorm-valisrikkumine.md#kaardi-loomine-ncr-teatest).
 
 ## Automaatne NCR saatmine
 
