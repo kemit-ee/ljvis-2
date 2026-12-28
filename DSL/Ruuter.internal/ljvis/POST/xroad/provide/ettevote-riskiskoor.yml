@@ -153,35 +153,47 @@ logFailure:
 returnServerError:
   status: 500
   wrapper: false
-  return: "${({error: 'SERVER_ERROR', message: 'Internal error'})}"
+  return:
+    error: SERVER_ERROR
+    message: 'Internal error'
   next: end
 
 returnInvalidRegistrikood:
   status: 400
   wrapper: false
-  return: "${({error: 'INVALID_PARAMETER', message: 'registrikood must be 1-20 letters, digits or hyphens'})}"
+  return:
+    error: INVALID_PARAMETER
+    message: 'registrikood must be 1-20 letters, digits or hyphens'
   next: end
 
 returnInvalidContentType:
   status: 400
   wrapper: false
-  return: "${({error: 'INVALID_PARAMETER', message: 'Content-Type must be application/json'})}"
+  return:
+    error: INVALID_PARAMETER
+    message: 'Content-Type must be application/json'
   next: end
 
 returnInvalidVarv:
   status: 400
   wrapper: false
-  return: "${({error: 'INVALID_PARAMETER', message: 'riskiskoori_varv must be one of: Grey, Green, Amber, Red'})}"
+  return:
+    error: INVALID_PARAMETER
+    message: 'riskiskoori_varv must be one of: Grey, Green, Amber, Red'
   next: end
 
 returnInvalidLeht:
   status: 400
   wrapper: false
-  return: "${({error: 'INVALID_PARAMETER', message: 'leht must be an integer between 1 and 1000000'})}"
+  return:
+    error: INVALID_PARAMETER
+    message: 'leht must be an integer between 1 and 1000000'
   next: end
 
 returnInvalidLeheSuurus:
   status: 400
   wrapper: false
-  return: "${({error: 'INVALID_PARAMETER', message: 'lehe_suurus must be an integer between 1 and 1000'})}"
+  return:
+    error: INVALID_PARAMETER
+    message: 'lehe_suurus must be an integer between 1 and 1000'
   next: end

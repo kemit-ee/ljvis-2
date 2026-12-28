@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Regenerate the synthetic sandbox and artifacts from the real provider workflows.
 
-Only the nine explicitly listed provider routes are copied. All outbound HTTP steps
+Only the ten explicitly listed provider routes are copied. All outbound HTTP steps
 become in-memory synthetic responses. Run --check in CI to detect contract drift.
 No database, secrets, or remote services are accessed by this generator.
 """
@@ -73,6 +73,8 @@ def schema(value):
         return {"type": "boolean"}
     if isinstance(value, int):
         return {"type": "integer"}
+    if isinstance(value, float):
+        return {"type": "number"}
     if isinstance(value, str):
         return {"type": "string"}
     if isinstance(value, list):
@@ -123,6 +125,22 @@ target_rows = [
      "inspection_type": "extraordinary_inspection_ta", "inspection_unit": "Mockvedaja OÜ",
      "inspection_notes": None, "inspector": None, "issues_json": "[]"},
 ]
+# Viimane arvutus ettevõtte kohta; skoorita (Grey) ettevõte ei ole filtrita loendis, nagu päris SQL-is.
+risk_rows = [{"registrikood": f"0000000{i}", "nimi": name, "riskiskoor": score, "riskiskoori_varv": colour, "arvutuse_kuupaev": day}
+             for i, (name, score, colour, day) in enumerate([
+                 ("Mockvedaja OÜ", 312.5, "Red", "2026-06-15"), ("Mock Kaubavedu AS", 150.5, "Amber", "2026-06-15"),
+                 ("Mock Transport OÜ", 45.5, "Green", "2026-06-14"), ("Mock Logistika OÜ", 275.25, "Red", "2026-06-15"),
+                 (None, 120.75, "Amber", "2026-06-13"), ("Mock Reisid OÜ", None, "Grey", "2026-06-15"),
+                 ("Mock Ekspress AS", 230.5, "Red", "2026-06-12")], 1)]
+risk_resql_rows = [{"registrikood": r["registrikood"], "nimi": r["nimi"], "riskiskoor": None if r["riskiskoor"] is None else f"{r['riskiskoor']:.4f}",
+                    "riskiskooriVarv": r["riskiskoori_varv"], "arvutuseKuupaev": r["arvutuse_kuupaev"]} for r in risk_rows]
+
+
+def risk_response(rows, page=1, size=100):
+    return {"riskiskoorid": {"item": rows[(page - 1) * size:page * size]}, "leht": page, "lehe_suurus": size, "kokku": len(rows)}
+
+
+risk_red = [r for r in risk_rows if r["riskiskoori_varv"] == "Red"]
 usage_rows = [
     {"logtime": "2026-06-15T12:00:00Z", "action": "Mock kontrollipäring",
      "receiverCode": "70001490", "receiverName": "Mock tarbija", "receiverSystem": "liiklusregister"},
@@ -164,10 +182,13 @@ operations = [
     ("POST", "erakorraline-yv-confirm", "ErakorralineYVconfirm", "v1", {"confirmed": {"item": [{"inspection_id": "900001", "code": "INSPECTION_DATE", "value": "2026-06-16"}]}}, {"confirmed": 1}),
     ("POST", "register-job-inspection", "RegisterJobInspection", "v1", job, {"message": "Success"}),
     ("POST", "register-job-inspection-v3", "RegisterJobInspection_v3", "v3", job_v3, {"message": "Success"}),
+    ("POST", "ettevote-riskiskoor", "EttevoteRiskiskoor", "v1", {"riskiskoori_varv": "Red", "leht": 1, "lehe_suurus": 2}, risk_response(risk_red, 1, 2)),
     ("GET", "findUsage", "findUsage", "v2", {"userCode": SUCCESS_PERSON, "offset": "0", "limit": "1000"}, {"totalUsages": 3, "usages": usage_response}),
     ("GET", "usagePeriod", "usagePeriod", "v2", {}, {"periodStart": "2026-06-13T12:00:00Z"}),
     ("GET", "heartbeat", "heartbeat", "v2", {}, {"status": "OK", "message": "API is ready"}),
 ]
+# wrapper: false teenused — vastus ja teenuse enda vead ilma {"response": ...} ümbriseta (403 tuleb ümbrisega guard'ist).
+UNWRAPPED_POST = {"ettevote-riskiskoor"}
 emit(DEST / ".guard.yml", {"declaration": {"description": "Avalik sünteetiline mock. POST X-tee päise kontroll alampuus; AJ UserId kontroll handleris."},
                           "allow": {"status": 200, "return": "ok", "next": "end"}})
 guard = yaml.safe_load((SOURCE / "POST/xroad/provide/.guard").read_text())
@@ -198,13 +219,15 @@ def add_test(name, method, path, body=None, query=None, headers=None, status=200
         request["query"] = query
     expect = {"status": status}
     if expected is not None:
-        expect["body_matches"] = expected if path == '/health/ready' or path.startswith('/xroad/v2/') else wire_body(expected)
+        expect["body_matches"] = expected if path == '/health/ready' or path.startswith('/xroad/v2/') or (path.rsplit('/', 1)[-1] in UNWRAPPED_POST and status != 403) else wire_body(expected)
     tests.append({"name": name, "request": request, "expect": expect})
 
 
 for method, name, service, version, sample, success in operations:
     # AJ (GET v2) routes use wrapper: false — the body is the domain response itself.
-    wire = wire_body if method == "POST" else (lambda value: value)
+    wrapped = method == "POST" and name not in UNWRAPPED_POST
+    wire = wire_body if wrapped else (lambda value: value)
+    error_wire = lambda status, value: wire_body(value) if method == "POST" and status == 403 else wire(value)
     # AJ: one X-Road service "findUsage" with endpoints /v2/findUsage, /v2/usagePeriod, /v2/heartbeat.
     xroad_path = f"{service}/{version}" if method == "POST" else f"findUsage/{version}/{name}"
     source_path = f"{method}/xroad/" + ("provide/" if method == "POST" else "v2/") + name + ".yml"
@@ -214,7 +237,7 @@ for method, name, service, version, sample, success in operations:
     data["declaration"] = {"version": "1.0", "description": f"{service}: sünteetiline mock. Valideerimine ja vastuse kaardistus päris workflow'st {source_path}. X-Mock-Scenario: empty või server-error.", "namespace": "xtee-mock"}
     body_fields = sorted(set(re.findall(r"incoming\.body\.([A-Za-z_]\w*)", json.dumps(data))))
     data["declaration"]["allowlist"] = {
-        "headers": [{"field": field, "required": False} for field in ["content-type", "x-road-client", "x-road-userid", "x-mock-scenario"]],
+        "headers": [{"field": field, "required": False} for field in ["content-type", "content-length", "transfer-encoding", "x-road-client", "x-road-userid", "x-mock-scenario"]],
         "body": [({"field": field, "type": source_body_types[field], "required": False} if field in source_body_types else {"field": field, "required": False}) for field in body_fields],
         "params": [{"field": field, "required": False} for field in ["userCode", "periodStart", "periodEnd", "offset", "limit"]] if name == "findUsage" else [],
     }
@@ -239,6 +262,10 @@ for method, name, service, version, sample, success in operations:
         elif url.endswith("/resolve-labour-inspection-violations"):
             # Sünteetiline: mock ei tunne klassifikaatori andmeid, teatab alati kõik koodid sobitatuks.
             rows = expression('[{"total_count":0,"matched_count":0,"violations_json":"[]","unmatched_codes_json":"[]"}]')
+        elif url.endswith("/ettevote-riskiskoor"):
+            # Nagu ettevote-riskiskoor.sql: filtrid, lehekülg ja tühja lehe korral üks rida ainult koguarvuga.
+            matches = "(incoming.headers['x-mock-scenario'] === 'empty' ? [] : " + json.dumps(risk_resql_rows) + ").filter(function(r) {return (registrikood === '' || r.registrikood === registrikood) && (riskiskoori_varv === '' || r.riskiskooriVarv === riskiskoori_varv) && (registrikood !== '' || riskiskoori_varv !== '' || r.riskiskoor !== null);})"
+            rows = expression("(function(all) {var page = all.slice((leht - 1) * lehe_suurus, leht * lehe_suurus).map(function(r) {return Object.assign({kokku: all.length}, r);}); return page.length > 0 ? page : [{kokku: all.length, registrikood: null}];})(" + matches + ")")
         elif url.endswith("/find_usage"):
             # Like find_usage.sql via Resql (camelCase columns): total over all matches; an empty page is one row with logtime NULL.
             matches = "(incoming.headers['x-mock-scenario'] === 'empty' || user_code !== '" + SUCCESS_PERSON + "' ? [] : " + json.dumps(usage_rows) + ").filter(function(r) {return (!period_start || new Date(r.logtime) >= new Date(period_start)) && (!period_end || new Date(r.logtime) <= new Date(period_end));})"
@@ -273,7 +300,7 @@ for method, name, service, version, sample, success in operations:
                 errors.append((step["status"], error))
     if method == "POST":
         errors.append((403, json.loads(guard["deny"]["return"])))
-    emit(DOCS / "examples" / (name + "-errors.json"), json_text([{"status": s, "body": wire(e)} for s, e in errors]))
+    emit(DOCS / "examples" / (name + "-errors.json"), json_text([{"status": s, "body": error_wire(s, e)} for s, e in errors]))
     headers = {"content-type": "application/json", "x-road-client": CLIENT} if method == "POST" else {}
     if name == "findUsage":
         headers["x-road-userid"] = SUCCESS_PERSON
@@ -281,7 +308,8 @@ for method, name, service, version, sample, success in operations:
     if method == "POST":
         for h, title in [({}, "missing client"), ({"x-road-client": "bad"}, "malformed client"), ({"x-road-client": DENIED_CLIENT}, "denied client")]:
             add_test(service + " " + title, method, mock_path, sample, headers={"content-type": "application/json", **h}, status=403, expected=json.loads(guard["deny"]["return"]))
-        add_test(service + " missing body", method, mock_path, {}, status=400)
+        if name != "ettevote-riskiskoor":  # kõik sisendid on valikulised
+            add_test(service + " missing body", method, mock_path, {}, status=400)
     if name != "heartbeat":
         add_test(service + " server error", method, mock_path, sample if method == "POST" else None, sample if method == "GET" else None,
                  {**headers, "x-mock-scenario": "server-error"}, status=500, expected={"error": "SERVER_ERROR", "message": "Internal error"})
@@ -294,20 +322,30 @@ for method, name, service, version, sample, success in operations:
         params.append({"in": "header", "name": "X-Road-UserId", "required": True, "schema": {"type": "string"}, "example": SUCCESS_PERSON})
         for k in ["userCode", "periodStart", "periodEnd", "offset", "limit"]:
             params.append({"in": "query", "name": k, "required": k == "userCode", "schema": {"type": "integer" if k in ["offset", "limit"] else "string"}})
-    responses = {"200": {"description": ("Edukas vastus; JSON.parse(response) annab domeenivastuse." if method == "POST" else "Edukas vastus (AJ protokolli kuju, ümbriseta).") + " Tühi loend on edukas.", "content": {"application/json": {"schema": schema(wire(success)), "example": wire(success), "x-decoded-response-schema": schema(success)}}}}
+    # Skeem ka null-skooriga ja nimeta ettevõtte järgi
+    success_schema = schema(risk_response(risk_rows) if name == "ettevote-riskiskoor" else success)
+    responses = {"200": {"description": ("Edukas vastus; JSON.parse(response) annab domeenivastuse." if wrapped else "Edukas vastus (ümbriseta)." if method == "POST" else "Edukas vastus (AJ protokolli kuju, ümbriseta).") + " Tühi loend on edukas.", "content": {"application/json": {"schema": schema(wire(success)) if wrapped else success_schema, "example": wire(success), "x-decoded-response-schema": success_schema}}}}
     # Merge all error variants at each HTTP status instead of hiding individual codes.
     for status in sorted({s for s, e in errors}):
         variants = [e for s, e in errors if s == status]
         responses[str(status)] = {"description": ", ".join(dict.fromkeys(e["error"] for e in variants)), "content": {"application/json": {
-            "schema": schema(wire(variants[0])),
-            "examples": {f"error{i}": {"value": wire(e)} for i, e in enumerate(variants)}}}}
+            "schema": schema(error_wire(status, variants[0])),
+            "examples": {f"error{i}": {"value": error_wire(status, e)} for i, e in enumerate(variants)}}}}
     op = {"operationId": service, "summary": service, "x-xroad-service": {"code": service if method == "POST" else "findUsage", "version": version},
           "x-provider-path": "/ljvis/xroad/" + ("provide/" if method == "POST" else "v2/") + name,
           "parameters": params, "responses": responses}
     if method == "POST":
         request_schema = schema(sample)
-        required = ["isikukood"] if "isikukood" in sample else ["alates", "kuni"] if "alates" in sample else ["confirmed"] if "confirmed" in sample else ["kontrollija", "kontrolli_id", "kontrolli_kp", "tooandja_nimi", "tooandja_reg_kood", "koostatatud_ettekirjutus", "kontrollimised", "rikkumised"]
+        required = [] if name == "ettevote-riskiskoor" else ["isikukood"] if "isikukood" in sample else ["alates", "kuni"] if "alates" in sample else ["confirmed"] if "confirmed" in sample else ["kontrollija", "kontrolli_id", "kontrolli_kp", "tooandja_nimi", "tooandja_reg_kood", "koostatatud_ettekirjutus", "kontrollimised", "rikkumised"]
         request_schema["required"] = required
+        if not required:
+            del request_schema["required"]
+        if name == "ettevote-riskiskoor":
+            request_schema["properties"] = {
+                "registrikood": {"type": "string", "nullable": True, "maxLength": 20},
+                "riskiskoori_varv": {"type": "string", "nullable": True, "enum": ["Grey", "Green", "Amber", "Red", None]},
+                "leht": {"type": "integer", "minimum": 1, "maximum": 1000000, "default": 1},
+                "lehe_suurus": {"type": "integer", "minimum": 1, "maximum": 1000, "default": 100}}
         request_schema["additionalProperties"] = True
         if "isikukood" in request_schema["properties"]:
             request_schema["properties"]["isikukood"]["pattern"] = "^[1-6][0-9]{10}$"
@@ -318,7 +356,7 @@ for method, name, service, version, sample, success in operations:
         if "kontrollimised" in request_schema["properties"]:
             for k in ["kontrollimised", "rikkumised"]:
                 request_schema["properties"][k] = {"type": "object", "additionalProperties": True}
-        op["requestBody"] = {"required": True, "content": {"application/json": {"schema": request_schema, "example": sample}}}
+        op["requestBody"] = {"required": bool(required), "content": {"application/json": {"schema": request_schema, "example": sample}}}
     openapi["paths"][mock_path] = {method.lower(): op}
     manifest.append({"method": method, "mockPath": mock_path, "service": service, "version": version, "providerPath": op["x-provider-path"], "source": "DSL/Ruuter.internal/ljvis/" + source_path})
     postman_headers = [{"key": "Content-Type", "value": "application/json"}]
@@ -349,16 +387,20 @@ for method, name, service, version, sample, success in operations:
         curl += f" \\\n  -H 'Content-Type: application/json' -H 'X-Road-Client: {CLIENT}' \\\n  --data-binary @docs/developer/examples/{name}-request.json"
     if name == "findUsage":
         curl += f" -H 'X-Road-UserId: {SUCCESS_PERSON}'"
-    sections.append(f"\n## {service}\n\n- Meetod: `{method}`; mock: `/developer{mock_path}`.\n- Päris turvaserveri tarbija URL: `https://<tarbija-turvaserver>/r1/{{instance}}/GOV/70001231/ljvis2/{xroad_path}`.\n- Pakkuja sisetee: `{op['x-provider-path']}`; [workflow](../../{manifest[-1]['source']}).\n- Sisend: [JSON näidis](examples/{name}-request.json) (GET puhul query parameetrid, mitte keha).\n- Vastus: [edukas HTTP-keha](examples/{name}-success.json); [vead koos staatustega](examples/{name}-errors.json).\n\n```bash\n{curl}\n```\n\nHTTP 200, keha:\n\n```json\n{json_text(wire(success)).strip()}\n```\n" + (f"\n`JSON.parse(response)` tulemus:\n\n```json\n{json_text(success).strip()}\n```\n" if method == "POST" else ""))
+    sections.append(f"\n## {service}\n\n- Meetod: `{method}`; mock: `/developer{mock_path}`.\n- Päris turvaserveri tarbija URL: `https://<tarbija-turvaserver>/r1/{{instance}}/GOV/70001231/ljvis2/{xroad_path}`.\n- Pakkuja sisetee: `{op['x-provider-path']}`; [workflow](../../{manifest[-1]['source']}).\n- Sisend: [JSON näidis](examples/{name}-request.json) (GET puhul query parameetrid, mitte keha).\n- Vastus: [edukas HTTP-keha](examples/{name}-success.json); [vead koos staatustega](examples/{name}-errors.json).\n\n```bash\n{curl}\n```\n\nHTTP 200, keha:\n\n```json\n{json_text(wire(success)).strip()}\n```\n" + (f"\n`JSON.parse(response)` tulemus:\n\n```json\n{json_text(success).strip()}\n```\n" if wrapped else ""))
     if errors:
         error_status, error_body = next(((s, e) for s, e in errors if s == 400 and e['error'].startswith('MISSING')), errors[0])
+        faulty_body = "{}"
+        if name == "ettevote-riskiskoor":
+            faulty_body = '{"riskiskoori_varv": "Yellow"}'
+            error_status, error_body = next((s, e) for s, e in errors if "riskiskoori_varv" in e["message"])
         if method == "POST":
-            faulty = f"curl -i -X POST 'https://dev.liiklusvalve.ee/developer{mock_path}' -H 'Content-Type: application/json' -H 'X-Road-Client: {CLIENT}' -d '{{}}'"
+            faulty = f"curl -i -X POST 'https://dev.liiklusvalve.ee/developer{mock_path}' -H 'Content-Type: application/json' -H 'X-Road-Client: {CLIENT}' -d '{faulty_body}'"
         elif name == "findUsage":
             faulty = f"curl -i 'https://dev.liiklusvalve.ee/developer{mock_path}?userCode={SUCCESS_PERSON}'"
         else:
             faulty = f"curl -i 'https://dev.liiklusvalve.ee/developer{mock_path}' -H 'X-Mock-Scenario: server-error'"
-        sections.append(f"\nVeastsenaariumi käivitatav näide:\n\n```bash\n{faulty}\n```\n\nHTTP {error_status}:\n\n```json\n{json_text(wire(error_body)).strip()}\n```\n")
+        sections.append(f"\nVeastsenaariumi käivitatav näide:\n\n```bash\n{faulty}\n```\n\nHTTP {error_status}:\n\n```json\n{json_text(error_wire(error_status, error_body)).strip()}\n```\n")
 
 add_test("health is public without session and X-Road headers", "GET", "/health/ready", headers={}, expected={"status": "OK", "mock": True})
 for name in ["isiku-kontroll", "isiku-ettevote-kontrollid"]:
@@ -374,6 +416,20 @@ add_test("v3 optional fields absent", "POST", "/xroad/v1/register-job-inspection
 add_test("v3 invalid optional person", "POST", "/xroad/v1/register-job-inspection-v3", dict(job_v3, juhi_isikukood="bad"), status=400)
 add_test("v3 invalid optional enum", "POST", "/xroad/v1/register-job-inspection-v3", dict(job_v3, menetluse_liik="bad"), status=400)
 add_test("job repeated request", "POST", "/xroad/v1/register-job-inspection", job, expected={"message": "Success"})
+risk_path = "/xroad/v1/ettevote-riskiskoor"
+risk_scored = [r for r in risk_rows if r["riskiskoor"] is not None]
+add_test("risk all scored companies", "POST", risk_path, {}, expected=risk_response(risk_scored))
+add_test("risk by registry code", "POST", risk_path, {"registrikood": "00000001"}, expected=risk_response(risk_rows[:1]))
+add_test("risk company without score", "POST", risk_path, {"registrikood": "00000006"}, expected=risk_response(risk_rows[5:6]))
+add_test("risk unknown registry code", "POST", risk_path, {"registrikood": "99999999"}, expected=risk_response([]))
+for colour in ["Grey", "Green", "Amber", "Red"]:
+    add_test("risk colour " + colour, "POST", risk_path, {"riskiskoori_varv": colour}, expected=risk_response([r for r in risk_rows if r["riskiskoori_varv"] == colour]))
+for page in [2, 3]:
+    add_test("risk red page " + str(page), "POST", risk_path, {"riskiskoori_varv": "Red", "leht": page, "lehe_suurus": 2}, expected=risk_response(risk_red, page, 2))
+add_test("risk empty scenario", "POST", risk_path, {}, headers={"content-type": "application/json", "x-road-client": CLIENT, "x-mock-scenario": "empty"}, expected=risk_response([]))
+add_test("risk invalid colour", "POST", risk_path, {"riskiskoori_varv": "Yellow"}, status=400, expected={"error": "INVALID_PARAMETER", "message": "riskiskoori_varv must be one of: Grey, Green, Amber, Red"})
+add_test("risk invalid page", "POST", risk_path, {"leht": 0}, status=400, expected={"error": "INVALID_PARAMETER", "message": "leht must be an integer between 1 and 1000000"})
+add_test("risk page size over limit", "POST", risk_path, {"lehe_suurus": 1001}, status=400, expected={"error": "INVALID_PARAMETER", "message": "lehe_suurus must be an integer between 1 and 1000"})
 add_test("AJ missing userid", "GET", "/xroad/v2/findUsage", query={"userCode": SUCCESS_PERSON}, headers={}, status=400, expected={"error": "MISSING_HEADER", "message": "X-Road-UserId header is required"})
 add_test("AJ missing userCode", "GET", "/xroad/v2/findUsage", headers={"x-road-userid": SUCCESS_PERSON}, status=400)
 add_test("AJ representation: userid differs from userCode", "GET", "/xroad/v2/findUsage", query={"userCode": SUCCESS_PERSON}, headers={"x-road-userid": "EE" + EMPTY_PERSON}, expected={"totalUsages": 3, "usages": usage_response})

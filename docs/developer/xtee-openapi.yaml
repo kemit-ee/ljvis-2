@@ -1080,6 +1080,205 @@ paths:
               juhi_perekonnanimi: Juht
               menetluse_liik: uldmenetlus
               menetluse_number: MOCK-001
+  /xroad/v1/ettevote-riskiskoor:
+    post:
+      operationId: EttevoteRiskiskoor
+      summary: EttevoteRiskiskoor
+      x-xroad-service:
+        code: EttevoteRiskiskoor
+        version: v1
+      x-provider-path: /ljvis/xroad/provide/ettevote-riskiskoor
+      parameters:
+      - in: header
+        name: X-Road-Client
+        required: true
+        schema:
+          type: string
+        example: ee-dev/GOV/70001490/liiklusregister
+      - in: header
+        name: X-Mock-Scenario
+        required: false
+        schema:
+          type: string
+          enum:
+          - empty
+          - server-error
+        description: Ainult mockis.
+      responses:
+        '200':
+          description: Edukas vastus (ümbriseta). Tühi loend on edukas.
+          content:
+            application/json:
+              schema: &id002
+                type: object
+                properties:
+                  riskiskoorid:
+                    type: object
+                    properties:
+                      item:
+                        type: array
+                        items:
+                          type: object
+                          properties:
+                            registrikood:
+                              type: string
+                            nimi:
+                              type: string
+                              nullable: true
+                            riskiskoor:
+                              type: number
+                              nullable: true
+                            riskiskoori_varv:
+                              type: string
+                            arvutuse_kuupaev:
+                              type: string
+                          required:
+                          - registrikood
+                          - nimi
+                          - riskiskoor
+                          - riskiskoori_varv
+                          - arvutuse_kuupaev
+                          additionalProperties: false
+                    required:
+                    - item
+                    additionalProperties: false
+                  leht:
+                    type: integer
+                  lehe_suurus:
+                    type: integer
+                  kokku:
+                    type: integer
+                required:
+                - riskiskoorid
+                - leht
+                - lehe_suurus
+                - kokku
+                additionalProperties: false
+              example:
+                riskiskoorid:
+                  item:
+                  - registrikood: '00000001'
+                    nimi: Mockvedaja OÜ
+                    riskiskoor: 312.5
+                    riskiskoori_varv: Red
+                    arvutuse_kuupaev: '2026-06-15'
+                  - registrikood: '00000004'
+                    nimi: Mock Logistika OÜ
+                    riskiskoor: 275.25
+                    riskiskoori_varv: Red
+                    arvutuse_kuupaev: '2026-06-15'
+                leht: 1
+                lehe_suurus: 2
+                kokku: 3
+              x-decoded-response-schema: *id002
+        '400':
+          description: INVALID_PARAMETER
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: string
+                  message:
+                    type: string
+                required:
+                - error
+                - message
+                additionalProperties: false
+              examples:
+                error0:
+                  value:
+                    error: INVALID_PARAMETER
+                    message: registrikood must be 1-20 letters, digits or hyphens
+                error1:
+                  value:
+                    error: INVALID_PARAMETER
+                    message: Content-Type must be application/json
+                error2:
+                  value:
+                    error: INVALID_PARAMETER
+                    message: 'riskiskoori_varv must be one of: Grey, Green, Amber, Red'
+                error3:
+                  value:
+                    error: INVALID_PARAMETER
+                    message: leht must be an integer between 1 and 1000000
+                error4:
+                  value:
+                    error: INVALID_PARAMETER
+                    message: lehe_suurus must be an integer between 1 and 1000
+        '403':
+          description: FORBIDDEN
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  response:
+                    type: string
+                required:
+                - response
+                additionalProperties: false
+              examples:
+                error0:
+                  value:
+                    response: '{"error": "FORBIDDEN", "message": "X-Road-Client header is missing or has invalid
+                      format (expected: instance/memberClass/memberCode/subsystem)"}'
+        '500':
+          description: SERVER_ERROR
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: string
+                  message:
+                    type: string
+                required:
+                - error
+                - message
+                additionalProperties: false
+              examples:
+                error0:
+                  value:
+                    error: SERVER_ERROR
+                    message: Internal error
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                registrikood:
+                  type: string
+                  nullable: true
+                  maxLength: 20
+                riskiskoori_varv:
+                  type: string
+                  nullable: true
+                  enum:
+                  - Grey
+                  - Green
+                  - Amber
+                  - Red
+                  - null
+                leht:
+                  type: integer
+                  minimum: 1
+                  maximum: 1000000
+                  default: 1
+                lehe_suurus:
+                  type: integer
+                  minimum: 1
+                  maximum: 1000
+                  default: 100
+              additionalProperties: true
+            example:
+              riskiskoori_varv: Red
+              leht: 1
+              lehe_suurus: 2
   /xroad/v2/findUsage:
     get:
       operationId: findUsage
@@ -1134,7 +1333,7 @@ paths:
           description: Edukas vastus (AJ protokolli kuju, ümbriseta). Tühi loend on edukas.
           content:
             application/json:
-              schema:
+              schema: &id003
                 type: object
                 properties:
                   totalUsages:
@@ -1179,35 +1378,7 @@ paths:
                   receiverCode: '70001490'
                   receiverName: Mock tarbija
                   receiverSystem: liiklusregister
-              x-decoded-response-schema:
-                type: object
-                properties:
-                  totalUsages:
-                    type: integer
-                  usages:
-                    type: array
-                    items:
-                      type: object
-                      properties:
-                        logtime:
-                          type: string
-                        action:
-                          type: string
-                        receiverCode:
-                          type: string
-                        receiverName:
-                          type: string
-                        receiverSystem:
-                          type: string
-                      required:
-                      - logtime
-                      - action
-                      - receiverCode
-                      additionalProperties: false
-                required:
-                - totalUsages
-                - usages
-                additionalProperties: false
+              x-decoded-response-schema: *id003
         '400':
           description: MISSING_HEADER, MISSING_PARAMETER, INVALID_PARAMETER
           content:
@@ -1291,7 +1462,7 @@ paths:
           description: Edukas vastus (AJ protokolli kuju, ümbriseta). Tühi loend on edukas.
           content:
             application/json:
-              schema:
+              schema: &id004
                 type: object
                 properties:
                   periodStart:
@@ -1301,14 +1472,7 @@ paths:
                 additionalProperties: false
               example:
                 periodStart: '2026-06-13T12:00:00Z'
-              x-decoded-response-schema:
-                type: object
-                properties:
-                  periodStart:
-                    type: string
-                required:
-                - periodStart
-                additionalProperties: false
+              x-decoded-response-schema: *id004
         '500':
           description: SERVER_ERROR
           content:
@@ -1352,7 +1516,7 @@ paths:
           description: Edukas vastus (AJ protokolli kuju, ümbriseta). Tühi loend on edukas.
           content:
             application/json:
-              schema:
+              schema: &id005
                 type: object
                 properties:
                   status:
@@ -1366,14 +1530,4 @@ paths:
               example:
                 status: OK
                 message: API is ready
-              x-decoded-response-schema:
-                type: object
-                properties:
-                  status:
-                    type: string
-                  message:
-                    type: string
-                required:
-                - status
-                - message
-                additionalProperties: false
+              x-decoded-response-schema: *id005

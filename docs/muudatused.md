@@ -24,6 +24,7 @@
 ### X-tee: uus teenus veoettevõtte riskiskoori küsimiseks
 
 - Teenus `EttevoteRiskiskoor` tagastab registrikoodi järgi ettevõtte nime, riskiskoori, skoori värvi ERRU koodina ja arvutuse kuupäeva. Ilma registrikoodita tagastatakse kõik ettevõtted, kellele on skoor arvutatud, ja värvikoodi järgi saab küsida näiteks ainult punased. Vastus on lehekülgede kaupa (vaikimisi 100, kuni 1000 ettevõtet lehel).
+- Teenus on ka arendaja-mockis väljamõeldud ettevõtetega, et liidestuja saaks lehti ja värvi järgi küsimist enne kasutuselevõttu proovida.
 
 ### Välisriigi rikkumise kontrollkaart: hoiatus tõenäolise duplikaadi kohta
 
