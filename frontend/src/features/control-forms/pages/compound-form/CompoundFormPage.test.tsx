@@ -4,7 +4,7 @@ import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { CompoundFormPage } from './CompoundFormPage';
 import * as api from '../../api';
-import { stubRefApi } from '../../testSupport/propsStub';
+import { stubProps, stubRefApi } from '../../testSupport/propsStub';
 import { driveAll } from '../../testSupport/driveForm';
 
 const auth = {
@@ -46,6 +46,18 @@ vi.mock('../../../auth/AuthContext', () => ({
 vi.mock('../../../../hooks/useMediaQuery', () => ({ useMediaQuery: () => true }));
 vi.mock('../../../../hooks/useContainerWidth', () => ({ useContainerWidth: () => 1000 }));
 vi.mock('../../../classifiers/ClassifierProvider', () => ({ useClassifierScopeActive: vi.fn() }));
+const subForms: Record<string, { draftRef: { current: Record<string, unknown> | null } }> = {};
+vi.mock('../../hooks/useSubForm', async (orig) => {
+  const actual = await orig<typeof import('../../hooks/useSubForm')>();
+  return {
+    ...actual,
+    useSubForm: (opts: { permPrefix: string }) => {
+      const handle = actual.useSubForm(opts as never);
+      subForms[opts.permPrefix] = handle as never;
+      return handle;
+    },
+  };
+});
 vi.mock('./useCompoundFormDetail', () => ({
   useCompoundFormDetail: () => ({ form: detail.form, loading: detail.loading, refetch: detail.refetch }),
 }));
@@ -534,5 +546,59 @@ describe('CompoundFormPage alamvormidega', () => {
       if (/delete-modal|:onRemove/.test(n)) continue;
       if (document.querySelector(`[data-cb="${n}"]`)) await click(n);
     }
+  });
+});
+
+describe('CompoundFormPage — juhi vormilt meeskonnaliikme vormile', () => {
+  const APPLIED = { spApplicability: 'RAKENDATAKSE', tachographTypeCode: 'TG1' };
+  const driverChange = async (values: Record<string, unknown>) => {
+    await act(async () => stubProps['drive-edit-driver'].onValuesChange(values));
+    await settle();
+  };
+  const teammateDraft = () => subForms.sp_teammate_form.draftRef.current;
+
+  it('juhi muudatus jõuab meeskonnaliikme mustandisse ja vormile, päevade arv mitte', async () => {
+    loadSubForms();
+    await renderPage();
+    await driverChange({ ...APPLIED, checkedDaysCount: '28' });
+    expect(teammateDraft()).toMatchObject(APPLIED);
+    expect(teammateDraft()).not.toHaveProperty('checkedDaysCount');
+    expect(stubRefApi.setFormData).toHaveBeenCalledWith(APPLIED);
+    await driverChange({ ...APPLIED, tachographTypeCode: 'TG2' });
+    expect(teammateDraft()).toMatchObject({ tachographTypeCode: 'TG2' });
+  });
+
+  it('ametniku sisestatud erinevat väärtust ei kirjutata üle', async () => {
+    loadSubForms({ teammate: sub(12, 'saved', { spApplicability: 'EI_KONTROLLITUD' }) });
+    await renderPage();
+    await driverChange(APPLIED);
+    expect(teammateDraft()).toBeNull();
+    expect(stubRefApi.setFormData).not.toHaveBeenCalled();
+  });
+
+  it.each(['confirmed', 'published'])('meeskonnaliikme vormi olekus %s ei muudeta', async (status) => {
+    loadSubForms({ teammate: sub(12, status) });
+    await renderPage();
+    await driverChange(APPLIED);
+    expect(teammateDraft()).toBeNull();
+    expect(stubRefApi.setFormData).not.toHaveBeenCalled();
+  });
+
+  it('ilma meeskonnaliikme vormi muutmise õiguseta (editActive=false) vormi ei muudeta', async () => {
+    auth.perms = new Set([...ALL_PERMS.filter((p) => p !== 'sp_teammate_form.write'), 'sp_teammate_form.read']);
+    loadSubForms();
+    await renderPage();
+    await driverChange(APPLIED);
+    expect(teammateDraft()).toBeNull();
+    expect(stubRefApi.setFormData).not.toHaveBeenCalled();
+  });
+
+  it('hiljem lisatud meeskonnaliikme kaart saab juhi andmed', async () => {
+    loadSubForms({ driver: sub(11, 'saved', APPLIED), teammate: null });
+    await renderPage();
+    await act(async () => stubProps['compound-edit'].onAddTeammateControlForm());
+    await settle();
+    expect(teammateDraft()).toMatchObject(APPLIED);
+    expect(stubProps['drive-edit-teammate'].form).toMatchObject(APPLIED);
   });
 });

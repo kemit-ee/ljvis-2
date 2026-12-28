@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { useParams, useLocation } from 'react-router-dom';
+import { useParams, useLocation, useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import {
   Alert,
@@ -17,6 +17,7 @@ import { isCtudEditable, isCtudSendable } from '../../types';
 import { useAuth } from '../../../auth/AuthContext';
 import { useClassifierLabel } from '../../../classifiers/useClassifierLabel';
 import { DetailRow } from '../../components/shared/DetailRow';
+import { canCreateCompoundFromCtud, ctudToCompoundForm } from '../../../control-forms/pages/compound-form/ctudPrefill';
 
 /**
  * CTUD request detail. Renders the three modes defined by the specification:
@@ -29,6 +30,7 @@ export function CtudFormPage() {
   const { id } = useParams();
 
   const location = useLocation();
+  const navigate = useNavigate();
   const [savedOk, setSavedOk] = useState(
     !!(location.state as { justSaved?: boolean } | null)?.justSaved,
   );
@@ -38,6 +40,7 @@ export function CtudFormPage() {
   const canRead = hasAnyPermission(['ctud.read']);
   const canEdit = hasAnyPermission(['ctud.create']);
   const canSend = hasAnyPermission(['ctud.send']);
+  const canCreateCompound = hasAnyPermission(['compound_form.write']);
 
   // A send that failed right after the draft was created is reported through navigation state.
   const [createSendError, setCreateSendError] = useState<string | null>(
@@ -161,7 +164,17 @@ export function CtudFormPage() {
           <CtudResponseBlock request={request} />
           <div className="page-actions">
             <div className="page-actions-buttons">
-
+              {canCreateCompound && canCreateCompoundFromCtud(request) && (
+                <Button
+                  onClick={() =>
+                    navigate('/control-forms/compound/new', {
+                      state: { compoundPrefill: ctudToCompoundForm(request) },
+                    })
+                  }
+                >
+                  {t('erru.ctud.form.createCompound')}
+                </Button>
+              )}
               {sendable && (
                 <Button onClick={handleSend} disabled={isSending}>
                   {t('erru.ctud.form.resend')}

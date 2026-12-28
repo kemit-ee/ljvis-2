@@ -1,4 +1,5 @@
 import { useState, useEffect, useRef } from 'react';
+import { driverToTeammateSync } from '../drive-rest-form/teammateSync';
 import { useNavigate, useParams, useLocation } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import {
@@ -703,7 +704,14 @@ export function CompoundFormPage() {
     onAddTrailerControlForm: (index: number) => { handleAddTab(`tab-trailer-technical-check-${index}`, false); },
     onEditTrailerControlForm: (index: number) => { setActiveTab(`tab-trailer-technical-check-${index}`); window.scrollTo(0, 0); },
     teammateFormExists: openTabs.includes('tab-teammate'),
-    onAddTeammateControlForm: () => { handleAddTab('tab-teammate', false); },
+    onAddTeammateControlForm: () => {
+      const teammateValues = teammate.draftRef.current ?? teammate.form;
+      const synced = driverToTeammateSync(driver.draftRef.current ?? driver.form, null, teammateValues);
+      if (Object.keys(synced).length > 0) {
+        teammate.setDraftValue({ ...(teammateValues ?? {}), ...synced } as DriveRestForm);
+      }
+      handleAddTab('tab-teammate', false);
+    },
     onEditTeammateControlForm: () => { setActiveTab('tab-teammate'); window.scrollTo(0, 0); },
     onRemoveTeammate: () => handleRemove('tab-teammate'),
     onRemoveTrailer: (index: number) => handleRemoveTrailerFromCompound(`tab-trailer-technical-check-${index}` as Parameters<typeof handleRemove>[0]),
@@ -1076,10 +1084,21 @@ export function CompoundFormPage() {
               }}
               formType={FORM_TYPE.DRIVER}
               onValuesChange={(v) => {
+                const previousDriver = driver.draftRef.current ?? form;
                 driver.setDraftValue({
                   ...(driver.draftRef.current ?? form ?? {}),
                   ...v,
                 } as DriveRestForm);
+                // Staatust kontrollitakse eraldi: kinnitatud/avalikustatud vormil võib editActive olla
+                // sees, kui mõni teine alamvorm on veel salvestatud olekus.
+                if (!teammate.form || (teammate.editActive && teammate.form.status === 'saved')) {
+                  const teammateValues = teammate.draftRef.current ?? teammate.form;
+                  const synced = driverToTeammateSync(v, previousDriver, teammateValues);
+                  if (Object.keys(synced).length > 0) {
+                    teammate.setDraftValue({ ...(teammateValues ?? {}), ...synced } as DriveRestForm);
+                    teammate.editCardRef.current?.setFormData?.(synced);
+                  }
+                }
                 if (!v.transportType) return;
                 const sharedValues = {
                   transportType: v.transportType,
