@@ -349,7 +349,7 @@
 
 ### Parandus: haagise tehnokaardi teavitused näitavad haagise numbrit
 
-- Haagise tehnokaardilt tekkivad teavitused (raske rikkumine, erakorraline ülevaatus, sõidukeeld) näitasid varem mootorsõiduki registreerimisnumbrit. Nüüd kuvatakse rida „Haagis: <number>“; kui haagise numbrit pole, jäetakse number teavitusest ära.
+- Haagise tehnokaardilt tekkivad teavitused (raske rikkumine, erakorraline ülevaatus, sõidukeeld) näitasid varem mootorsõiduki registreerimisnumbrit. Nüüd kuvatakse rida „Haagis: `<number>`“; kui haagise numbrit pole, jäetakse number teavitusest ära.
 - Haagise veose kinnitamise probleemi korral tekib teavitus haagise tehnokaardilt (haagise numbriga), mootorsõiduki kohta seda ei tehta. Mootorsõiduki enda veose kinnitamise probleemi teavitus jääb alles.
 
 ### Failide üleslaadimine: lubatud ka tahhograafi .ddd fail
@@ -427,7 +427,7 @@
 
 ### Välisriigi rikkumise vorm: rikkumise rida ei kordu
 
-- Valitud rikkumise ees oli kaks peaaegu sama rida („Hoiatus MSI101 …" ja „MSI101 … — Kontrolli tulemus"). Nüüd on üks rida: linnuke koos pealkirjaga „<rikkumine> — Kontrolli tulemus".
+- Valitud rikkumise ees oli kaks peaaegu sama rida („Hoiatus MSI101 …" ja „MSI101 … — Kontrolli tulemus"). Nüüd on üks rida: linnuke koos pealkirjaga „`<rikkumine>` — Kontrolli tulemus".
 - Välisriigi taotletud karistus ei ole enam rea ees, vaid plokis „Teise riigi soovitatud meetmed" (endine „Meetmed"): taotletud meede on märgitud, taotluse puudumisel on märgitud „Puuduvad".
 - Märkuste kaardilt on pealkiri „Teise riigi soovitatud meetmed" eemaldatud.
 
