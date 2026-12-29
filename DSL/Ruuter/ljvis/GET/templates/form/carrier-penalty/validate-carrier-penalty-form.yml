@@ -3,7 +3,7 @@ declaration:
   returns: []
   version: "1.0"
   description: >-
-    Vedaja karistamise vormi väljade kontroll ja puhastus, ühine save.yml-ile ja confirm.yml-ile.
+    Juriidilise isiku rikkumise vormi väljade kontroll ja puhastus, ühine save.yml-ile ja confirm.yml-ile.
     mode=confirm nõuab lisaks vähemalt ühte rikkumist ja rikkumise kuupäeva. Tagastab JSON-teksti:
     {valid:true, data:{...}} puhastatud väljadega või {valid:false, error:{type, field, code}}.
     Juriidilise isiku vormil jäetakse karistatud füüsilise isiku väljad tühjaks.

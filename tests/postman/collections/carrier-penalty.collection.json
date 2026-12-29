@@ -1,8 +1,8 @@
 {
   "info": {
-    "name": "LJVIS — Carrier Penalty Form",
+    "name": "LJVIS — Legal Person Violation Form",
     "_postman_id": "ljvis-carrier-penalty-v1",
-    "description": "Vedaja karistamise vormi teenused: õigused, valideerimine, elutsükkel, menetluse tulemus, versioonid, otsing ja väljatrükk. Loob ise oma andmed.",
+    "description": "Juriidilise isiku rikkumise vormi teenused: õigused, valideerimine, elutsükkel, menetluse tulemus, versioonid, otsing ja väljatrükk. Loob ise oma andmed.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "item": [

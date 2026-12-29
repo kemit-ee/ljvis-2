@@ -64,7 +64,7 @@ export type CarrierPenaltyViolationField =
   | 'violations5932008'
   | 'violations20201057';
 
-/** Vedaja, veokorraldusjuhi või tegevjuhi karistamise vorm; üks karistatav vormi kohta. */
+/** Juriidilise isiku rikkumise vorm (juriidiline isik, veokorraldusjuht või tegevjuht); üks karistatav vormi kohta. */
 export interface CarrierPenaltyForm
   extends Partial<Record<CarrierPenaltyViolationField, Violation[]>> {
   id?: string | number;

@@ -81,7 +81,7 @@ buildResponse:
           return c;
         });
         out.activeStandaloneForms = out.activeStandaloneForms.filter(function(f) { return can(f.formType); });
-        // compoundFormKey puudub eraldiseisval vormil (TRAM, vedaja karistamine): koondvormi õigust siis ei nõuta.
+        // compoundFormKey puudub eraldiseisval vormil (TRAM, juriidilise isiku rikkumine): koondvormi õigust siis ei nõuta.
         out.needsAttention = out.needsAttention.filter(function(n) { return (n.compoundFormKey == null || can('compound')) && can(n.formType); });
         return out;
       })()}

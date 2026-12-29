@@ -1397,7 +1397,7 @@
       "blockTitle": "Direktiivist (EL) 2020/1057 tulenevate autojuhi lähetamise nõuete rikkumiste kategooriad"
     },
     "tram_control_card_form": "Transpordiameti kontrollkaart",
-    "carrier_penalty_form": "Vedaja karistamise vorm",
+    "carrier_penalty_form": "Juriidilise isiku rikkumise vorm",
     "carrier_penalty": {
       "compoundSection": "Seotud kontroll",
       "compoundFormNumber": "Koondkontrollkaardi number",
@@ -1860,8 +1860,8 @@
           "description": "Toob e-toimikust jõustunud otsused sõiduki ja haagise tehnovormidele."
         },
         "etoimik-carrier-penalty-decision-sync": {
-          "title": "E-toimiku sünkroonimine: vedaja karistamise vorm",
-          "description": "Toob e-toimikust jõustunud otsused vedaja karistamise vormidele, kus karistatav on füüsiline isik."
+          "title": "E-toimiku sünkroonimine: juriidilise isiku rikkumise vorm",
+          "description": "Toob e-toimikust jõustunud otsused juriidilise isiku rikkumise vormidele, kus karistatav on füüsiline isik."
         }
       }
     },
@@ -1904,7 +1904,7 @@
       "sp_driver_form": "Autojuhi sõidu- ja puhkeaja kontrollvorm",
       "sp_teammate_form": "Meeskonnaliikme sõidu- ja puhkeaja kontrollvorm",
       "tram_control_card": "Transpordiameti kontrollkaart",
-      "carrier_penalty_form": "Vedaja karistamise vorm"
+      "carrier_penalty_form": "Juriidilise isiku rikkumise vorm"
     }
   },
   "etoimik": {
@@ -2716,7 +2716,7 @@
       "adr": "Ohtlike veoste vedu",
       "kv": "Autoveo katkestamine",
       "tramControlCard": "Transpordiameti kontrollkaart",
-      "carrierPenalty": "Vedaja karistamise vorm"
+      "carrierPenalty": "Juriidilise isiku rikkumise vorm"
     },
     "status": {
       "saved": "Salvestatud",
@@ -2816,7 +2816,7 @@
     "nuCreate": "Uus NU sobimatusteade",
     "nuDetail": "NU sobimatusteade",
     "tramControlCard": "Transpordiameti kontrollkaart",
-    "carrierPenaltyForm": "Vedaja karistamise vorm",
+    "carrierPenaltyForm": "Juriidilise isiku rikkumise vorm",
     "notificationTemplateMappingDetail": "Postkasti mall"
   }
 }

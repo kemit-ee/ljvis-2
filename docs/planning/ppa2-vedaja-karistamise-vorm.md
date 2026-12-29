@@ -1,4 +1,4 @@
-# PPA 2: vedaja, veokorraldusjuhi ja tegevjuhi karistamise vorm
+# PPA 2: juriidilise isiku rikkumise vorm
 
 Lahenduse kirjeldus. Alus: lisatööde lähteülesanne (09.11.2026, täiendatud
 11.11.2026), PPA ettepanek 2. Vorm on ehitatud siinsete vaikevariantidega;

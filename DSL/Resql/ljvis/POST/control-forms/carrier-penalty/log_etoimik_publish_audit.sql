@@ -20,7 +20,7 @@ SELECT
     'control_form_management',
     'E-toimik',
     audit.hash_personal_code(''),
-    'Avalikustati vedaja karistamise vorm ' || :form_number || ', olek: confirmed → published',
+    'Avalikustati juriidilise isiku rikkumise vorm ' || :form_number || ', olek: confirmed → published',
     jsonb_build_object('formKey', :key, 'formNumber', :form_number,
                        'oldStatus', 'confirmed', 'newStatus', 'published'),
     'e-toimik'

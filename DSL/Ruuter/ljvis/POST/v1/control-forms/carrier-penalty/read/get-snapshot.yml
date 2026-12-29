@@ -3,7 +3,7 @@ declaration:
   returns: []
 
   version: "1.0"
-  description: "Tagastab vedaja karistamise vormi ühe varasema versiooni, vajadusel arhiivist."
+  description: "Tagastab juriidilise isiku rikkumise vormi ühe varasema versiooni, vajadusel arhiivist."
   namespace: control-forms
   allowlist:
     body:
@@ -12,7 +12,7 @@ declaration:
         description: "Snapshot ID"
       - field: formKey
         type: string
-        description: "Carrier penalty form key"
+        description: "Legal person violation form key"
     headers:
       - field: cookie
         type: string

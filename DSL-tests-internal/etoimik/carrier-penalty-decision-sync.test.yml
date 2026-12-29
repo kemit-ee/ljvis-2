@@ -1,4 +1,4 @@
-# E-toimiku öine päring vedaja karistamise vormidele: jõustunud otsus avalikustab vormi,
+# E-toimiku öine päring juriidilise isiku rikkumise vormidele: jõustunud otsus avalikustab vormi,
 # teavituse otsustab sisemine teenus ja riskiskoori ei arvutata.
 mode: mock-http
 constants:

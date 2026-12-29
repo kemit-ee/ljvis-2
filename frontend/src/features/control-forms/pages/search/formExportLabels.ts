@@ -29,7 +29,7 @@ export const EXPORT_LABELS: Record<string, string> = {
   trailer_technical_form_key: 'Haagise tehnokaardi võti',
   adr_form_key: 'ADR-vormi võti',
   kv_form_key: 'Vedamise katkestamise vormi võti',
-  carrier_penalty_form_key: 'Vedaja karistamise vormi võti',
+  carrier_penalty_form_key: 'Juriidilise isiku rikkumise vormi võti',
   compound_form_number: 'Koondvormi nr',
   compound_status: 'Koondvormi olek',
 

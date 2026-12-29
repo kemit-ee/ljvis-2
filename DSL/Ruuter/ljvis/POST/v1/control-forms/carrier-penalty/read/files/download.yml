@@ -3,7 +3,7 @@ declaration:
   returns: []
 
   version: "1.0"
-  description: "Get a presigned download URL for a carrier penalty form file attachment"
+  description: "Get a presigned download URL for a legal person violation form file attachment"
   namespace: control-forms
   allowlist:
     body:

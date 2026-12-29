@@ -22,7 +22,7 @@
   - [ADR-vorm](user-guide/11-vorm-adr.md)
   - [Hea maine](user-guide/12-vorm-hea-maine.md)
   - [Sõidu- ja puhkeaeg](user-guide/13-vorm-soidu-puhkeaeg.md)
-  - [Vedaja karistamise vorm](user-guide/24-vorm-vedaja-karistamine.md)
+  - [Juriidilise isiku rikkumise vorm](user-guide/24-vorm-juriidilise-isiku-rikkumine.md)
 - [ERRU tehnokontrolli teated RSI](user-guide/21-erru-rsi.md)
 - [ERRU kontrollitulemuse teated NCR](user-guide/22-erru-ncr.md)
 - [ERRU sobimatusteated NU](user-guide/23-erru-nu.md)

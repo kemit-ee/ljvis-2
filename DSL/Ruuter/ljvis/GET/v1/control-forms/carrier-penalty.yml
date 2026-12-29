@@ -3,7 +3,7 @@ declaration:
   returns: []
   version: "1.0"
   description: >-
-    Tagastab ühe vedaja karistamise vormi uusima seisu.
+    Tagastab ühe juriidilise isiku rikkumise vormi uusima seisu.
   namespace: control-forms
   allowlist:
     params:

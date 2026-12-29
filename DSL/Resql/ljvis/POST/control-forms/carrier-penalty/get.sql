@@ -1,6 +1,6 @@
 /*
 description: >-
-  Vedaja karistamise vormi uusim seis võtme järgi.
+  Juriidilise isiku rikkumise vormi uusim seis võtme järgi.
 namespace: control-forms
 params:
   id: { type: integer, required: true }

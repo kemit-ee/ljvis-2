@@ -3,7 +3,7 @@ declaration:
   returns: []
   version: "1.0"
   description: >-
-    Kinnitab salvestatud vedaja karistamise vormi. Nõuab vähemalt ühte rikkumist ja rikkumise kuupäeva.
+    Kinnitab salvestatud juriidilise isiku rikkumise vormi. Nõuab vähemalt ühte rikkumist ja rikkumise kuupäeva.
   namespace: control-forms
   allowlist:
     body:

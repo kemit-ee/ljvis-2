@@ -1,4 +1,4 @@
-# Vedaja karistamise vorm
+# Juriidilise isiku rikkumise vorm
 
 Vormile kannab PPA menetleja juriidilise isiku (vedaja), veokorraldusjuhi või tegevjuhi karistamise veondusreeglite rikkumise eest. Autojuhi rikkumised käivad endiselt koondkontrollkaardile.
 
@@ -6,7 +6,7 @@ Vormile kannab PPA menetleja juriidilise isiku (vedaja), veokorraldusjuhi või t
 
 ## Kust vorm avada
 
-**Töölaud → plokk „Vormid" → kaart „Vedaja karistamise vorm" → „Täida →"**
+**Töölaud → plokk „Vormid" → kaart „Juriidilise isiku rikkumise vorm" → „Täida →"**
 
 Vormi täitmiseks on vaja õigust `carrier_penalty_form.write`, vaatamiseks `carrier_penalty_form.read`. Õigused annab kasutajagrupp „PPA vedaja menetleja“. Kui kaarti töölaual ei ole, pöörduge oma asutuse halduri poole.
 
@@ -58,6 +58,6 @@ Isiku kehtivaid karistusi saab vormilt küsida samamoodi nagu teistelt kontrollk
 
 ## Mida vorm mõjutab
 
-- Vorm on kontrollkaartide otsingus tüübiga „Vedaja karistamise vorm“ ja töölaual tööde loendis.
+- Vorm on kontrollkaartide otsingus tüübiga „Juriidilise isiku rikkumise vorm“ ja töölaual tööde loendis.
 - Kui vormil on MSI, VSI, SI või MI rikkumine, saavad määratud kasutajad avalikustamisel raske rikkumise teavituse.
 - Ettevõtte riskiskoori vorm ei mõjuta.

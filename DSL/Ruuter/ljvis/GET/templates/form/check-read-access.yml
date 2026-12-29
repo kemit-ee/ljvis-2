@@ -73,7 +73,7 @@ resolveCallerReadPermission:
     caller_can_read_type: "${(caller_res.response.body[0].permissions || []).includes(required_read_permission) ? 'true' : 'false'}"
   next: checkRestrictedType
 
-# Vedaja karistamise vorm: ainult selle vormi õigusega kasutajad. control_form.view_unpublished ja
+# Juriidilise isiku rikkumise vorm: ainult selle vormi õigusega kasutajad. control_form.view_unpublished ja
 # asutuse või üksuse vaate õigus üksi ligipääsu ei anna.
 checkRestrictedType:
   switch:

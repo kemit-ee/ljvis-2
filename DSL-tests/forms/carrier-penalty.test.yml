@@ -1,4 +1,4 @@
-# Vedaja karistamise vorm: vormi näeb ainult selle vormi õigusega kasutaja, menetlusega vormi
+# Juriidilise isiku rikkumise vorm: vormi näeb ainult selle vormi õigusega kasutaja, menetlusega vormi
 # avalikustab karistusregistri õigusega kasutaja ning riskiskoori vorm ei mõjuta.
 mode: mock-http
 constants:

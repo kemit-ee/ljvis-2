@@ -1,11 +1,11 @@
 /*
-description: Get version history snapshots for a carrier penalty form
+description: Get version history snapshots for a legal person violation form
 namespace: control-forms
 params:
   id:
     type: integer
     required: false
-    description: Carrier penalty form key
+    description: Legal person violation form key
 returns:
 - name: snapshot_id
   type: number
