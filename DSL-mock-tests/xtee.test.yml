@@ -325,7 +325,7 @@ tests:
       koostatatud_ettekirjutus: false
       kontrollimised: &id006
         kontrollitud_soitjate_veol: false
-      rikkumised: &id009
+      rikkumised: &id010
         rikkumised_loend: []
       vaarteomenetlus: MOCK-VM-001
   expect:
@@ -409,7 +409,7 @@ tests:
       soidukite_arv: 2
       koostatatud_ettekirjutus: false
       kontrollimised: *id006
-      rikkumised: &id010
+      rikkumised: &id011
         rikkumiste_arv:
         - rikkumise_kood: E5
           arv: 2
@@ -487,13 +487,96 @@ tests:
     status: 500
     body_matches:
       response: '{"error": "SERVER_ERROR", "message": "Internal error"}'
+- name: EttevoteRiskiskoor success
+  request:
+    method: POST
+    path: /xtee-mock/xroad/v1/ettevote-riskiskoor
+    headers:
+      content-type: application/json
+      x-road-client: ee-dev/GOV/70001490/liiklusregister
+    body: &id008
+      riskiskoori_varv: Red
+      leht: 1
+      lehe_suurus: 2
+  expect:
+    status: 200
+    body_matches:
+      riskiskoorid:
+        item:
+        - &id012
+          registrikood: '00000001'
+          nimi: Mockvedaja OÜ
+          riskiskoor: 312.5
+          riskiskoori_varv: Red
+          arvutuse_kuupaev: '2026-06-15'
+        - &id013
+          registrikood: '00000004'
+          nimi: Mock Logistika OÜ
+          riskiskoor: 275.25
+          riskiskoori_varv: Red
+          arvutuse_kuupaev: '2026-06-15'
+      leht: 1
+      lehe_suurus: 2
+      kokku: 3
+- name: EttevoteRiskiskoor missing client
+  request:
+    method: POST
+    path: /xtee-mock/xroad/v1/ettevote-riskiskoor
+    headers:
+      content-type: application/json
+    body: *id008
+  expect:
+    status: 403
+    body_matches:
+      response: '{"error": "FORBIDDEN", "message": "X-Road-Client header is missing or has invalid format (expected:
+        instance/memberClass/memberCode/subsystem)"}'
+- name: EttevoteRiskiskoor malformed client
+  request:
+    method: POST
+    path: /xtee-mock/xroad/v1/ettevote-riskiskoor
+    headers:
+      content-type: application/json
+      x-road-client: bad
+    body: *id008
+  expect:
+    status: 403
+    body_matches:
+      response: '{"error": "FORBIDDEN", "message": "X-Road-Client header is missing or has invalid format (expected:
+        instance/memberClass/memberCode/subsystem)"}'
+- name: EttevoteRiskiskoor denied client
+  request:
+    method: POST
+    path: /xtee-mock/xroad/v1/ettevote-riskiskoor
+    headers:
+      content-type: application/json
+      x-road-client: ee-dev/GOV/70000000/denied
+    body: *id008
+  expect:
+    status: 403
+    body_matches:
+      response: '{"error": "FORBIDDEN", "message": "X-Road-Client header is missing or has invalid format (expected:
+        instance/memberClass/memberCode/subsystem)"}'
+- name: EttevoteRiskiskoor server error
+  request:
+    method: POST
+    path: /xtee-mock/xroad/v1/ettevote-riskiskoor
+    headers:
+      content-type: application/json
+      x-road-client: ee-dev/GOV/70001490/liiklusregister
+      x-mock-scenario: server-error
+    body: *id008
+  expect:
+    status: 500
+    body_matches:
+      error: SERVER_ERROR
+      message: Internal error
 - name: findUsage success
   request:
     method: GET
     path: /xtee-mock/xroad/v2/findUsage
     headers:
       x-road-userid: '60001019906'
-    query: &id008
+    query: &id009
       userCode: '60001019906'
       offset: '0'
       limit: '1000'
@@ -501,18 +584,18 @@ tests:
     status: 200
     body_matches:
       totalUsages: 3
-      usages: &id011
-      - &id012
+      usages: &id019
+      - &id020
         logtime: '2026-06-15T12:00:00Z'
         action: Mock kontrollipäring
         receiverCode: '70001490'
         receiverName: Mock tarbija
         receiverSystem: liiklusregister
-      - &id013
+      - &id021
         logtime: '2026-06-14T12:00:00Z'
         action: Mock töökontroll
         receiverCode: '70001969'
-      - &id014
+      - &id022
         logtime: '2026-06-13T12:00:00Z'
         action: Mock korduspäring
         receiverCode: '70001490'
@@ -525,7 +608,7 @@ tests:
     headers:
       x-road-userid: '60001019906'
       x-mock-scenario: server-error
-    query: *id008
+    query: *id009
   expect:
     status: 500
     body_matches:
@@ -706,7 +789,7 @@ tests:
       tooandja_reg_kood: '00000001'
       koostatatud_ettekirjutus: false
       kontrollimised: *id006
-      rikkumised: *id009
+      rikkumised: *id010
   expect:
     status: 200
     body_matches:
@@ -727,7 +810,7 @@ tests:
       soidukite_arv: 2
       koostatatud_ettekirjutus: false
       kontrollimised: *id006
-      rikkumised: *id010
+      rikkumised: *id011
       vaarteomenetlus: MOCK-VM-001
       soiduki_reg_nr: MOCK123
       soiduki_vin: MOCKVIN0000000001
@@ -754,7 +837,7 @@ tests:
       soidukite_arv: 2
       koostatatud_ettekirjutus: false
       kontrollimised: *id006
-      rikkumised: *id010
+      rikkumised: *id011
       vaarteomenetlus: MOCK-VM-001
       soiduki_reg_nr: MOCK123
       soiduki_vin: MOCKVIN0000000001
@@ -777,6 +860,279 @@ tests:
     status: 200
     body_matches:
       response: '{"message": "Success"}'
+- name: risk all scored companies
+  request:
+    method: POST
+    path: /xtee-mock/xroad/v1/ettevote-riskiskoor
+    headers:
+      content-type: application/json
+      x-road-client: ee-dev/GOV/70001490/liiklusregister
+    body: {}
+  expect:
+    status: 200
+    body_matches:
+      riskiskoorid:
+        item:
+        - *id012
+        - &id016
+          registrikood: '00000002'
+          nimi: Mock Kaubavedu AS
+          riskiskoor: 150.5
+          riskiskoori_varv: Amber
+          arvutuse_kuupaev: '2026-06-15'
+        - &id015
+          registrikood: '00000003'
+          nimi: Mock Transport OÜ
+          riskiskoor: 45.5
+          riskiskoori_varv: Green
+          arvutuse_kuupaev: '2026-06-14'
+        - *id013
+        - &id017
+          registrikood: '00000005'
+          nimi: null
+          riskiskoor: 120.75
+          riskiskoori_varv: Amber
+          arvutuse_kuupaev: '2026-06-13'
+        - &id018
+          registrikood: '00000007'
+          nimi: Mock Ekspress AS
+          riskiskoor: 230.5
+          riskiskoori_varv: Red
+          arvutuse_kuupaev: '2026-06-12'
+      leht: 1
+      lehe_suurus: 100
+      kokku: 6
+- name: risk by registry code
+  request:
+    method: POST
+    path: /xtee-mock/xroad/v1/ettevote-riskiskoor
+    headers:
+      content-type: application/json
+      x-road-client: ee-dev/GOV/70001490/liiklusregister
+    body:
+      registrikood: '00000001'
+  expect:
+    status: 200
+    body_matches:
+      riskiskoorid:
+        item:
+        - *id012
+      leht: 1
+      lehe_suurus: 100
+      kokku: 1
+- name: risk company without score
+  request:
+    method: POST
+    path: /xtee-mock/xroad/v1/ettevote-riskiskoor
+    headers:
+      content-type: application/json
+      x-road-client: ee-dev/GOV/70001490/liiklusregister
+    body:
+      registrikood: '00000006'
+  expect:
+    status: 200
+    body_matches:
+      riskiskoorid:
+        item:
+        - &id014
+          registrikood: '00000006'
+          nimi: Mock Reisid OÜ
+          riskiskoor: null
+          riskiskoori_varv: Grey
+          arvutuse_kuupaev: '2026-06-15'
+      leht: 1
+      lehe_suurus: 100
+      kokku: 1
+- name: risk unknown registry code
+  request:
+    method: POST
+    path: /xtee-mock/xroad/v1/ettevote-riskiskoor
+    headers:
+      content-type: application/json
+      x-road-client: ee-dev/GOV/70001490/liiklusregister
+    body:
+      registrikood: '99999999'
+  expect:
+    status: 200
+    body_matches:
+      riskiskoorid:
+        item: []
+      leht: 1
+      lehe_suurus: 100
+      kokku: 0
+- name: risk colour Grey
+  request:
+    method: POST
+    path: /xtee-mock/xroad/v1/ettevote-riskiskoor
+    headers:
+      content-type: application/json
+      x-road-client: ee-dev/GOV/70001490/liiklusregister
+    body:
+      riskiskoori_varv: Grey
+  expect:
+    status: 200
+    body_matches:
+      riskiskoorid:
+        item:
+        - *id014
+      leht: 1
+      lehe_suurus: 100
+      kokku: 1
+- name: risk colour Green
+  request:
+    method: POST
+    path: /xtee-mock/xroad/v1/ettevote-riskiskoor
+    headers:
+      content-type: application/json
+      x-road-client: ee-dev/GOV/70001490/liiklusregister
+    body:
+      riskiskoori_varv: Green
+  expect:
+    status: 200
+    body_matches:
+      riskiskoorid:
+        item:
+        - *id015
+      leht: 1
+      lehe_suurus: 100
+      kokku: 1
+- name: risk colour Amber
+  request:
+    method: POST
+    path: /xtee-mock/xroad/v1/ettevote-riskiskoor
+    headers:
+      content-type: application/json
+      x-road-client: ee-dev/GOV/70001490/liiklusregister
+    body:
+      riskiskoori_varv: Amber
+  expect:
+    status: 200
+    body_matches:
+      riskiskoorid:
+        item:
+        - *id016
+        - *id017
+      leht: 1
+      lehe_suurus: 100
+      kokku: 2
+- name: risk colour Red
+  request:
+    method: POST
+    path: /xtee-mock/xroad/v1/ettevote-riskiskoor
+    headers:
+      content-type: application/json
+      x-road-client: ee-dev/GOV/70001490/liiklusregister
+    body:
+      riskiskoori_varv: Red
+  expect:
+    status: 200
+    body_matches:
+      riskiskoorid:
+        item:
+        - *id012
+        - *id013
+        - *id018
+      leht: 1
+      lehe_suurus: 100
+      kokku: 3
+- name: risk red page 2
+  request:
+    method: POST
+    path: /xtee-mock/xroad/v1/ettevote-riskiskoor
+    headers:
+      content-type: application/json
+      x-road-client: ee-dev/GOV/70001490/liiklusregister
+    body:
+      riskiskoori_varv: Red
+      leht: 2
+      lehe_suurus: 2
+  expect:
+    status: 200
+    body_matches:
+      riskiskoorid:
+        item:
+        - *id018
+      leht: 2
+      lehe_suurus: 2
+      kokku: 3
+- name: risk red page 3
+  request:
+    method: POST
+    path: /xtee-mock/xroad/v1/ettevote-riskiskoor
+    headers:
+      content-type: application/json
+      x-road-client: ee-dev/GOV/70001490/liiklusregister
+    body:
+      riskiskoori_varv: Red
+      leht: 3
+      lehe_suurus: 2
+  expect:
+    status: 200
+    body_matches:
+      riskiskoorid:
+        item: []
+      leht: 3
+      lehe_suurus: 2
+      kokku: 3
+- name: risk empty scenario
+  request:
+    method: POST
+    path: /xtee-mock/xroad/v1/ettevote-riskiskoor
+    headers:
+      content-type: application/json
+      x-road-client: ee-dev/GOV/70001490/liiklusregister
+      x-mock-scenario: empty
+    body: {}
+  expect:
+    status: 200
+    body_matches:
+      riskiskoorid:
+        item: []
+      leht: 1
+      lehe_suurus: 100
+      kokku: 0
+- name: risk invalid colour
+  request:
+    method: POST
+    path: /xtee-mock/xroad/v1/ettevote-riskiskoor
+    headers:
+      content-type: application/json
+      x-road-client: ee-dev/GOV/70001490/liiklusregister
+    body:
+      riskiskoori_varv: Yellow
+  expect:
+    status: 400
+    body_matches:
+      error: INVALID_PARAMETER
+      message: 'riskiskoori_varv must be one of: Grey, Green, Amber, Red'
+- name: risk invalid page
+  request:
+    method: POST
+    path: /xtee-mock/xroad/v1/ettevote-riskiskoor
+    headers:
+      content-type: application/json
+      x-road-client: ee-dev/GOV/70001490/liiklusregister
+    body:
+      leht: 0
+  expect:
+    status: 400
+    body_matches:
+      error: INVALID_PARAMETER
+      message: leht must be an integer between 1 and 1000000
+- name: risk page size over limit
+  request:
+    method: POST
+    path: /xtee-mock/xroad/v1/ettevote-riskiskoor
+    headers:
+      content-type: application/json
+      x-road-client: ee-dev/GOV/70001490/liiklusregister
+    body:
+      lehe_suurus: 1001
+  expect:
+    status: 400
+    body_matches:
+      error: INVALID_PARAMETER
+      message: lehe_suurus must be an integer between 1 and 1000
 - name: AJ missing userid
   request:
     method: GET
@@ -809,7 +1165,7 @@ tests:
     status: 200
     body_matches:
       totalUsages: 3
-      usages: *id011
+      usages: *id019
 - name: AJ EE prefix is stripped from userCode
   request:
     method: GET
@@ -822,7 +1178,7 @@ tests:
     status: 200
     body_matches:
       totalUsages: 3
-      usages: *id011
+      usages: *id019
 - name: AJ invalid offset
   request:
     method: GET
@@ -866,7 +1222,7 @@ tests:
     body_matches:
       totalUsages: 3
       usages:
-      - *id012
+      - *id020
 - name: AJ deterministic page 1
   request:
     method: GET
@@ -882,7 +1238,7 @@ tests:
     body_matches:
       totalUsages: 3
       usages:
-      - *id013
+      - *id021
 - name: AJ deterministic page 2
   request:
     method: GET
@@ -898,7 +1254,7 @@ tests:
     body_matches:
       totalUsages: 3
       usages:
-      - *id014
+      - *id022
 - name: AJ deterministic page 3
   request:
     method: GET
@@ -942,7 +1298,7 @@ tests:
     body_matches:
       totalUsages: 1
       usages:
-      - *id013
+      - *id021
 - name: usage period empty log still reports periodStart
   request:
     method: GET

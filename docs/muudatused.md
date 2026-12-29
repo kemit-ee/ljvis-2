@@ -11,11 +11,84 @@
 - Liidese kaudu (`/api/`) on serveri 500 vastus nüüd ühtne: `{"response":{"error":"INTERNAL_ERROR","traceId":"…"}}` koos päisega `X-Trace-Id`. Vea leiab Ruuteri logist ID kaheksa esimese märgi järgi (`t=…`).
 - **Paigaldus:** devops-repos tuleb uuendada `components/frontend` nginx-i seadistust ning `components/ruuter` ja `components/ruuter-internal` seadistust.
 - Test: `scripts/test-error-responses.sh` (CI-s) ja `DSL-tests/forms/upload-error-responses.test.yml`.
+## 2026-12-29
+
+### Raske rikkumise sisemine teavitus: ka automaatsel avalikustamisel ja ADR-vormilt
+
+- Teavitus „Saabus teade Eestis avastatud raske rikkumise kohta“ tekib nüüd ka siis, kui vormi avalikustab automaatne e-toimiku päring. Seni tekkis see ainult käsitsi avalikustamisel.
+- Sama teavitus tekib ADR-vormi avalikustamisel ja avalikustatud ADR-vormi uuesti salvestamisel, kui vormil on MSI, VSI või SI rikkumine.
+- Kontrolli tulemus ei loe: teavitus tuleb ka „Hoiatusega“ vormi puhul.
+
+### Välisriigi rikkumise kontrollkaart: rikkumise andmed on rikkumise juures
+
+- Valitud rikkumise karistus, märkused ja soovitatud meetmed on kohe selle rikkumise all, mitte rühma loendi lõpus.
+- Kuupäevaväljad on piisavalt laiad, et aasta oleks täies pikkuses näha.
+
+## 2026-12-28
+
+### Välisriigi rikkumise kontrollkaart: NCR-teate andmed on kaardil näha
+
+- NCR-teatest loodud kaardil on väljade all väikeses hallis kirjas teates olnud algne väärtus („NCR: …“), nii muutmisel kui ka vaatamisel. Kui ametnik välja muudab, jääb algne väärtus nähtavale.
+- Näha on ka teate andmed, millel kaardil oma välja ei ole: teate number ja aeg, päringu allikas ja eesmärk, kontrolli tulemus, kergema rikkumise kuupäev, rikkumise ja selle tuvastamise kuupäev, edasikaebamise võimalus ning kõik määratud ja taotletud karistused koos tunnuse, kuupäevade, täitmise ja kestusega.
+- Kui teates on ühe rikkumise eest määratud mitu karistust, kantakse kaardile kõik, mitte ainult esimene. Lisakaristused on ka väljatrükil. See kehtib uutele kaartidele.
+- Kaardi seos NCR-teatega kadus varem esimesel salvestamisel. Nüüd see säilib ja varem salvestatud kaartidel leitakse seos üles.
+- Kasutusjuhendis on kaardi loomine NCR-teatest samm-sammult koos piltidega.
+
+### Tegevusloa kontroll (CTUD): vastusest saab luua koondkontrollkaardi
+
+- Kui väljuva päringu vastuses on ettevõte leitud, on lehel nupp „Loo koondkontrollkaart“. Uue kaardi üldosas on ette täidetud ettevõtte nimi, riik, aadress, tegevusloa või ärakirja number ning päringus olnud sõiduki number ja riik. Kõiki välju saab muuta.
+- Kui vastuses on mitu ärakirja ja päringus numbrit ei olnud, jääb loa number tühjaks ja ametnik valib selle ise.
+
+### Meeskonnaliikme kontrollkaart: „Rakendatakse“ ja sõidumeeriku liik tulevad autojuhi kaardilt
+
+- Autojuhi sõidu- ja puhkeaja kaardil tehtud märge „Rakendatakse“ ja sõidumeeriku liik kanduvad meeskonnaliikme kaardile. Päevade arve üle ei kanta.
+- Kui ametnik on meeskonnaliikme kaardile sisestanud teise väärtuse, seda üle ei kirjutata.
+
+### X-tee: uus teenus veoettevõtte riskiskoori küsimiseks
+
+- Teenus `EttevoteRiskiskoor` tagastab registrikoodi järgi ettevõtte nime, riskiskoori, skoori värvi ERRU koodina ja arvutuse kuupäeva. Ilma registrikoodita tagastatakse kõik ettevõtted, kellele on skoor arvutatud, ja värvikoodi järgi saab küsida näiteks ainult punased. Vastus on lehekülgede kaupa (vaikimisi 100, kuni 1000 ettevõtet lehel).
+- Teenus on ka arendaja-mockis väljamõeldud ettevõtetega, et liidestuja saaks lehti ja värvi järgi küsimist enne kasutuselevõttu proovida.
+
+### Välisriigi rikkumise kontrollkaart: hoiatus tõenäolise duplikaadi kohta
+
+- Hoiatus ilmub, kui süsteemis on juba kontrollkaart, millel on sama teate saatnud riik, kontrolli kuupäev, sõiduki registreerimisnumber ja samad rikkumised (koodid ja kergemate rikkumiste arv). Ettevõtte registrikoodi enam ei nõuta, seega töötab hoiatus ka korduvast NCR-teatest loodud kaardil.
+- Hoiatus on nüüd ka uue kaardi loomise lehel ja sisaldab linki varasemale kaardile (avaneb uues kaardis). Salvestamist hoiatus ei takista.
+- Registreerimisnumbri võrdlus ei arvesta tühikuid, sidekriipse ega tähesuurust. Arvesse läheb kaardi viimane versioon, kustutatud kaardid enam hoiatust ei anna.
+
+## 2026-12-21
+
+### ERRU: liikmesriigi päringule saadetakse vastus pärast päringu vastuvõtu kinnitamist
+
+- NU, NCR ja RSI päringute korral vastab LJVIS2 Hubile kõigepealt, et päring on vastu võetud, ja saadab kinnituse või vastuse alles pärast seda. CGR ja CTUD toimisid nii juba varem. Varem läks NU kinnitus teele enne vastuvõtu kinnitamist, mis võis põhjustada päringu ajalõpu saatja poolel.
+- Iga Hubile saadetud ERRU sõnumi kohta kirjutatakse logisse sõnumi tüüp, technicalId, workflowId ja Hubi HTTP staatus.
+- Kui vastuse saatmine Hubile ajutiselt ebaõnnestub, proovitakse uuesti 2 ja seejärel 5 sekundi pärast (edasi iga 30 sekundi järel), et vastus jõuaks veel Hubi vastuseaknasse.
+
 ## 2026-12-18
+
+### Kontrollvormid: rikkumise otsing leiab rikkumise ka alamtasemelt ja kirjeldusest
+
+- Sõidu- ja puhkeaja vormis otsis rikkumise lisamise otsing varem ainult esimese taseme kirjeid. Nüüd otsitakse nime, koodi ja kirjelduse (artikli) järgi kõigil kolmel tasemel ning leitud rikkumise grupp näidatakse otsingutulemuses koos sobinud alamrikkumistega. Raskusastet (MI/SI/VSI) otsing ei arvesta.
+- Tööinspektsiooni vormi rikkumise valik otsib nüüd ka kirjelduse (paragrahvi) seest, mitte ainult nime ja koodi.
 
 ### ERRU: CGR päringu „Saatmise tulemus teadmata" jätab integratsioonilogisse jälje
 
-- Kui CGR päringu saatmise tulemus jääb teadmata (ühenduse viga, ajalõpp või Hubi ootamatu vastus), salvestatakse integratsioonilogisse Hubi HTTP staatus ja vastus. Varem jäi põhjus nähtavale tegemata.
+- Kui CGR päringu saatmise tulemus jääb teadmata (ühenduse viga, ajalõpp või Hubi ootamatu vastus), salvestatakse integratsioonilogisse Hubi HTTP staatus ja vastus (X-tee kaudu saates näidatakse veateates nii vahendaja kui Hubi staatust). Varem jäi põhjus nähtavale tegemata.
+
+## 2026-12-16
+
+### ERRU: CGR ja CTUD päringute tõrked on päringu vaates näha
+
+- Kui ERRU saadab meie päringu kohta veateate, läheb päring seisu „Viga" ja plokk „Päringu vastus" näitab selgitust koos ERRU koodi ja tekstiga. Juba vastuse saanud päringut veaks ei muudeta.
+- Päring, millele 60 minuti jooksul vastust ei tule, ei jää enam olekusse „Päring saadetud", vaid näitab „Vastust ei saadud". Päringut saab uuesti saata ja hilinenud vastus kuvatakse ikkagi.
+- Saabunud päringul on näha, kui meie vastus jäi hiljaks, lükati tagasi või päringule vastati veateatega. Ka päring, mis ei jõudnud töötlemiseni, salvestatakse nüüd veaseisus mainepäringuna.
+- Sama kehtib tegevusloa kontrolli (CTUD) päringute kohta: veaseis ja selgitus on näha plokis „Päringu vastus“.
+- Varasemaid, juba toimunud tõrkeid tagantjärele päringutele ei lisata; vanad vastuseta päringud märgib uus töö veaseisu esimesel käivitusel.
+
+## 2026-12-16
+
+### Migratsioon: kattuvad vorminumbrid leitakse enne laadimist
+
+- Kui LJVIS1 vormi number on LJVIS2 andmebaasis juba kasutusel, peatub andmete ülekanne kohe alguses ja aruanne loetleb kattuvad numbrid. Varem selgus see alles ülekande lõpus, kui kogu tulemus tagasi pöörati.
 
 ## 2026-12-15
 
@@ -298,7 +371,7 @@
 
 ### Parandus: haagise tehnokaardi teavitused näitavad haagise numbrit
 
-- Haagise tehnokaardilt tekkivad teavitused (raske rikkumine, erakorraline ülevaatus, sõidukeeld) näitasid varem mootorsõiduki registreerimisnumbrit. Nüüd kuvatakse rida „Haagis: <number>“; kui haagise numbrit pole, jäetakse number teavitusest ära.
+- Haagise tehnokaardilt tekkivad teavitused (raske rikkumine, erakorraline ülevaatus, sõidukeeld) näitasid varem mootorsõiduki registreerimisnumbrit. Nüüd kuvatakse rida „Haagis: `<number>`“; kui haagise numbrit pole, jäetakse number teavitusest ära.
 - Haagise veose kinnitamise probleemi korral tekib teavitus haagise tehnokaardilt (haagise numbriga), mootorsõiduki kohta seda ei tehta. Mootorsõiduki enda veose kinnitamise probleemi teavitus jääb alles.
 
 ### Failide üleslaadimine: lubatud ka tahhograafi .ddd fail
@@ -376,7 +449,7 @@
 
 ### Välisriigi rikkumise vorm: rikkumise rida ei kordu
 
-- Valitud rikkumise ees oli kaks peaaegu sama rida („Hoiatus MSI101 …" ja „MSI101 … — Kontrolli tulemus"). Nüüd on üks rida: linnuke koos pealkirjaga „<rikkumine> — Kontrolli tulemus".
+- Valitud rikkumise ees oli kaks peaaegu sama rida („Hoiatus MSI101 …" ja „MSI101 … — Kontrolli tulemus"). Nüüd on üks rida: linnuke koos pealkirjaga „`<rikkumine>` — Kontrolli tulemus".
 - Välisriigi taotletud karistus ei ole enam rea ees, vaid plokis „Teise riigi soovitatud meetmed" (endine „Meetmed"): taotletud meede on märgitud, taotluse puudumisel on märgitud „Puuduvad".
 - Märkuste kaardilt on pealkiri „Teise riigi soovitatud meetmed" eemaldatud.
 

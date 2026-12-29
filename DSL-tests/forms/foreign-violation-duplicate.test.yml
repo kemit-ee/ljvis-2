@@ -1,0 +1,42 @@
+# Vr-kaardi tõenäoline duplikaat: võrreldav teate sisu jõuab Resql-i, registrikoodi ei nõuta.
+mode: mock-http
+constants:
+  LJVIS_RESQL: '{MOCK}/resql'
+  LJVIS_TIM: '{MOCK}/tim'
+tests:
+- name: duplicate check compares the notice content
+  setup:
+    mocks:
+    - url_matches: /jwt/userinfo
+      method: GET
+      status: 200
+      body: {userinfo: {claims: {personalCode: SESSION1}}}
+    - url_matches: /user/get_user_permissions_by_personal_code
+      method: POST
+      status: 200
+      body:
+      - personalcode: SESSION1
+        firstname: Real
+        lastname: Person
+        permissions: [foreign_violation_form.write, foreign_violation_form.read]
+    - url_matches: /control-forms/foreign-violation-form/check-duplicate
+      method: POST
+      status: 200
+      body: [{id: 7, formNumber: vr-2026-00001, status: saved}]
+  request:
+    method: POST
+    path: /ljvis/v1/control-forms/foreign-violation-form/check-duplicate
+    headers: {cookie: test, content-type: application/json}
+    body: {reportingCountryCode: SE, vehicleRegNr: ABC123, inspectionDate: '2026-02-03', violationCodes: 'SI912,VSI819', minorViolationsCount: ''}
+  expect:
+    status: 200
+  verify_mocks:
+  - url_matches: /control-forms/foreign-violation-form/check-duplicate
+    count: 1
+    body_matches:
+      reportingCountryCode: SE
+      vehicleRegNr: ABC123
+      inspectionDate: '2026-02-03'
+      violationCodes: 'SI912,VSI819'
+      minorViolationsCount: ''
+      excludeId: ''

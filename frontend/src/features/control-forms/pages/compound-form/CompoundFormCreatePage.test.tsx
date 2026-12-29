@@ -5,12 +5,14 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { CompoundFormCreatePage } from './CompoundFormCreatePage';
 import * as api from '../../api';
 import { driveAll } from '../../testSupport/driveForm';
-import { subState, subRefs } from '../../testSupport/subFormPageStub';
+import { subState, subRefs, subForms } from '../../testSupport/subFormPageStub';
 import { emptyDriver, emptyTrailer } from './useCompoundForm';
 
 const auth = { perms: new Set<string>(['compound_form.write']) };
 const nav = vi.fn();
 const search = { value: '' };
+const route = { state: null as unknown };
+const hook = { form: undefined as unknown };
 const view = { desktop: true };
 const schemaState = { techValid: true };
 let compound: Record<string, any>;
@@ -21,6 +23,7 @@ vi.mock('react-i18next', () => ({ useTranslation: () => ({ t: (k: string, o?: { 
 vi.mock('react-router-dom', () => ({
   useNavigate: () => nav,
   useSearchParams: () => [new URLSearchParams(search.value)],
+  useLocation: () => ({ state: route.state }),
 }));
 vi.mock('../../../auth/AuthContext', () => ({ useAuth: () => ({ hasPermission: (p: string) => auth.perms.has(p) }) }));
 vi.mock('../../../../hooks/useMediaQuery', () => ({ useMediaQuery: () => view.desktop }));
@@ -31,7 +34,8 @@ vi.mock('../../../classifiers/ClassifierProvider', () => ({
 }));
 vi.mock('./useCompoundForm', async (orig) => ({
   ...(await orig<typeof import('./useCompoundForm')>()),
-  useCompoundForm: (_form: unknown, onSaved: (id?: string) => void) => {
+  useCompoundForm: (form: unknown, onSaved: (id?: string) => void) => {
+    hook.form = form;
     onSavedProp = onSaved;
     return compound;
   },
@@ -150,6 +154,9 @@ beforeEach(() => {
   subState.hasErrors = false;
   subState.submitSaves = true;
   subState.getFormDataUndefined = false;
+  subState.stateful = false;
+  route.state = null;
+  for (const k of Object.keys(subForms)) delete subForms[k];
   for (const k of Object.keys(subRefs)) delete subRefs[k];
   compound = makeCompound(baseValues(), false);
   window.scrollTo = vi.fn() as never;
@@ -392,5 +399,64 @@ describe('CompoundFormCreatePage', () => {
       });
     }
     await settle();
+  });
+});
+
+describe('CompoundFormCreatePage — CTUD eeltäide', () => {
+  it('annab navigeerimise olekus tulnud üldosa vormi algväärtuseks', async () => {
+    route.state = { compoundPrefill: { companyName: 'SIA Vedaja' } };
+    await renderPage();
+    expect(hook.form).toEqual({ companyName: 'SIA Vedaja' });
+  });
+
+  it('ilma olekuta algväärtusi ei anta', async () => {
+    await renderPage();
+    expect(hook.form).toBeUndefined();
+  });
+});
+
+describe('CompoundFormCreatePage — juhi vormilt meeskonnaliikme vormile', () => {
+  const driverForm = () => subForms['drive-driver'];
+  const teammateForm = () => subForms['drive-teammate'];
+  const change = async (form: ReturnType<typeof driverForm>, values: Record<string, unknown>) => {
+    await act(async () => form.change(values));
+    await settle();
+  };
+  const addTeammate = () => pick('forms.compound.addTeammateControlForm');
+  const open = async () => {
+    subState.stateful = true;
+    search.value = 'types=driver';
+    await renderPage();
+  };
+  const APPLIED = { spApplicability: 'RAKENDATAKSE', tachographTypeCode: 'TG1' };
+
+  it('juhi muudatus jõuab avatud meeskonnaliikme vormile ilma päevade arvuta', async () => {
+    await open();
+    await addTeammate();
+    await change(driverForm(), { ...APPLIED, checkedDaysCount: '28' });
+    expect(teammateForm().values).toMatchObject(APPLIED);
+    expect(teammateForm().values.checkedDaysCount).toBeUndefined();
+    await change(driverForm(), { tachographTypeCode: 'TG2' });
+    expect(teammateForm().values.tachographTypeCode).toBe('TG2');
+  });
+
+  it('ametniku sisestatud erinevat väärtust ei kirjutata üle', async () => {
+    await open();
+    await addTeammate();
+    await change(teammateForm(), { spApplicability: 'EI_KONTROLLITUD' });
+    await change(driverForm(), APPLIED);
+    expect(teammateForm().values).toMatchObject({ spApplicability: 'EI_KONTROLLITUD', tachographTypeCode: '' });
+  });
+
+  it('hiljem lisatud meeskonnaliikme vorm saab eeltäite, ka pärast eemaldamist ja uuesti lisamist', async () => {
+    await open();
+    await change(driverForm(), { ...APPLIED, transportType: 'T' });
+    await addTeammate();
+    expect(teammateForm().values).toMatchObject({ ...APPLIED, transportType: 'T' });
+
+    await pick('forms.compound.removeTeammate');
+    expect(screen.queryByTestId('drive-teammate')).toBeNull();
+    await addTeammate();
+    expect(teammateForm().values).toMatchObject(APPLIED);
   });
 });

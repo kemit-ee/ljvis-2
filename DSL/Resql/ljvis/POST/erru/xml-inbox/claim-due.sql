@@ -1,5 +1,5 @@
 /*
-description: 'Cron worker (async CGR/CTUD queue and recovery of the synchronous NU/NCR/RSI flows): takes over up to batchSize due rows (CGR / CTUD by their Hub deadline, others oldest first; a CGR / CTUD row whose Hub response window has passed is not taken, it is closed as processed in the same statement, up to 500 per call): rows that xml-inbox/accept parked in async mode (claimed_by erru-xml-adapter-xtr-async, due now), rows whose worker died mid-way (claimed_by erru-xml-adapter-xtr, lease expired) and rows sent back for a retry (status received, next_attempt_at due or unset; this also picks up a manually reset failed row). Only rows with the stored request_json qualify (all XTR flows store it). Each row gets the xtr claim (a new processing event, attempts + 1, compare-and-swap on seq so of two concurrent claimers one wins) with a 15 minute lease (a batch of 5 runs one worker after another; the cron gives each worker call up to 150 s, so the fifth row can start 600 s after the claim, and NU takes up to ~190 s), so finish and the rest of the flow work as for a synchronous request. Returns one JSON row per claimed row, none when nothing is due. failed rows are never taken automatically (the Hub or XSD rejected the answer: manual recovery). Only rows whose current event is at most 6 hours old are scanned (the queue does not grow with the history); an older open row needs a manual reset.'
+description: 'Cron worker (recovery of the ERRU request workers): takes over up to batchSize due rows (CGR / CTUD by their Hub deadline, others oldest first; a CGR / CTUD row whose Hub response window has passed is not taken, it is closed as processed in the same statement, up to 500 per call): rows that xml-inbox/finish requeued (or accept parked in async mode (claimed_by erru-xml-adapter-xtr-async, due), rows whose worker died mid-way (claimed_by erru-xml-adapter-xtr, lease expired) and rows sent back for a retry (status received, next_attempt_at due or unset; this also picks up a manually reset failed row). Only rows with the stored request_json qualify (all XTR flows store it). Each row gets the xtr claim (a new processing event, attempts + 1, compare-and-swap on seq so of two concurrent claimers one wins) with a 15 minute lease (a batch of 5 runs one worker after another; the cron gives each worker call up to 150 s, so the fifth row can start 600 s after the claim, and NU takes up to ~190 s), so finish and the rest of the flow work as for a first run. Returns one JSON row per claimed row, none when nothing is due. failed rows are never taken automatically (the Hub or XSD rejected the answer: manual recovery). Only rows whose current event is at most 6 hours old are scanned (the queue does not grow with the history); an older open row needs a manual reset.'
 namespace: erru
 params:
   messageTypes:
@@ -14,7 +14,7 @@ WITH open_latest AS MATERIALIZED (
   -- The queue is read from the open events of the last 6 hours, not from erru.xml_inbox_current: the view computes
   -- max(seq) for every inbox row ever received. An open event is current only when no later event of the same row
   -- exists (anti-join on uq_xml_inbox_event_inbox_seq). In a running system an open current event is never older than
-  -- a lease (at most 15 minutes) or a retry delay (30 s): the cron takes it over with a new event. A row left open for
+  -- a lease (at most 15 minutes) or a retry delay (at most 30 s): the cron takes it over with a new event. A row left open for
   -- longer than 6 hours (the cron stopped) needs a manual reset, see docs/integrations/erru-xml-recovery.md.
   SELECT e.inbox_id, e.seq, e.attempts, e.lease_expires_at, e.next_attempt_at
     FROM erru.xml_inbox_event e
@@ -56,6 +56,20 @@ expired AS (
   ON CONFLICT (inbox_id, seq) DO NOTHING
   RETURNING inbox_id
 ),
+-- An expired CGR / CTUD request is closed here without a worker, so its failure is made visible on the request itself
+-- (error / answer_expired) in the same statement. The functions never raise. The final SELECT references this CTE
+-- (UNION ALL branch with a one-time filter), otherwise a tick that claims nothing would never run it.
+recorded AS (
+  SELECT CASE i.message_type
+           WHEN 'CheckGoodRepute_Request' THEN
+             (SELECT count(*) FROM erru.cgr_record_inbound_error(i.technical_id, 'answer_expired', NULL, 'response deadline passed, answer not delivered'))
+           ELSE
+             (SELECT count(*) FROM erru.ctud_record_inbound_error(i.technical_id, 'answer_expired', NULL, 'response deadline passed, answer not delivered'))
+         END AS n
+    FROM erru.xml_inbox i
+   WHERE i.id IN (SELECT inbox_id FROM expired)
+     AND i.message_type IN ('CheckGoodRepute_Request', 'CheckTransportUndertakingData_Request')
+),
 due AS (
   -- CGR / CTUD rows in the order of their deadline (the row that is closest to its deadline and still open goes first),
   -- other rows by the time they became due.
@@ -74,7 +88,8 @@ claimed AS (
   ON CONFLICT (inbox_id, seq) DO NOTHING
   RETURNING inbox_id, attempts
 )
-SELECT json_build_object(
+SELECT u.result FROM (
+SELECT i.id AS ord, json_build_object(
   'inboxId', i.id,
   'messageType', i.message_type,
   'attempts', (SELECT k.attempts FROM claimed k WHERE k.inbox_id = i.id),
@@ -87,4 +102,7 @@ SELECT json_build_object(
 )::text AS result
   FROM erru.xml_inbox i
  WHERE i.id IN (SELECT inbox_id FROM claimed)
- ORDER BY i.id;
+UNION ALL
+SELECT NULL::bigint, NULL::text WHERE (SELECT count(*) FROM recorded) < 0
+) u
+ ORDER BY u.ord;

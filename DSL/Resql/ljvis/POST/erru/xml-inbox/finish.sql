@@ -1,5 +1,5 @@
 /*
-description: 'Closes the claim taken by xml-inbox/accept (a new event, compare-and-swap on seq, fenced by the attempts of the claim): processed (business effects done), requeue (async rows only: back to the async cron worker queue, due in 30 s), retry (back to received, due in 30 s: the Hub redelivers, or the XTR recovery cron / the Java adapter worker picks it up) or failed (attempt budget exhausted, needs manual recovery). Only the claim holder (claimed_by erru-xml-adapter-xtr, status processing, and when attempts is given the same attempt number: a fencing token against a slower earlier attempt) may finish. Returns the new status, or no row when the claim was lost.'
+description: 'Closes the claim taken by xml-inbox/accept (a new event, compare-and-swap on seq, fenced by the attempts of the claim): processed (business effects done), requeue (request workers: back to the cron queue, due in 2 s after the first attempt, 5 s after the second, 30 s after later ones), retry (back to received, due in 30 s: the Hub redelivers, or the XTR recovery cron picks it up) or failed (attempt budget exhausted, needs manual recovery). Only the claim holder (claimed_by erru-xml-adapter-xtr, status processing, and when attempts is given the same attempt number: a fencing token against a slower earlier attempt) may finish. Returns the new status, or no row when the claim was lost.'
 namespace: erru
 params:
   inboxId:
@@ -31,7 +31,10 @@ closed AS (
          c.attempts,
          CASE WHEN :outcome = 'requeue' THEN 'erru-xml-adapter-xtr-async' END,
          CASE WHEN :outcome = 'requeue' THEN now() + interval '10 minutes' END,
-         CASE WHEN :outcome IN ('requeue', 'retry') THEN now() + interval '30 seconds' END,
+         -- A requeued request still has a Hub window to meet (10 s by default): the first two retries come quickly.
+         CASE WHEN :outcome = 'requeue' AND c.attempts <= 1 THEN now() + interval '2 seconds'
+              WHEN :outcome = 'requeue' AND c.attempts = 2 THEN now() + interval '5 seconds'
+              WHEN :outcome IN ('requeue', 'retry') THEN now() + interval '30 seconds' END,
          NULLIF(:error, '')
     FROM cur c
   ON CONFLICT (inbox_id, seq) DO NOTHING

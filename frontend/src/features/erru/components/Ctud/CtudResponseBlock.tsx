@@ -7,6 +7,7 @@ import type {
 } from '../../types';
 import { useClassifierLabel } from '../../../classifiers/useClassifierLabel';
 import { DetailRow } from '../shared/DetailRow';
+import { ErruErrorNotice } from '../shared/ErruErrorNotice';
 
 function LicenceDetails({
   licence,
@@ -132,6 +133,23 @@ export function CtudResponseBlock({ request }: { request: CtudRequest }) {
   const { t } = useTranslation();
   const { label } = useClassifierLabel();
 
+  if (request.status === 'error' && request.errorType) {
+    return (
+      <Card className="mt-05">
+        <Card.Content>
+          <Heading element="h2" className="mb-1">
+            {t('erru.ctud.response.title')}
+          </Heading>
+          <ErruErrorNotice
+            kind="ctud"
+            type={request.errorType}
+            code={request.errorCode}
+            message={request.errorMessage}
+          />
+        </Card.Content>
+      </Card>
+    );
+  }
   if (!request.responseStatusCode) return null;
   const rc = request.responseContent;
   const isFound = request.responseStatusCode === 'Found';

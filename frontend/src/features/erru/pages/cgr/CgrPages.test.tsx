@@ -249,6 +249,50 @@ describe('CgrFormPage', () => {
     expect(detail.send).toHaveBeenCalled();
   });
 
+  it('explains an ErrorNotification from the Hub with its code and text, and offers a resend', () => {
+    const detail = setDetail(request({
+      status: 'error',
+      errorType: 'error_notification',
+      errorCode: 'Timeout',
+      errorMessage: 'Member state did not answer in time',
+    }));
+    page();
+    expect(screen.getByText('erru.cgr.response.title')).toBeTruthy();
+    expect(screen.getByText('erru.cgr.error.error_notification.title')).toBeTruthy();
+    expect(screen.getByText('erru.cgr.error.error_notification.text')).toBeTruthy();
+    expect(screen.getByText('Timeout')).toBeTruthy();
+    expect(screen.getByText('Member state did not answer in time')).toBeTruthy();
+    // the raw Hub text is technical detail inside the response block, not the headline above it
+    expect(screen.getAllByText('Member state did not answer in time')).toHaveLength(1);
+    fireEvent.click(screen.getByText('erru.cgr.form.resend'));
+    expect(detail.send).toHaveBeenCalled();
+  });
+
+  it('shows "no response" as a final state instead of waiting for an answer', () => {
+    setDetail(request({ status: 'error', errorType: 'no_response', errorMessage: 'No answer within 60 minutes' }));
+    page();
+    expect(screen.getByText('erru.cgr.error.no_response.title')).toBeTruthy();
+    expect(screen.queryByText('erru.cgr.awaitingResponse')).toBeNull();
+  });
+
+  it.each([
+    ['answer_expired'],
+    ['answer_rejected'],
+    ['error_notification_sent'],
+  ])('shows why an incoming request ended in %s', (errorType) => {
+    mocks.permissions = ['cgr.read'];
+    setDetail(request({ direction: 'incoming', status: 'error', errorType, errorCode: null, errorMessage: 'tech' }));
+    page();
+    expect(screen.getByText(`erru.cgr.error.${errorType}.title`)).toBeTruthy();
+    expect(screen.queryByText('erru.cgr.form.resend')).toBeNull();
+  });
+
+  it('falls back to a generic message for an error type the page does not know', () => {
+    setDetail(request({ status: 'error', errorType: 'something_new' }));
+    page();
+    expect(screen.getByText('erru.cgr.error.unknown.title')).toBeTruthy();
+  });
+
   it.each([
     ['sending', 'erru.cgr.sending'],
     ['send_unknown', 'erru.cgr.sendUnknownStatus'],

@@ -455,3 +455,57 @@ describe('otsingud', () => {
     expect(hook.result.current.mtrSearchError).toBe('forms.compound.mtrError.requestFailed');
   });
 });
+
+describe('CTUD vastusest eeltäidetud uus koondvorm', () => {
+  const prefill = {
+    companyName: 'SIA Vedaja',
+    companyCountryCode: 'LV',
+    companyAddressLine1: 'Brīvības 1',
+    vehicleRegNr: 'AB1234',
+    vehicleCountryCode: 'LV',
+  };
+
+  it('võtab kontrollija andmed kasutajalt ja jätab autojuhi tühjaks', () => {
+    const { hook } = setup(prefill);
+    const values = hook.result.current.formik.values;
+    expect(values).toMatchObject({
+      ...prefill,
+      id: '',
+      inspectorFirstName: 'Ines',
+      inspectorLastName: 'Inspektor',
+      inspectorOrganisationId: 'PPA',
+      inspectorUnit: 'U1',
+      inspectorProfession: 'Ametnik',
+    });
+    expect(values.drivers).toEqual([emptyDriver()]);
+  });
+
+  it('järgmised renderdused ei nulli kasutaja sisestatud välju', async () => {
+    const { hook } = setup(prefill);
+    await act(async () => {
+      await hook.result.current.formik.setFieldValue('kilometer', '12');
+      await hook.result.current.formik.setFieldValue('companyName', 'Muudetud');
+    });
+    hook.rerender();
+    hook.rerender();
+    expect(hook.result.current.formik.values).toMatchObject({ kilometer: '12', companyName: 'Muudetud', vehicleRegNr: 'AB1234' });
+  });
+
+  it('salvestab uue vormi, mitte olemasoleva', async () => {
+    const { hook, onSaved } = setup({
+      ...prefill,
+      address: 'Tänav 1',
+      county: '1',
+      controlDate: '2026-01-02',
+      controlTime: '10:00',
+      vehicleCategoryCode: 'A_2012',
+      drivers: [{ ...emptyDriver(), firstName: 'Mari', lastName: 'M', birthDate: '1990-01-01', personalCodeEe: '49001010000' }],
+    });
+    await act(async () => {
+      await hook.result.current.formik.submitForm();
+    });
+    await waitFor(() => expect(api.saveCompoundForm).toHaveBeenCalled());
+    expect(vi.mocked(api.saveCompoundForm).mock.calls[0][0]).toMatchObject({ id: '', status: 'saved', companyName: 'SIA Vedaja' });
+    expect(onSaved).toHaveBeenCalledWith('new1');
+  });
+});

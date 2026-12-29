@@ -378,6 +378,63 @@ HTTP 400:
 }
 ```
 
+## EttevoteRiskiskoor
+
+- Meetod: `POST`; mock: `/developer/xroad/v1/ettevote-riskiskoor`.
+- Päris turvaserveri tarbija URL: `https://<tarbija-turvaserver>/r1/{instance}/GOV/70001231/ljvis2/EttevoteRiskiskoor/v1`.
+- Pakkuja sisetee: `/ljvis/xroad/provide/ettevote-riskiskoor`; [workflow](../../DSL/Ruuter.internal/ljvis/POST/xroad/provide/ettevote-riskiskoor.yml).
+- Sisend: [JSON näidis](examples/ettevote-riskiskoor-request.json) (GET puhul query parameetrid, mitte keha).
+- Vastus: [edukas HTTP-keha](examples/ettevote-riskiskoor-success.json); [vead koos staatustega](examples/ettevote-riskiskoor-errors.json).
+
+```bash
+curl --fail-with-body -X POST 'https://dev.liiklusvalve.ee/developer/xroad/v1/ettevote-riskiskoor' \
+  -H 'Content-Type: application/json' -H 'X-Road-Client: ee-dev/GOV/70001490/liiklusregister' \
+  --data-binary @docs/developer/examples/ettevote-riskiskoor-request.json
+```
+
+HTTP 200, keha:
+
+```json
+{
+  "riskiskoorid": {
+    "item": [
+      {
+        "registrikood": "00000001",
+        "nimi": "Mockvedaja OÜ",
+        "riskiskoor": 312.5,
+        "riskiskoori_varv": "Red",
+        "arvutuse_kuupaev": "2026-06-15"
+      },
+      {
+        "registrikood": "00000004",
+        "nimi": "Mock Logistika OÜ",
+        "riskiskoor": 275.25,
+        "riskiskoori_varv": "Red",
+        "arvutuse_kuupaev": "2026-06-15"
+      }
+    ]
+  },
+  "leht": 1,
+  "lehe_suurus": 2,
+  "kokku": 3
+}
+```
+
+Veastsenaariumi käivitatav näide:
+
+```bash
+curl -i -X POST 'https://dev.liiklusvalve.ee/developer/xroad/v1/ettevote-riskiskoor' -H 'Content-Type: application/json' -H 'X-Road-Client: ee-dev/GOV/70001490/liiklusregister' -d '{"riskiskoori_varv": "Yellow"}'
+```
+
+HTTP 400:
+
+```json
+{
+  "error": "INVALID_PARAMETER",
+  "message": "riskiskoori_varv must be one of: Grey, Green, Amber, Red"
+}
+```
+
 ## findUsage
 
 - Meetod: `GET`; mock: `/developer/xroad/v2/findUsage`.

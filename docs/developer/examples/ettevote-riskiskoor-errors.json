@@ -1,0 +1,50 @@
+[
+  {
+    "status": 500,
+    "body": {
+      "error": "SERVER_ERROR",
+      "message": "Internal error"
+    }
+  },
+  {
+    "status": 400,
+    "body": {
+      "error": "INVALID_PARAMETER",
+      "message": "registrikood must be 1-20 letters, digits or hyphens"
+    }
+  },
+  {
+    "status": 400,
+    "body": {
+      "error": "INVALID_PARAMETER",
+      "message": "Content-Type must be application/json"
+    }
+  },
+  {
+    "status": 400,
+    "body": {
+      "error": "INVALID_PARAMETER",
+      "message": "riskiskoori_varv must be one of: Grey, Green, Amber, Red"
+    }
+  },
+  {
+    "status": 400,
+    "body": {
+      "error": "INVALID_PARAMETER",
+      "message": "leht must be an integer between 1 and 1000000"
+    }
+  },
+  {
+    "status": 400,
+    "body": {
+      "error": "INVALID_PARAMETER",
+      "message": "lehe_suurus must be an integer between 1 and 1000"
+    }
+  },
+  {
+    "status": 403,
+    "body": {
+      "response": "{\"error\": \"FORBIDDEN\", \"message\": \"X-Road-Client header is missing or has invalid format (expected: instance/memberClass/memberCode/subsystem)\"}"
+    }
+  }
+]

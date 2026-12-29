@@ -1,0 +1,46 @@
+declaration:
+  internal: false
+  returns: []
+  version: "1.0"
+  description: >-
+    ERRU CTUD: väljuv päring, mille ERRU Hub võttis vastu (staatus "sent") ja millele ükski liikmesriik ei vastanud
+    timeoutMinutes minuti jooksul, märgitakse veaseisu (error, error_type no_response, "vastust ei saadud"). Nii ei jää
+    päring lõputult olekusse "Päring saadetud". Päringuid, millele on juba vastus (responded), ei muudeta, ja
+    send_unknown päringut ei puututa (saatmise tulemus on teadmata, kontrollib inimene). Hiline vastus teeb päringu
+    ikkagi seisu responded. Tavaliselt teatab puuduvast vastusest enne Hub ise (Timeout ErrorNotification, xtr/inbound/
+    ErrorNotification); see töö on tagavara juhuks, kui see teade kaob. Käivitab CronManager iga 5 minuti järel
+    (DSL/CronManager/erru-ctud-no-response.yaml); ooteaken tuleb päringuparameetrist timeoutMinutes (1-10080, vaikimisi 60).
+  namespace: cron
+  allowlist:
+    params:
+      - field: timeoutMinutes
+        type: string
+        required: false
+
+parseParams:
+  assign:
+    raw_minutes: "${Number(String(incoming.params.timeoutMinutes ?? '60').trim())}"
+  next: checkMinutes
+
+checkMinutes:
+  assign:
+    minutes: "${Number.isInteger(raw_minutes) && raw_minutes >= 1 && raw_minutes <= 10080 ? raw_minutes : 60}"
+  next: markNoResponse
+
+markNoResponse:
+  call: http.post
+  args:
+    url: "[#LJVIS_RESQL]/erru/ctud/mark-no-response"
+    headers:
+      Authorization: "Bearer [#RESQL_INTER_SERVICE_TOKEN]"
+      x-internal-service-token: "[#INTERNAL_COMMUNICATION_KEY]"
+      type: json
+    body:
+      timeoutMinutes: ${minutes}
+  result: marked_res
+  error: returnDone
+  next: returnDone
+
+returnDone:
+  return: "${JSON.stringify({status: 'ok', marked: marked_res != null && marked_res.response != null && Array.isArray(marked_res.response.body) ? marked_res.response.body.length : 0})}"
+  next: end

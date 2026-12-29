@@ -102,6 +102,45 @@ def reserve_numbers(cur):
             cur.execute('SELECT setval(%s::regclass,%s,true)',('forms.'+sequence,maximum))
 
 
+def target_collisions(cur, run_id):
+    """Report source numbers already used by target rows, before anything is loaded.
+
+    The target may already be in use: the application allocates numbers in the same
+    format as LJVIS1. Source forms that are already linked are skipped, so a repeated
+    run does not collide with its own rows. In the sibling table of a shared number
+    sequence only rows not created by the migration count.
+    """
+    cur.execute("""SELECT f.id,f.form_code,d.target_table
+        FROM staging.raw_control_form f JOIN migration.disposition d
+          ON d.legacy_source='ControlForm' AND d.legacy_id=f.id::text
+        WHERE d.migration_run_id=%s AND d.reason='eligible'
+          AND NOT EXISTS (SELECT 1 FROM migration.form_link l WHERE l.legacy_source='ControlForm'
+            AND l.legacy_id=d.legacy_id AND l.target_table=d.target_table)""", (run_id,))
+    wanted = {}
+    for form_id, code, target in cur.fetchall():
+        match = re.fullmatch(r'([A-Za-z]+-[0-9]{4}-[0-9]+)/[1-9][0-9]*', code or '')
+        if match:
+            wanted.setdefault(target.removeprefix('forms.'), {}).setdefault(match[1], []).append(form_id)
+    for table, numbers in wanted.items():
+        if table not in TABLES:
+            continue
+        siblings = next((tables for _, tables in SHARED_NUMBER_SEQUENCES.values() if table in tables), (table,))
+        for other in siblings:
+            query = sql.SQL('SELECT DISTINCT t.{column} FROM forms.{table} t WHERE t.{column}=ANY(%s)').format(
+                column=sql.Identifier(TABLES[other]), table=sql.Identifier(other))
+            params = [list(numbers)]
+            if other != table:
+                query += sql.SQL(""" AND NOT EXISTS (SELECT 1 FROM migration.form_link l
+                    WHERE l.target_table=%s AND l.target_key=t.{key})""").format(key=sql.Identifier(other+'_key'))
+                params.append('forms.'+other)
+            cur.execute(query, params)
+            for (number,) in cur.fetchall():
+                for form_id in numbers[number]:
+                    cur.execute("INSERT INTO migration.finding VALUES (%s,'blocker','ControlForm',%s,%s,%s)",
+                        (run_id, str(form_id), 'target_number_collision',
+                         f'Number {number} is already used in forms.{other}; no automatic renumbering'))
+
+
 def preflight(cur, run_id):
     """Report every ambiguous source identity before allocating target records.
 

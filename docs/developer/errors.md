@@ -28,7 +28,7 @@ HTTP 403:
 ## Kasutuselevõtt
 
 - [ ] Mocki tervisekontroll annab JSON-i, mitte SPA HTML-i.
-- [ ] Kõik üheksa operatsiooni ning tühjad/null-väärtustega vastused on tarbijas kontrollitud.
+- [ ] Kõik kümme operatsiooni ning tühjad/null-väärtustega vastused on tarbijas kontrollitud.
 - [ ] Puuduv/vigane klient annab POST puhul 403; AJ UserId vastuolu annab 400.
 - [ ] AJ leheküljestus, kuupäevafiltrid ja tühi viimane leht on kontrollitud.
 - [ ] Kirjutamise korduspäringud ning vigased kinnituskoodid on kontrollitud.

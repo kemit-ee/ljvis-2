@@ -94,6 +94,18 @@ describe('ViolationPickerModal', () => {
     expect(screen.getByText('common.tableIsEmpty')).toBeTruthy();
   });
 
+  it('otsing leiab rikkumise ka kirjelduse (paragrahvi) järgi', () => {
+    const withDescription = [
+      e(1, null, 'A', 'Esimene'),
+      { ...(e(2, 1, 'A1', 'Leht') as object), description: 'LS § 28 lg 3' } as never,
+      e(3, 1, 'A2', 'Muu leht'),
+    ];
+    render(<ViolationPickerModal violationClassifiers={withDescription} onAdd={vi.fn()} onClose={vi.fn()} />);
+    fireEvent.change(screen.getByTestId('violation-search'), { target: { value: '§ 28' } });
+    expect(screen.getByText('A1 — Leht')).toBeTruthy();
+    expect(screen.queryByText('A2 — Muu leht')).toBeNull();
+  });
+
   it('sulgemine nupust ja taustalt, dialoogi klikk ei sulge', () => {
     const { onClose } = setup();
     fireEvent.click(screen.getByText('common.close'));

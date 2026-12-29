@@ -1,9 +1,24 @@
 import copy,json,unittest
 from render import ROOT,TEMPLATES,render_html
-from forms import build_context
+from forms import build_context,build_standalone_context
 
 class FormTests(unittest.TestCase):
     def fixture(self,name):return json.loads((ROOT/'examples'/name/'filled.json').read_text())
+    def test_foreign_violation_row_prints_primary_and_additional_sanctions(self):
+        payload=self.fixture('foreign-violation-form')
+        payload.setdefault('labels',{})
+        payload['labels']['violations']={'SI912':'Rikkumine A','VSI875':'Rikkumine B','VSI800':'Rikkumine C'}
+        payload['labels']['sanctions']={'TRAHV':'Trahv','MUU':'Muu','HOIATUS':'Hoiatus'}
+        rows=[{'code':'SI912','sanctionCode':'TRAHV','additionalSanctionCodes':['HOIATUS','MUU']},
+              {'code':'VSI875','sanctionCode':'TRAHV'},
+              'VSI800']
+        # Rikkumised tulevad nii massiivina kui ka JSON-tekstina
+        for violations in (rows,json.dumps(rows)):
+            payload['foreignViolationForm']['violations']=violations
+            data=build_standalone_context('foreign-violation-form',payload)
+            self.assertEqual(data['violations'],['Rikkumine A (Trahv, Hoiatus, Muu)','Rikkumine B (Trahv)','Rikkumine C'])
+        html,_=render_html(payload,False,'foreign-violation-form')
+        self.assertIn('Rikkumine A (Trahv, Hoiatus, Muu); Rikkumine B (Trahv); Rikkumine C',html)
     def test_every_new_template_blank_discards_personal_data_and_ticks(self):
         for name in TEMPLATES:
             if name=='adr-form':continue

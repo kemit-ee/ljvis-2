@@ -1,0 +1,23 @@
+{
+  "riskiskoorid": {
+    "item": [
+      {
+        "registrikood": "00000001",
+        "nimi": "Mockvedaja OÜ",
+        "riskiskoor": 312.5,
+        "riskiskoori_varv": "Red",
+        "arvutuse_kuupaev": "2026-06-15"
+      },
+      {
+        "registrikood": "00000004",
+        "nimi": "Mock Logistika OÜ",
+        "riskiskoor": 275.25,
+        "riskiskoori_varv": "Red",
+        "arvutuse_kuupaev": "2026-06-15"
+      }
+    ]
+  },
+  "leht": 1,
+  "lehe_suurus": 2,
+  "kokku": 3
+}

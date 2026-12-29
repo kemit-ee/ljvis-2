@@ -3,6 +3,7 @@ import { Button, Card, Heading, StatusBadge, Text } from '@tedi-design-system/re
 import type { CgrMemberState, CgrRequest } from '../../types';
 import { useClassifierLabel } from '../../../classifiers/useClassifierLabel';
 import { CgrField as Field } from './CgrField';
+import { ErruErrorNotice } from '../shared/ErruErrorNotice';
 
 /**
  * Read-only "Päringu vastus" block for CGR (LJVIS2-139). Unlike CTUD (single response),
@@ -31,8 +32,11 @@ export function CgrMemberStatesTable({
   const { t } = useTranslation();
   const { label } = useClassifierLabel();
 
-  const states = request.memberStates;
-  if (!states || states.length === 0) return null;
+  const states = request.memberStates ?? [];
+  const errorNotice = request.status === 'error' && request.errorType ? (
+    <ErruErrorNotice kind="cgr" type={request.errorType} code={request.errorCode} message={request.errorMessage} />
+  ) : null;
+  if (states.length === 0 && !errorNotice) return null;
 
   const canResend = canSend && (request.status === 'sent' || request.status === 'responded') && !!onResend;
 
@@ -59,6 +63,7 @@ export function CgrMemberStatesTable({
     <Card className="mt-05">
       <Card.Content>
         <Heading element="h2" className="mb-1">{t('erru.cgr.response.title')}</Heading>
+        {errorNotice}
         <div className="cgr-summary">
           {found.length > 0 && (
             <StatusBadge color="brand">{t('erru.cgr.response.summaryFound', { count: found.length })}</StatusBadge>

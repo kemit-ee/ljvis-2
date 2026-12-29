@@ -266,13 +266,22 @@ describe('duplikaadi kontroll', () => {
   afterEach(() => vi.useRealTimers());
 
   it('leiab duplikaadi viivitusega ja tühistab puuduvate väljade korral', async () => {
-    h.duplicate.mockResolvedValue([{ formNumber: 'VR-0', status: 'saved' }]);
-    const { result } = renderHook(() => useForeignViolationForm(valid, vi.fn()));
+    h.duplicate.mockResolvedValue([{ id: 7, formNumber: 'VR-0', status: 'saved' }]);
+    // NCR-teatest loodud kaart: registrikoodi ei ole
+    const fromNcr = { ...valid, companyRegCode: '', violations: [{ code: 'SI912' }, { code: 'VSI819' }], minorViolationsCount: 2 } as unknown as ForeignViolationForm;
+    const { result } = renderHook(() => useForeignViolationForm(fromNcr, vi.fn()));
     await act(async () => {
       await vi.advanceTimersByTimeAsync(450);
     });
-    expect(h.duplicate).toHaveBeenCalledWith(expect.objectContaining({ companyRegCode: '123', excludeId: '5' }));
-    expect(result.current.duplicateWarning).toEqual({ formNumber: 'VR-0', status: 'saved' });
+    expect(h.duplicate).toHaveBeenCalledWith({
+      reportingCountryCode: 'LV',
+      vehicleRegNr: 'ABC123',
+      inspectionDate: '2026-02-03',
+      violationCodes: 'SI912,VSI819',
+      minorViolationsCount: '2',
+      excludeId: '5',
+    });
+    expect(result.current.duplicateWarning).toEqual({ id: 7, formNumber: 'VR-0', status: 'saved' });
     await act(async () => {
       await result.current.formik.setFieldValue('vehicleRegNr', '');
     });

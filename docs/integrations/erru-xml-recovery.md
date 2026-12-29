@@ -41,23 +41,59 @@ the row; NU/NCR/RSI recovery continues even when the original response deadline 
 outbox, if any, stays immutable. Check the final inbox state, business snapshots, notification and
 single audit event. If the cause remains, the inbox will fail again after its finite attempt budget.
 
-## How a CGR or CTUD request is processed
+## How a request is processed
 
-The inbound flow (`xtr/inbound/CheckGoodRepute_Request`, `xtr/inbound/CheckTransportUndertakingData_Request`) takes the claim in `xml-inbox/accept` (claimed_by `erru-xml-adapter-xtr`, 3 minute lease), starts `xtr/worker/<message>` in a background task (Ruuter `detach`) and returns 202. The worker closes the row with `xml-inbox/finish`. The cron `erru-xtr-async-requests` is the recovery path only: it takes a row when the lease has expired (for example, Ruuter restarted during the work) or the row was sent back for a retry. Ruuter `detach.max_inflight` limits the number of workers that run at the same time; when it is exceeded, the inbound flow returns 500 and the Hub sends the request again.
+All five inbound request flows (`xtr/inbound/<message>`: NU, NCR, RSI, CGR, CTUD) take the claim in `xml-inbox/accept` (claimed_by `erru-xml-adapter-xtr`, 3 minute lease), start `xtr/worker/<message>` in a background task (Ruuter `detach`) and return 202. The acknowledgement or response is sent by the worker, after the Hub has received the 202. The worker closes the row with `xml-inbox/finish`. The cron `erru-xtr-async-requests` is the recovery path only: it takes a row when the lease has expired (for example, Ruuter restarted during the work) or the row was sent back for a retry. The Hub does not redeliver a request that got 202, so a transient failure is retried by the cron (NU/NCR/RSI also after the response window, their business effects must happen). Ruuter `detach.max_inflight` limits the number of workers that run at the same time; when it is exceeded, the inbound flow returns 500 and the Hub sends the request again.
+
+## Outgoing messages in the log
+
+The XTR bridge (`erru-xml-adapter`) logs only its failures. Ruuter writes one line per message sent through it (requests in `ruuter`, answers and ErrorNotification in `ruuter-internal`):
+
+```
+ERRU out <message> technicalId=<uuid> workflowId=<uuid> hub=<Hub HTTP status>
+```
+
+`hub=xtr-<status>` means the bridge did not reach the Hub or refused the message, `hub=none` means no response from the bridge. A transport failure between Ruuter and the bridge writes no line.
+
+The `technicalId` of an acknowledgement or response is derived from the request, so it can be computed for any received request:
+
+```sql
+SELECT technical_id AS request_technical_id, workflow_id,
+       overlay(overlay(md5('erru-response:' || technical_id::text) placing '4' from 13) placing '8' from 17)::uuid AS answer_technical_id
+  FROM erru.xml_inbox
+ WHERE received_at BETWEEN :from AND :to;
+```
 
 The cron runs every 5 seconds (CronManager trigger `*/5 * * * * ?`). The tick does not need to be shorter, for these reasons:
 
-- The inbound flow starts the CGR/CTUD worker itself. In the test of 30 November 2026, all 1898 worker runs started from the inbound flow and 0 from the cron.
+- The inbound flow starts the worker itself. In the test of 30 November 2026, all 1898 worker runs started from the inbound flow and 0 from the cron.
 - A row that the cron must recover is held by a lease of 3 minutes (inbound claim) or 15 minutes (cron claim). A tick of 1 s instead of 5 s does not make this recovery faster in a way that matters for the 18 s Hub window.
 - A tick of 1 s ran one `xml-inbox/claim-due` query every second. In the same test the cron run time grew from 29 ms to 45 ms (average) and the `claim-due` time grew from 33 ms to 46 ms (p95), because the query scans the 6 hour window.
 
 Warning: when the detach flow is not deployed in an environment, the cron is the only worker. A tick of 5 s then limits the throughput to 10 rows per 5 s (2 rows per second at most for a full batch). Deploy the detach flow first, or set the trigger back to `*/1 * * * * ?` in `scripts/generate-erru-xtr-requests.py` and generate the files again.
 
+## CGR and CTUD failures on the request itself
+
+A CGR or CTUD failure is also written to `erru.cgr_request` / `erru.ctud_request` (status `error`, `error_type`, `error_code`, `error_message`),
+so it shows on the request page. `erru.xml_inbox` remains the source for recovery.
+
+| `error_type` | Direction | Written by |
+| --- | --- | --- |
+| `error_notification` | outgoing | `xtr/inbound/ErrorNotification` (`erru/{cgr,ctud}/record-hub-error`, by workflowId, then businessCaseId) |
+| `no_response` | outgoing | CronManager `erru-{cgr,ctud}-no-response`, every 5 minutes; window `timeoutMinutes` (default 60) |
+| `error_notification_sent` | incoming | `xtr/worker/CheckGoodRepute_Request` / `CheckTransportUndertakingData_Request` |
+| `answer_expired` | incoming | the same worker, and `xml-inbox/claim-due` for rows it closes itself |
+| `answer_rejected` | incoming | the worker (Hub or XSD rejected the answer), or a Hub ErrorNotification about our answer |
+
+Recording an incoming failure is best effort: if it fails, the inbox row is still closed. Failures that happened
+before this change are not copied to the requests. Recovering an inbox row does not take the request out of `error`.
+An ErrorNotification for a request that is already `responded` is kept only in `erru.xml_inbox`.
+
 ## Resume an open inbox older than 6 hours
 
 The cron scan (`xml-inbox/claim-due`, `xml-inbox/due-oneway`) reads only the rows whose newest event is at
 most 6 hours old. In normal operation an open row is never that old: a lease is at most 15 minutes, a retry
-delay is 30 seconds, and the cron takes the row over with a new event. A row stays open for longer only when
+delay is at most 30 seconds (a requeued request: 2 s after the first attempt, 5 s after the second), and the cron takes the row over with a new event. A row stays open for longer only when
 the cron did not run (for example, `ruuter-internal` or CronManager was stopped). A Hub redelivery of the same
 message also revives the row, because `xml-inbox/accept` adds a new event.
 

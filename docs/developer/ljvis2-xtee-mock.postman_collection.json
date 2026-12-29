@@ -271,6 +271,46 @@
       ]
     },
     {
+      "name": "EttevoteRiskiskoor",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "X-Road-Client",
+            "value": "{{xRoadClient}}"
+          }
+        ],
+        "url": "{{baseUrl}}/xroad/v1/ettevote-riskiskoor",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"riskiskoori_varv\": \"Red\",\n  \"leht\": 1,\n  \"lehe_suurus\": 2\n}\n",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "const wire = pm.response.json(); const body = typeof wire.response === \"string\" ? JSON.parse(wire.response) : wire;",
+              "pm.test(\"Response envelope\", () => pm.expect(body).to.have.property(\"riskiskoorid\"));",
+              "pm.test(\"Response fixture\", () => pm.expect(body).to.deep.equal({\"riskiskoorid\": {\"item\": [{\"registrikood\": \"00000001\", \"nimi\": \"Mockvedaja OÜ\", \"riskiskoor\": 312.5, \"riskiskoori_varv\": \"Red\", \"arvutuse_kuupaev\": \"2026-06-15\"}, {\"registrikood\": \"00000004\", \"nimi\": \"Mock Logistika OÜ\", \"riskiskoor\": 275.25, \"riskiskoori_varv\": \"Red\", \"arvutuse_kuupaev\": \"2026-06-15\"}]}, \"leht\": 1, \"lehe_suurus\": 2, \"kokku\": 3}));"
+            ]
+          }
+        }
+      ]
+    },
+    {
       "name": "findUsage",
       "request": {
         "method": "GET",
@@ -1490,6 +1530,158 @@
       ]
     },
     {
+      "name": "EttevoteRiskiskoor missing client",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/xroad/v1/ettevote-riskiskoor",
+        "header": [
+          {
+            "key": "content-type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"riskiskoori_varv\": \"Red\",\n  \"leht\": 1,\n  \"lehe_suurus\": 2\n}\n",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 403\", () => pm.response.to.have.status(403));",
+              "pm.test(\"Response fixture\", () => pm.expect(pm.response.json()).to.deep.equal({\"response\": \"{\\\"error\\\": \\\"FORBIDDEN\\\", \\\"message\\\": \\\"X-Road-Client header is missing or has invalid format (expected: instance/memberClass/memberCode/subsystem)\\\"}\"}));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "EttevoteRiskiskoor malformed client",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/xroad/v1/ettevote-riskiskoor",
+        "header": [
+          {
+            "key": "content-type",
+            "value": "application/json"
+          },
+          {
+            "key": "x-road-client",
+            "value": "bad"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"riskiskoori_varv\": \"Red\",\n  \"leht\": 1,\n  \"lehe_suurus\": 2\n}\n",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 403\", () => pm.response.to.have.status(403));",
+              "pm.test(\"Response fixture\", () => pm.expect(pm.response.json()).to.deep.equal({\"response\": \"{\\\"error\\\": \\\"FORBIDDEN\\\", \\\"message\\\": \\\"X-Road-Client header is missing or has invalid format (expected: instance/memberClass/memberCode/subsystem)\\\"}\"}));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "EttevoteRiskiskoor denied client",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/xroad/v1/ettevote-riskiskoor",
+        "header": [
+          {
+            "key": "content-type",
+            "value": "application/json"
+          },
+          {
+            "key": "x-road-client",
+            "value": "ee-dev/GOV/70000000/denied"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"riskiskoori_varv\": \"Red\",\n  \"leht\": 1,\n  \"lehe_suurus\": 2\n}\n",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 403\", () => pm.response.to.have.status(403));",
+              "pm.test(\"Response fixture\", () => pm.expect(pm.response.json()).to.deep.equal({\"response\": \"{\\\"error\\\": \\\"FORBIDDEN\\\", \\\"message\\\": \\\"X-Road-Client header is missing or has invalid format (expected: instance/memberClass/memberCode/subsystem)\\\"}\"}));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "EttevoteRiskiskoor server error",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/xroad/v1/ettevote-riskiskoor",
+        "header": [
+          {
+            "key": "content-type",
+            "value": "application/json"
+          },
+          {
+            "key": "x-road-client",
+            "value": "ee-dev/GOV/70001490/liiklusregister"
+          },
+          {
+            "key": "x-mock-scenario",
+            "value": "server-error"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"riskiskoori_varv\": \"Red\",\n  \"leht\": 1,\n  \"lehe_suurus\": 2\n}\n",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 500\", () => pm.response.to.have.status(500));",
+              "pm.test(\"Response fixture\", () => pm.expect(pm.response.json()).to.deep.equal({\"error\": \"SERVER_ERROR\", \"message\": \"Internal error\"}));"
+            ]
+          }
+        }
+      ]
+    },
+    {
       "name": "findUsage server error",
       "request": {
         "method": "GET",
@@ -2047,6 +2239,542 @@
             "exec": [
               "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
               "pm.test(\"Response fixture\", () => pm.expect(pm.response.json()).to.deep.equal({\"response\": \"{\\\"message\\\": \\\"Success\\\"}\"}));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "risk all scored companies",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/xroad/v1/ettevote-riskiskoor",
+        "header": [
+          {
+            "key": "content-type",
+            "value": "application/json"
+          },
+          {
+            "key": "x-road-client",
+            "value": "ee-dev/GOV/70001490/liiklusregister"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{}\n",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "pm.test(\"Response fixture\", () => pm.expect(pm.response.json()).to.deep.equal({\"riskiskoorid\": {\"item\": [{\"registrikood\": \"00000001\", \"nimi\": \"Mockvedaja OÜ\", \"riskiskoor\": 312.5, \"riskiskoori_varv\": \"Red\", \"arvutuse_kuupaev\": \"2026-06-15\"}, {\"registrikood\": \"00000002\", \"nimi\": \"Mock Kaubavedu AS\", \"riskiskoor\": 150.5, \"riskiskoori_varv\": \"Amber\", \"arvutuse_kuupaev\": \"2026-06-15\"}, {\"registrikood\": \"00000003\", \"nimi\": \"Mock Transport OÜ\", \"riskiskoor\": 45.5, \"riskiskoori_varv\": \"Green\", \"arvutuse_kuupaev\": \"2026-06-14\"}, {\"registrikood\": \"00000004\", \"nimi\": \"Mock Logistika OÜ\", \"riskiskoor\": 275.25, \"riskiskoori_varv\": \"Red\", \"arvutuse_kuupaev\": \"2026-06-15\"}, {\"registrikood\": \"00000005\", \"nimi\": null, \"riskiskoor\": 120.75, \"riskiskoori_varv\": \"Amber\", \"arvutuse_kuupaev\": \"2026-06-13\"}, {\"registrikood\": \"00000007\", \"nimi\": \"Mock Ekspress AS\", \"riskiskoor\": 230.5, \"riskiskoori_varv\": \"Red\", \"arvutuse_kuupaev\": \"2026-06-12\"}]}, \"leht\": 1, \"lehe_suurus\": 100, \"kokku\": 6}));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "risk by registry code",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/xroad/v1/ettevote-riskiskoor",
+        "header": [
+          {
+            "key": "content-type",
+            "value": "application/json"
+          },
+          {
+            "key": "x-road-client",
+            "value": "ee-dev/GOV/70001490/liiklusregister"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"registrikood\": \"00000001\"\n}\n",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "pm.test(\"Response fixture\", () => pm.expect(pm.response.json()).to.deep.equal({\"riskiskoorid\": {\"item\": [{\"registrikood\": \"00000001\", \"nimi\": \"Mockvedaja OÜ\", \"riskiskoor\": 312.5, \"riskiskoori_varv\": \"Red\", \"arvutuse_kuupaev\": \"2026-06-15\"}]}, \"leht\": 1, \"lehe_suurus\": 100, \"kokku\": 1}));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "risk company without score",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/xroad/v1/ettevote-riskiskoor",
+        "header": [
+          {
+            "key": "content-type",
+            "value": "application/json"
+          },
+          {
+            "key": "x-road-client",
+            "value": "ee-dev/GOV/70001490/liiklusregister"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"registrikood\": \"00000006\"\n}\n",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "pm.test(\"Response fixture\", () => pm.expect(pm.response.json()).to.deep.equal({\"riskiskoorid\": {\"item\": [{\"registrikood\": \"00000006\", \"nimi\": \"Mock Reisid OÜ\", \"riskiskoor\": null, \"riskiskoori_varv\": \"Grey\", \"arvutuse_kuupaev\": \"2026-06-15\"}]}, \"leht\": 1, \"lehe_suurus\": 100, \"kokku\": 1}));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "risk unknown registry code",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/xroad/v1/ettevote-riskiskoor",
+        "header": [
+          {
+            "key": "content-type",
+            "value": "application/json"
+          },
+          {
+            "key": "x-road-client",
+            "value": "ee-dev/GOV/70001490/liiklusregister"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"registrikood\": \"99999999\"\n}\n",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "pm.test(\"Response fixture\", () => pm.expect(pm.response.json()).to.deep.equal({\"riskiskoorid\": {\"item\": []}, \"leht\": 1, \"lehe_suurus\": 100, \"kokku\": 0}));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "risk colour Grey",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/xroad/v1/ettevote-riskiskoor",
+        "header": [
+          {
+            "key": "content-type",
+            "value": "application/json"
+          },
+          {
+            "key": "x-road-client",
+            "value": "ee-dev/GOV/70001490/liiklusregister"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"riskiskoori_varv\": \"Grey\"\n}\n",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "pm.test(\"Response fixture\", () => pm.expect(pm.response.json()).to.deep.equal({\"riskiskoorid\": {\"item\": [{\"registrikood\": \"00000006\", \"nimi\": \"Mock Reisid OÜ\", \"riskiskoor\": null, \"riskiskoori_varv\": \"Grey\", \"arvutuse_kuupaev\": \"2026-06-15\"}]}, \"leht\": 1, \"lehe_suurus\": 100, \"kokku\": 1}));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "risk colour Green",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/xroad/v1/ettevote-riskiskoor",
+        "header": [
+          {
+            "key": "content-type",
+            "value": "application/json"
+          },
+          {
+            "key": "x-road-client",
+            "value": "ee-dev/GOV/70001490/liiklusregister"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"riskiskoori_varv\": \"Green\"\n}\n",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "pm.test(\"Response fixture\", () => pm.expect(pm.response.json()).to.deep.equal({\"riskiskoorid\": {\"item\": [{\"registrikood\": \"00000003\", \"nimi\": \"Mock Transport OÜ\", \"riskiskoor\": 45.5, \"riskiskoori_varv\": \"Green\", \"arvutuse_kuupaev\": \"2026-06-14\"}]}, \"leht\": 1, \"lehe_suurus\": 100, \"kokku\": 1}));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "risk colour Amber",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/xroad/v1/ettevote-riskiskoor",
+        "header": [
+          {
+            "key": "content-type",
+            "value": "application/json"
+          },
+          {
+            "key": "x-road-client",
+            "value": "ee-dev/GOV/70001490/liiklusregister"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"riskiskoori_varv\": \"Amber\"\n}\n",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "pm.test(\"Response fixture\", () => pm.expect(pm.response.json()).to.deep.equal({\"riskiskoorid\": {\"item\": [{\"registrikood\": \"00000002\", \"nimi\": \"Mock Kaubavedu AS\", \"riskiskoor\": 150.5, \"riskiskoori_varv\": \"Amber\", \"arvutuse_kuupaev\": \"2026-06-15\"}, {\"registrikood\": \"00000005\", \"nimi\": null, \"riskiskoor\": 120.75, \"riskiskoori_varv\": \"Amber\", \"arvutuse_kuupaev\": \"2026-06-13\"}]}, \"leht\": 1, \"lehe_suurus\": 100, \"kokku\": 2}));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "risk colour Red",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/xroad/v1/ettevote-riskiskoor",
+        "header": [
+          {
+            "key": "content-type",
+            "value": "application/json"
+          },
+          {
+            "key": "x-road-client",
+            "value": "ee-dev/GOV/70001490/liiklusregister"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"riskiskoori_varv\": \"Red\"\n}\n",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "pm.test(\"Response fixture\", () => pm.expect(pm.response.json()).to.deep.equal({\"riskiskoorid\": {\"item\": [{\"registrikood\": \"00000001\", \"nimi\": \"Mockvedaja OÜ\", \"riskiskoor\": 312.5, \"riskiskoori_varv\": \"Red\", \"arvutuse_kuupaev\": \"2026-06-15\"}, {\"registrikood\": \"00000004\", \"nimi\": \"Mock Logistika OÜ\", \"riskiskoor\": 275.25, \"riskiskoori_varv\": \"Red\", \"arvutuse_kuupaev\": \"2026-06-15\"}, {\"registrikood\": \"00000007\", \"nimi\": \"Mock Ekspress AS\", \"riskiskoor\": 230.5, \"riskiskoori_varv\": \"Red\", \"arvutuse_kuupaev\": \"2026-06-12\"}]}, \"leht\": 1, \"lehe_suurus\": 100, \"kokku\": 3}));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "risk red page 2",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/xroad/v1/ettevote-riskiskoor",
+        "header": [
+          {
+            "key": "content-type",
+            "value": "application/json"
+          },
+          {
+            "key": "x-road-client",
+            "value": "ee-dev/GOV/70001490/liiklusregister"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"riskiskoori_varv\": \"Red\",\n  \"leht\": 2,\n  \"lehe_suurus\": 2\n}\n",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "pm.test(\"Response fixture\", () => pm.expect(pm.response.json()).to.deep.equal({\"riskiskoorid\": {\"item\": [{\"registrikood\": \"00000007\", \"nimi\": \"Mock Ekspress AS\", \"riskiskoor\": 230.5, \"riskiskoori_varv\": \"Red\", \"arvutuse_kuupaev\": \"2026-06-12\"}]}, \"leht\": 2, \"lehe_suurus\": 2, \"kokku\": 3}));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "risk red page 3",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/xroad/v1/ettevote-riskiskoor",
+        "header": [
+          {
+            "key": "content-type",
+            "value": "application/json"
+          },
+          {
+            "key": "x-road-client",
+            "value": "ee-dev/GOV/70001490/liiklusregister"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"riskiskoori_varv\": \"Red\",\n  \"leht\": 3,\n  \"lehe_suurus\": 2\n}\n",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "pm.test(\"Response fixture\", () => pm.expect(pm.response.json()).to.deep.equal({\"riskiskoorid\": {\"item\": []}, \"leht\": 3, \"lehe_suurus\": 2, \"kokku\": 3}));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "risk empty scenario",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/xroad/v1/ettevote-riskiskoor",
+        "header": [
+          {
+            "key": "content-type",
+            "value": "application/json"
+          },
+          {
+            "key": "x-road-client",
+            "value": "ee-dev/GOV/70001490/liiklusregister"
+          },
+          {
+            "key": "x-mock-scenario",
+            "value": "empty"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{}\n",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "pm.test(\"Response fixture\", () => pm.expect(pm.response.json()).to.deep.equal({\"riskiskoorid\": {\"item\": []}, \"leht\": 1, \"lehe_suurus\": 100, \"kokku\": 0}));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "risk invalid colour",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/xroad/v1/ettevote-riskiskoor",
+        "header": [
+          {
+            "key": "content-type",
+            "value": "application/json"
+          },
+          {
+            "key": "x-road-client",
+            "value": "ee-dev/GOV/70001490/liiklusregister"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"riskiskoori_varv\": \"Yellow\"\n}\n",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 400\", () => pm.response.to.have.status(400));",
+              "pm.test(\"Response fixture\", () => pm.expect(pm.response.json()).to.deep.equal({\"error\": \"INVALID_PARAMETER\", \"message\": \"riskiskoori_varv must be one of: Grey, Green, Amber, Red\"}));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "risk invalid page",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/xroad/v1/ettevote-riskiskoor",
+        "header": [
+          {
+            "key": "content-type",
+            "value": "application/json"
+          },
+          {
+            "key": "x-road-client",
+            "value": "ee-dev/GOV/70001490/liiklusregister"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"leht\": 0\n}\n",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 400\", () => pm.response.to.have.status(400));",
+              "pm.test(\"Response fixture\", () => pm.expect(pm.response.json()).to.deep.equal({\"error\": \"INVALID_PARAMETER\", \"message\": \"leht must be an integer between 1 and 1000000\"}));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "risk page size over limit",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/xroad/v1/ettevote-riskiskoor",
+        "header": [
+          {
+            "key": "content-type",
+            "value": "application/json"
+          },
+          {
+            "key": "x-road-client",
+            "value": "ee-dev/GOV/70001490/liiklusregister"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"lehe_suurus\": 1001\n}\n",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 400\", () => pm.response.to.have.status(400));",
+              "pm.test(\"Response fixture\", () => pm.expect(pm.response.json()).to.deep.equal({\"error\": \"INVALID_PARAMETER\", \"message\": \"lehe_suurus must be an integer between 1 and 1000\"}));"
             ]
           }
         }

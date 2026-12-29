@@ -83,6 +83,10 @@ liitvormi eri staatustes + alamvormid ning ühe välisriigi rikkumise vormi manu
 Alamvormide JSON-väljad on osaliselt täidetud — vormide **struktuur** on pildistamiseks
 korrektne, kuid mõned raadionupu/kontrollkasti valikud ei pruugi olla ette valitud.
 
+`DSL/Liquibase/test/20261228110000-user-guide-ncr-vr-fixture.sql` lisab saabunud NCR-teate,
+millest võte `ncr-vr-kaart` loob välisriigi rikkumise kontrollkaardi. Ühest teatest saab
+kaardi luua ainult üks kord, seega laadi see fail enne iga selle võtte käivitust uuesti.
+
 ## Märkus mermaid-diagrammide kohta
 
 Peatükkides on `mermaid` koodiplokke. Nende renderdamiseks mdbookis on vaja

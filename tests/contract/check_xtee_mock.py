@@ -25,7 +25,7 @@ def walk(value):
 for path in MOCK.rglob("*.yml"):
     walk(yaml.safe_load(path.read_text()))
 ops = json.loads((ROOT / "docs/developer/operations.json").read_text())
-assert len(ops) == 9
+assert len(ops) == 10
 actual = {p.relative_to(MOCK).as_posix() for p in MOCK.rglob("*.yml") if ".guard" not in p.name and "/health/" not in p.as_posix()}
 assert actual == {op["method"] + op["mockPath"] + ".yml" for op in ops}
 openapi = yaml.safe_load((ROOT / "docs/developer/xtee-openapi.yaml").read_text())
@@ -34,4 +34,4 @@ assert "COPY DSL/Ruuter/xtee-mock /app/DSL/xtee-mock" in (ROOT / "docker/ruuter/
 nginx = (ROOT / "frontend/nginx.conf").read_text()
 assert "location /developer/" in nginx and "proxy_pass http://ruuter:8080/xtee-mock/;" in nginx
 assert "proxy_pass http://ruuter-internal" not in nginx
-print("OK: nine mock operations, no outbound calls/templates/constants, deployment and API artifact invariants")
+print("OK: ten mock operations, no outbound calls/templates/constants, deployment and API artifact invariants")

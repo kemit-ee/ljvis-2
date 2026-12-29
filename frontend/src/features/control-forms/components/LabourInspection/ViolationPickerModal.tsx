@@ -140,7 +140,8 @@ export function ViolationPickerModal({
     const matches = validClassifiers.filter(
       (c) =>
         c.name.toLowerCase().includes(normalizedSearch) ||
-        c.code.toLowerCase().includes(normalizedSearch),
+        c.code.toLowerCase().includes(normalizedSearch) ||
+        (c.description ?? '').toLowerCase().includes(normalizedSearch),
     );
     const visible = new Set<number>();
     const expand = new Set<number>();

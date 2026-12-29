@@ -51,6 +51,12 @@ try:
     run("DELETE FROM erru.xml_inbox_event; DELETE FROM erru.xml_inbox", name)
     run(migration('20261229150000-erru-xml-inbox-event-queue-index'), name)
     run(migration('20261229150000-erru-xml-inbox-event-queue-index'), name)  # idempotent
+    # claim-due records an expired CGR request on erru.cgr_request
+    run(migration('20260812100000-initial-erru-cgr'), name)
+    run(migration('20261230100000-erru-cgr-error-detail'), name)
+    run(migration('20260801100000-initial-erru-ctud'), name)
+    run(migration('20261222100000-cgr-ctud-outbound-xml').split('-- Reserve the envelope')[0].split('ALTER TABLE erru.ctud_request', 1)[0], name)
+    run(migration('20261230110000-erru-ctud-error-detail'), name)
 
     def row(label, status, claimed_by=None, lease='NULL', nxt='NULL', request_json="'{}'", mtype='NotifyUnfitness_Request', age=0, event_age=0):
         run(f"WITH r AS (INSERT INTO erru.xml_inbox (message_type, technical_id, raw_xml, payload_digest, request_json, received_at, business_case_id) "
@@ -122,6 +128,10 @@ try:
     closed = [c for c in closed if c]
     assert closed == ['dl-cgr-expired/processed/response deadline passed, answer not delivered',
                       'dl-ctud-expired/processed/response deadline passed, answer not delivered'], closed
+    recorded = run("SELECT business_case_id || '/' || direction || '/' || status || '/' || error_type FROM erru.cgr_request", name).strip()
+    assert recorded == 'dl-cgr-expired/incoming/error/answer_expired', recorded  # once
+    recorded = run("SELECT business_case_id || '/' || direction || '/' || status || '/' || error_type FROM erru.ctud_request", name).strip()
+    assert recorded == 'dl-ctud-expired/incoming/error/answer_expired', recorded
     assert run(sql('claim-due.sql', messageTypes=MSGS, batchSize=10), name).strip() == ''
 
     # finish: retry -> received, due in ~30 s; requeue keeps the async queue; fencing by attempts
@@ -130,6 +140,16 @@ try:
     assert run(sql('finish.sql', inboxId=int(inbox), outcome='retry', attempts=1, error='transient'), name).strip().startswith('received')
     due = run(f"SELECT (next_attempt_at > now() + interval '20 seconds' AND next_attempt_at < now() + interval '40 seconds')::text, claimed_by IS NULL FROM erru.xml_inbox_current WHERE id = {inbox}", name).strip()
     assert due == 'true|t', due
+    # requeue: quick retries while the Hub window is open, then every 30 s
+    for attempts, seconds in ((1, 2), (2, 5), (3, 30)):
+        label = f'requeue-{attempts}'
+        row(label, 'processing', xtr, lease="now() + interval '1 minute'")
+        rid = run(f"SELECT id FROM erru.xml_inbox WHERE business_case_id = '{label}'", name).strip()
+        run(f"UPDATE erru.xml_inbox_event SET attempts = {attempts} WHERE inbox_id = {rid}", name)  # test setup only
+        assert run(sql('finish.sql', inboxId=int(rid), outcome='requeue', attempts=attempts, error='x'), name).strip().startswith('processing')
+        delay = run(f"SELECT round(extract(epoch FROM next_attempt_at - now()))::int FROM erru.xml_inbox_current WHERE id = {rid}", name).strip()
+        assert seconds - 2 <= int(delay) <= seconds, (attempts, delay)
+        run(f"DELETE FROM erru.xml_inbox_event WHERE inbox_id = {rid}; DELETE FROM erru.xml_inbox WHERE id = {rid}", name)  # keep the queue clean
 
     # one-way recovery list: received + request_json + older than a minute + due; read only
     row('ow-recent', 'received', mtype='NotifyUnfitness_Acknowledgement', age=5)

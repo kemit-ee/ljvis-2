@@ -48,6 +48,14 @@
     "source": "DSL/Ruuter.internal/ljvis/POST/xroad/provide/register-job-inspection-v3.yml"
   },
   {
+    "method": "POST",
+    "mockPath": "/xroad/v1/ettevote-riskiskoor",
+    "service": "EttevoteRiskiskoor",
+    "version": "v1",
+    "providerPath": "/ljvis/xroad/provide/ettevote-riskiskoor",
+    "source": "DSL/Ruuter.internal/ljvis/POST/xroad/provide/ettevote-riskiskoor.yml"
+  },
+  {
     "method": "GET",
     "mockPath": "/xroad/v2/findUsage",
     "service": "findUsage",

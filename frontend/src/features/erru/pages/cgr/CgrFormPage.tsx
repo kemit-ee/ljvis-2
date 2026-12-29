@@ -92,7 +92,7 @@ export function CgrFormPage() {
             {t('erru.cgr.form.version', { version: request.version })}
             {!editable && ` · ${t('erru.cgr.form.readOnly')}`}
           </Text>
-          {request.errorMessage && (
+          {request.errorMessage && !request.errorType && (
             <Text modifiers="bold">
               {request.status === 'send_unknown'
                 ? t('erru.cgr.sendUnknown')

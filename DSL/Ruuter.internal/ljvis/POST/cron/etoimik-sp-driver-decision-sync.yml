@@ -137,6 +137,21 @@ processCandidates:
             compound_published: "${!!(compoundPublishRes.response.body && compoundPublishRes.response.body[0]) ? 'true' : 'false'}"
             compound_form_number: "${(compoundPublishRes.response.body && compoundPublishRes.response.body[0] && (compoundPublishRes.response.body[0].formNumber || compoundPublishRes.response.body[0].form_number)) || ''}"
         result: auditRes
+
+      # Sisemine raske rikkumise teavitus (KLIM): SQL-is avalikustatud vorm ei läbi edit/publish.yml-i.
+      # Teenus ei tee midagi, kui vorm ei ole avalikustatud või rasket rikkumist ei ole.
+      - call: http.post
+        args:
+          url: "[#LJVIS_RUUTER_INTERNAL]/notification/serious-infringement-from-form"
+          headers:
+            x-internal-service-token: "[#INTERNAL_COMMUNICATION_KEY]"
+            type: json
+          body:
+            entity_type: "${form_type === 'teammate' ? 'drive_rest_teammate_form' : 'drive_rest_driver_form'}"
+            entity_id: ${candidate_key}
+            created_by: "eToimik öine uuendus"
+        result: seriousNotifRes
+
       - call: http.post
         args:
           url: "[#LJVIS_RUUTER_INTERNAL]/risk-scores/recalculate/from-form"

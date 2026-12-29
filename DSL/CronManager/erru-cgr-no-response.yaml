@@ -1,0 +1,13 @@
+# ERRU CGR: an outgoing request that the Hub accepted ("sent") and that nobody answered within timeoutMinutes
+# becomes an error ("vastust ei saadud") instead of staying "sent" forever. The wait window is the timeoutMinutes
+# query parameter (default 60), so it can be changed here without rebuilding Ruuter or the database. The Hub normally
+# reports a missing answer itself with a Timeout ErrorNotification; this job is the safety net when that message is lost.
+erru_cgr_no_response:
+  trigger: "0 */5 * * * ?"
+  type: http
+  method: POST
+  url: http://ruuter-internal:8080/ljvis/cron/erru-cgr-no-response?timeoutMinutes=60
+  headerEnvs:
+    x-internal-service-token: INTERNAL_COMMUNICATION_KEY
+  retryCount: 0
+  ignoreFailures: true

@@ -12,7 +12,7 @@ Mocki saab käivitada ka oma masinas — vt [lokaalne-mock.md](lokaalne-mock.md)
 
 ## Testtunnused
 
-Allpool kirjeldatud andmeväljad asuvad lahtiparsitud `response` sisus. Teenuste HTTP-keha säilitab päris teenuste Ruuteri ümbrise; klient loeb seda `JSON.parse(body.response)` abil. Tervisekontroll tagastab otse JSON-objekti.
+Allpool kirjeldatud andmeväljad asuvad lahtiparsitud `response` sisus. Teenuste HTTP-keha säilitab päris teenuste Ruuteri ümbrise; klient loeb seda `JSON.parse(body.response)` abil. `EttevoteRiskiskoor` vastab ilma ümbriseta, ainult guard'i HTTP 403 on ümbrises. Tervisekontroll tagastab otse JSON-objekti.
 
 | Tunnus | Tulemus |
 |---|---|
@@ -23,6 +23,11 @@ Allpool kirjeldatud andmeväljad asuvad lahtiparsitud `response` sisus. Teenuste
 | `inspection_id=900001` või `900002` | Kinnitamine õnnestub; salvestamist ei toimu |
 | Muu `inspection_id`, nt `999999` | HTTP 404 `NOT_FOUND` |
 | `kontrolli_id=900001` | Sünteetiline töökontroll; kõik lepingule vastavad ID-d saavad sama eduka vastuse |
+| `registrikood=00000001` | `EttevoteRiskiskoor`: punane ettevõte skooriga 312,5 |
+| `registrikood=00000006` | Skoorita ettevõte: `riskiskoor: null`, `Grey` |
+| Muu vormingult korrektne registrikood, nt `99999999` | Tühi loend, HTTP 200, `kokku: 0` |
+| `riskiskoori_varv=Red` / `Amber` / `Green` / `Grey` | 3 / 2 / 1 / 1 ettevõtet |
+| `EttevoteRiskiskoor` ilma filtrita | Kuus skooriga ettevõtet; skoorita ettevõtet loendis ei ole |
 | `userCode=60001019906` või `EE60001019906` (mis tahes `X-Road-UserId`) | Kolm fikseeritud AJ kasutuskirjet |
 | Muu `userCode` | Tühi AJ vastus |
 | `X-Road-Client: ee-dev/GOV/70000000/denied` | POST puhul HTTP 403, mocki keelatud tarbija |
@@ -33,6 +38,17 @@ Allpool kirjeldatud andmeväljad asuvad lahtiparsitud `response` sisus. Teenuste
 
 Esimene sõidukikirje sisaldab kõiki kaardistatud välju ja kõiki täiendusvalikuid. Teine sisaldab null-väärtusi ja tühje massiive.
 Päris mapper väljastab need vastuseväljad alati: nende kunstlikku puudumist mock ei tekita. Valikuliste **päringuväljade puudumist** näitab v3 minimaalne testjuht.
+
+## Riskiskooride leheküljestus
+
+`EttevoteRiskiskoor` toetab välju `leht` (vaikimisi 1) ja `lehe_suurus` (vaikimisi 100, kuni 1000). Proovimiseks kasuta `riskiskoori_varv=Red` ja `lehe_suurus=2`:
+leht 1 annab kaks ettevõtet, leht 2 ühe ja leht 3 tühja `item`-i. `kokku` on kõigil lehtedel 3.
+
+```bash
+curl --fail-with-body -X POST 'https://dev.liiklusvalve.ee/developer/xroad/v1/ettevote-riskiskoor' \
+  -H 'Content-Type: application/json' -H 'X-Road-Client: ee-dev/GOV/70001490/liiklusregister' \
+  -d '{"riskiskoori_varv": "Red", "leht": 2, "lehe_suurus": 2}'
+```
 
 ## AJ leheküljestus
 
