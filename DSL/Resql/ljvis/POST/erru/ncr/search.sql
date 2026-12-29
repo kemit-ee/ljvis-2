@@ -5,7 +5,8 @@ description: Paginated, filtered list of NCR cases - BOTH incoming and outgoing 
   is NULL on every unsent outgoing draft (would collapse all drafts into a single NULL group and drop
   the rest); ncr_message_key is the correct, always-populated logical case identity used identically by
   get.sql/get-by-workflow-id.sql elsewhere in this module. All filters are plain AND (no OR-pair like
-  RSI/CGR's id/regNr - NCR only has one text filter, businessCaseId). has_infringement ('check_result' = Fail, a serious infringement or a
+  RSI/CGR's id/regNr). businessCaseId and transportUndertakingName are case-insensitive partial matches;
+  hasInfringement filters on the same flag as the 'Kontrolli tulemus' column. has_infringement ('check_result' = Fail, a serious infringement or a
   minor-infringement block) drives the pink row styling (LJVIS2-65 §4 'Rikkumisega teadete eristus'). needs_attention
   = incoming + has_infringement + not yet resolved (received / viewed / answer_drafted / error; answered and
   forwarded are resolved) - the cases an official must act on. event_at ('Kuupäev') = sent_at for outgoing cases,
@@ -42,6 +43,12 @@ params:
     type: string
     required: false
   needsAttention:
+    type: string
+    required: false
+  hasInfringement:
+    type: string
+    required: false
+  transportUndertakingName:
     type: string
     required: false
   sorting:
@@ -169,6 +176,11 @@ WHERE
   AND (COALESCE(:direction, '') = '' OR l.direction = :direction)
   AND (COALESCE(:handlerPersonalCode, '') = '' OR l.handler_personal_code = :handlerPersonalCode)
   AND (COALESCE(:needsAttention, '') = '' OR l.needs_attention = (:needsAttention = 'true'))
+  AND (COALESCE(:hasInfringement, '') = '' OR l.has_infringement = (:hasInfringement = 'true'))
+  AND (
+    COALESCE(:transportUndertakingName, '') = ''
+    OR l.transport_undertaking_name ILIKE '%' || TRIM(LEFT(:transportUndertakingName, 100)) || '%'
+  )
   AND (
     COALESCE(:automatic, '') = ''
     OR EXISTS (

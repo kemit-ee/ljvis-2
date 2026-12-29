@@ -4,6 +4,10 @@
 
 ## 2026-12-29
 
+### Kontrollitulemuse teated NCR: uued filtrid
+
+- NCR-teadete loendit saab filtreerida kontrolli tulemuse („Rikkumisega“ või „Korras“) ja veoettevõtja nime järgi. Nimest piisab algusest või mõnest muust osast, suur- ja väiketähed ei loe.
+
 ### NCR-teade: välisriigi rikkumise kontrollkaart avaneb ka uues aknas
 
 - Saabunud NCR-teatel on kontrollkaardi loomise ja avamise nupu kõrval väike ikooninupp, mis avab kaardi uues aknas. Teade jääb lahti, nii et andmeid saab kõrvuti võrrelda.

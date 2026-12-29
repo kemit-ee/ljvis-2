@@ -169,7 +169,31 @@ describe('NCR list row highlighting', () => {
     expect(tr('BC-2').className).toContain('ncr-row-infringement');
     expect(tr('BC-2').className).toContain('ncr-row-attention');
     expect(tr('BC-3').className).not.toContain('ncr-row');
-    expect(screen.getAllByText('erru.ncr.list.withInfringement')).toHaveLength(2);
-    expect(screen.getAllByText('erru.ncr.list.compliant')).toHaveLength(1);
+    expect(screen.getAllByText('erru.ncr.list.withInfringement', { ignore: 'option' })).toHaveLength(2);
+    expect(screen.getAllByText('erru.ncr.list.compliant', { ignore: 'option' })).toHaveLength(1);
+  });
+});
+
+describe('NCR list filters', () => {
+  it('filters by check result and by part of the undertaking name', () => {
+    mocks.permissions = ['ncr.list'];
+    const list = baseList();
+    mocks.list = list;
+    render(
+      <MemoryRouter>
+        <NcrListPage />
+      </MemoryRouter>,
+    );
+    const checkResult = screen.getByLabelText('erru.ncr.list.checkResult', { selector: 'select' });
+    fireEvent.change(checkResult, { target: { value: 'true' } });
+    expect(list.setFilter).toHaveBeenLastCalledWith('hasInfringement', 'true');
+    fireEvent.change(checkResult, { target: { value: 'false' } });
+    expect(list.setFilter).toHaveBeenLastCalledWith('hasInfringement', 'false');
+
+    fireEvent.change(screen.getByLabelText('erru.ncr.list.transportUndertakingName', { selector: 'input' }), {
+      target: { value: 'tra' },
+    });
+    expect(list.setFilter).toHaveBeenLastCalledWith('transportUndertakingName', 'tra');
+    expect(list.applyFilters).not.toHaveBeenCalled();
   });
 });

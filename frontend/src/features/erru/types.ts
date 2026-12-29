@@ -833,6 +833,10 @@ export interface NcrListFilters {
   automatic?: string;
   /** '' = kõik, 'true' = ainult tegelemist vajavad (sissetulev rikkumisega, lahendamata). */
   needsAttention?: string;
+  /** Kontrolli tulemus: '' = kõik, 'true' = rikkumisega, 'false' = korras. */
+  hasInfringement?: string;
+  /** Veoettevõtja nimi või selle osa. */
+  transportUndertakingName?: string;
 }
 
 // NU notifications

@@ -78,6 +78,10 @@ export function NcrListPage() {
     { value: 'outgoing', label: t('erru.ncr.list.directionOutgoing') },
     { value: 'incoming', label: t('erru.ncr.list.directionIncoming') },
   ];
+  const checkResultOptions = [
+    { value: 'true', label: t('erru.ncr.list.withInfringement') },
+    { value: 'false', label: t('erru.ncr.list.compliant') },
+  ];
   const yesNoOptions = [
     { value: 'true', label: t('common.yes') },
     { value: 'false', label: t('common.no') },
@@ -203,6 +207,13 @@ export function NcrListPage() {
               value={draftFilters.businessCaseId ?? ''}
               onChange={(v) => setFilter('businessCaseId', v)}
             />
+            <TextField
+              size="small"
+              id="ncr-filter-undertaking"
+              label={t('erru.ncr.list.transportUndertakingName')}
+              value={draftFilters.transportUndertakingName ?? ''}
+              onChange={(v) => setFilter('transportUndertakingName', v)}
+            />
             <DateField
               inputProps={{ size: 'small' }}
               key={`ncr-date-from-${resetKey}`}
@@ -275,6 +286,23 @@ export function NcrListPage() {
               onChange={(o) =>
                 setFilter(
                   'status',
+                  (o as { value?: string } | null)?.value ?? '',
+                )
+              }
+            />
+            <Select
+              size="small"
+              id="ncr-filter-check-result"
+              label={t('erru.ncr.list.checkResult')}
+              options={[{ value: '', label: '\u00a0' }, ...checkResultOptions]}
+              value={
+                checkResultOptions.find(
+                  (o) => o.value === draftFilters.hasInfringement,
+                ) ?? null
+              }
+              onChange={(o) =>
+                setFilter(
+                  'hasInfringement',
                   (o as { value?: string } | null)?.value ?? '',
                 )
               }
