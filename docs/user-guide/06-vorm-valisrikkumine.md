@@ -21,9 +21,54 @@ kontrollkaart" → nupp „Täida →"**
 Vorm nõuab õigust `foreign_violation_form.write`. Olemasoleva vormi saab avada
 otse aadressilt `/control-forms/foreign-violation/:id`.
 
-Vormi saab ka **eeltäita ERRU NCR-teatisest** (`NotifyCheckResult`): NCR-teatise
-vaates nupp „Loo VR kontrollkaart" avab uue vormi, kuhu on üle kantud teatise
-ettevõtte-, sõiduki- ja rikkumisandmed.
+Kaardi saab luua ka saabunud NCR-teatest, siis on teate andmed kaardil juba
+täidetud. Vt [Kaardi loomine NCR-teatest](#kaardi-loomine-ncr-teatest).
+
+## Kaardi loomine NCR-teatest
+
+1. Avage **Menüü → Kontrollitulemuse teated NCR** ja valige saabunud teade.
+2. Kui teade ootab vastust ja teil on vastamise õigus (`ncr.respond`), täitke plokk
+   **„Vastuse sisu"** ja klõpsake **Salvesta**. Nupp kaardi loomiseks ilmub alles
+   pärast vastuse mustandi salvestamist. Vastust ei pea enne kaardi loomist ära saatma.
+3. Klõpsake lehe lõpus nuppu **„Loo välisriigis teostatud autoveoalase kontrolli
+   kontrollkaart"**.
+
+![NCR-teate lõpus on nupp kontrollkaardi loomiseks](images/06-vorm-valisrikkumine/02-ncr-loo-kontrollkaart.png)
+
+Kaart luuakse ja salvestatakse kohe ning avaneb muutmiseks. Teatest kantakse üle
+saatnud riik ja asutus, kontrolli kuupäev, ettevõtte nimi, sõiduki registreerimismärk
+ja riik, tegevusloa number, kergemate rikkumiste arv ning rasked rikkumised koos
+karistustega. Ühest teatest saab luua ühe kaardi: hiljem on teate juures selle asemel
+nupp **„Ava välisriigis teostatud autoveoalase kontrolli kontrollkaart"**.
+
+### Teate andmed väljade all
+
+Väljade all on väikeses hallis kirjas teates olnud algne väärtus („NCR: …"). Esimese
+ploki lõpus on teate number, kuupäev, päringu allikas ja eesmärk ning kontrolli tulemus.
+
+![Teate algsed andmed kaardi väljade all](images/06-vorm-valisrikkumine/03-ncr-andmed-kaardil.png)
+
+![Teatest üle kantud sõiduki andmed ja tegevusloa number](images/06-vorm-valisrikkumine/04-ncr-soiduk-ja-luba.png)
+
+Välja saab muuta. Teates olnud väärtus jääb selle all nähtavale nii muutmisel kui ka
+hilisemal vaatamisel.
+
+![Ettevõtte nimi on muudetud, teates olnud nimi on välja all alles](images/06-vorm-valisrikkumine/06-ncr-muudetud-vali.png)
+
+### Rikkumised ja karistused
+
+Teates olnud rasked rikkumised on EL rikkumiste loendis märgitud. Valitud rikkumiste
+andmed on oma rühma (MSI, VSI, SI) loendi all: rikkumise ja selle tuvastamise kuupäev
+ning edasikaebamise võimalus.
+
+Esimene teates määratud karistus on valitud väljal **„Rakendatud sanktsioon"**,
+ülejäänud plokis **„Lisasanktsioonid"**. Iga määratud ja taotletud karistuse üksikasjad
+on hallis kirjas eraldi real.
+
+![Teatest üle kantud rikkumise andmed, sanktsioon ja lisasanktsioon](images/06-vorm-valisrikkumine/05-ncr-rikkumine-ja-karistused.png)
+
+Teates ei ole kõiki kaardi andmeid. Lisage ise näiteks ettevõtte registrikood, juhi nimi
+(kaardil on esialgu „–") ning kontrolli kellaaeg ja aadress.
 
 ## Vormi osad ja kohustuslikud väljad
 
