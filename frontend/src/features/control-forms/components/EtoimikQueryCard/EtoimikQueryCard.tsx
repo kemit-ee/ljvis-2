@@ -65,7 +65,8 @@ export function EtoimikQueryCard({
   if (
     !hasPermission('compound_form.read') &&
     !hasPermission('tram_driver_form.read') &&
-    !hasPermission('labour_inspection_form.read')
+    !hasPermission('labour_inspection_form.read') &&
+    !hasPermission('carrier_penalty_form.read')
   )
     return null;
   // Nothing to query against yet — hide entirely rather than show broken empty selects.

@@ -4,6 +4,19 @@
 
 ## 2026-12-29
 
+### Salvestamise viga on nüüd välja juures näha
+
+- Kui süsteem lükkab vormi salvestamise või kinnitamise tagasi, näidatakse põhjust vigase välja juures. Seni jäi selline viga kõigil kontrollvormidel kuvamata.
+
+### Uus vorm: vedaja karistamise vorm
+
+- PPA saab uuel vormil kirja panna juriidilise isiku, veokorraldusjuhi või tegevjuhi karistamise veondusreeglite rikkumise eest. Ühel vormil on üks karistatav.
+- Vormi saab täita iseseisvalt või koondkontrollkaardi numbri järgi: vedaja, sõiduk, kontrolli kuupäev ning juhi ja meeskonnaliikme sõidu- ja puhkeaja rikkumised täidetakse ette.
+- Vormil on oma õigused (`carrier_penalty_form.read`, `carrier_penalty_form.write`) ja uus kasutajagrupp „PPA vedaja menetleja“. Teised ametnikud vormi ei näe. Grupi liikmed lisab haldur.
+- Veokorraldusjuhi ja tegevjuhi jõustunud otsus tuleb e-toimikust automaatselt. Juriidilise isiku otsuse sisestab karistusregistri õigusega kasutaja käsitsi.
+- Vorm on otsingus, eksporditavas failis, töölaual, väljatrükina ja arhiveerimises. Ettevõtte riskiskoori see ei mõjuta.
+- Arhiveerimisel eemaldatakse nüüd ka tööinspektsiooni kontrollakti karistatud isiku isikukood ja sünniaeg.
+
 ### Raske rikkumise sisemine teavitus: ka automaatsel avalikustamisel ja ADR-vormilt
 
 - Teavitus „Saabus teade Eestis avastatud raske rikkumise kohta“ tekib nüüd ka siis, kui vormi avalikustab automaatne e-toimiku päring. Seni tekkis see ainult käsitsi avalikustamisel.

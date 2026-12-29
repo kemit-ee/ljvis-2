@@ -14,6 +14,7 @@ import type {
   FormSnapshot,
   DriveRestForm,
   LabourInspectionForm,
+  CarrierPenaltyForm,
   FormAttachment,
   TechnicalCheckForm,
   TechnicalCheckFormListItem,
@@ -59,7 +60,8 @@ export type ProceedingOutcomeFormType =
   | 'sp_teammate'
   | 'vehicle_technical'
   | 'trailer_technical'
-  | 'adr';
+  | 'adr'
+  | 'carrier_penalty';
 
 const PROCEEDING_OUTCOME_SCOPES: Record<ProceedingOutcomeFormType, RevisionScope> = {
   labour_inspection: 'labour-inspection',
@@ -69,6 +71,7 @@ const PROCEEDING_OUTCOME_SCOPES: Record<ProceedingOutcomeFormType, RevisionScope
   vehicle_technical: 'vehicle',
   trailer_technical: 'trailer',
   adr: 'adr',
+  carrier_penalty: 'carrier-penalty',
 };
 
 export const saveProceedingOutcome = (
@@ -522,6 +525,105 @@ export const getLabourInspectionFormSnapshot = (id: string, formKey: string) =>
     `/v1/control-forms/labour-inspection/read/get-snapshot`,
     { id, formKey },
   );
+
+/** Teenuse allowlist ootab rikkumisi JSON-tekstina ja koondvormi võtit stringina. */
+const carrierPenaltyBody = ({
+  id,
+  subjectType,
+  punishedPersonIdCode,
+  punishedPersonFirstName,
+  punishedPersonLastName,
+  punishedPersonBirthDate,
+  companyName,
+  companyRegCode,
+  companyCountryCode,
+  companyAddress,
+  companyLicenceNumber,
+  compoundFormKey,
+  compoundFormNumber,
+  controlDate,
+  vehicleRegNr,
+  violationStartDate,
+  violationEndDate,
+  proceedingType,
+  proceedingReferenceNumber,
+  proceedingStartDate,
+  proceedingOfficerName,
+  proceedingUnit,
+  notes,
+  ...form
+}: CarrierPenaltyForm) => ({
+  ...withRevision('carrier-penalty', {
+    id,
+    revision: form.revision,
+    subjectType,
+    punishedPersonIdCode,
+    punishedPersonFirstName,
+    punishedPersonLastName,
+    punishedPersonBirthDate,
+    companyName,
+    companyRegCode,
+    companyCountryCode,
+    companyAddress,
+    companyLicenceNumber,
+    compoundFormNumber,
+    controlDate,
+    vehicleRegNr,
+    violationStartDate,
+    violationEndDate,
+    proceedingType,
+    proceedingReferenceNumber,
+    proceedingStartDate,
+    proceedingOfficerName,
+    proceedingUnit,
+    notes,
+  }),
+  compoundFormKey: compoundFormKey == null ? '' : String(compoundFormKey),
+  violations5612006: JSON.stringify(form.violations5612006 ?? []),
+  violations1652014: JSON.stringify(form.violations1652014 ?? []),
+  violations200215: JSON.stringify(form.violations200215 ?? []),
+  violations5932008: JSON.stringify(form.violations5932008 ?? []),
+  violations20201057: JSON.stringify(form.violations20201057 ?? []),
+});
+
+export const getCarrierPenaltyForm = (id: number) =>
+  tracked(
+    'carrier-penalty',
+    get<CarrierPenaltyForm>('/v1/control-forms/carrier-penalty', { q: String(id) }),
+  );
+
+export const saveCarrierPenaltyForm = (data: CarrierPenaltyForm) =>
+  tracked(
+    'carrier-penalty',
+    post<CarrierPenaltyForm[]>(
+      '/v1/control-forms/carrier-penalty/edit/save',
+      carrierPenaltyBody(data),
+    ),
+  );
+
+export const confirmCarrierPenaltyForm = (data: CarrierPenaltyForm) =>
+  tracked(
+    'carrier-penalty',
+    post<CarrierPenaltyForm[]>(
+      '/v1/control-forms/carrier-penalty/edit/confirm',
+      carrierPenaltyBody(data),
+    ),
+  );
+
+export const publishCarrierPenaltyForm = (id: FormId) =>
+  untracked('carrier-penalty', id, post<CarrierPenaltyForm[]>(
+    '/v1/control-forms/carrier-penalty/edit/publish',
+    { id: String(id) },
+  ));
+
+export const deleteCarrierPenaltyForm = (id: FormId, old_status: string) =>
+  untracked('carrier-penalty', id, post<CarrierPenaltyForm[]>(
+    '/v1/control-forms/carrier-penalty/edit/delete',
+    { id: String(id), old_status },
+  ));
+
+export const getCarrierPenaltyFormSnapshot = (id: string, formKey: string) =>
+  post<CarrierPenaltyForm>('/v1/control-forms/carrier-penalty/read/get-snapshot', { id, formKey });
 
 export const getTechnicalCheckFormSnapshot = (
   variant: TechnicalCheckVariant,

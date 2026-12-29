@@ -1397,6 +1397,79 @@
       "blockTitle": "Direktiivist (EL) 2020/1057 tulenevate autojuhi lähetamise nõuete rikkumiste kategooriad"
     },
     "tram_control_card_form": "Transpordiameti kontrollkaart",
+    "carrier_penalty_form": "Vedaja karistamise vorm",
+    "carrier_penalty": {
+      "compoundSection": "Seotud kontroll",
+      "compoundFormNumber": "Koondkontrollkaardi number",
+      "prefillButton": "Otsi ja täida",
+      "controlDate": "Kontrolli kuupäev",
+      "vehicleRegNr": "Sõiduki registreerimisnumber",
+      "prefill": {
+        "loaded": "Andmed täideti kontrollkaardi järgi. Kontrollige need enne salvestamist üle.",
+        "incomplete": "Vedaja ja sõiduki andmed täideti, kuid juhi või meeskonnaliikme vormi ei õnnestunud lugeda. Lisage rikkumised käsitsi.",
+        "notFound": "Selle numbriga kontrollkaarti ei leitud. Andmed saab sisestada käsitsi.",
+        "failed": "Kontrollkaardi andmete lugemine ebaõnnestus. Proovige uuesti või sisestage andmed käsitsi."
+      },
+      "companySection": "Vedaja",
+      "companyName": "Ettevõtte nimi",
+      "companyRegCode": "Registrikood",
+      "companyCountryCode": "Asukohariik",
+      "companyAddress": "Aadress",
+      "companyLicenceNumber": "Tegevusloa number",
+      "companyNotFound": "Ettevõtet ei leitud äriregistrist.",
+      "searchButton": "Otsi",
+      "subjectSection": "Karistatav",
+      "subjectType": "Karistatav",
+      "subjectTypes": {
+        "legal_person": "Juriidiline isik (vedaja)",
+        "transport_manager": "Veokorraldusjuht",
+        "executive": "Tegevjuht"
+      },
+      "loadPersonsButton": "Otsi ettevõttega seotud isikud",
+      "associatedPerson": "Vali isik äriregistrist",
+      "personsNotFound": "Äriregistrist ei leitud ettevõttega seotud füüsilisi isikuid.",
+      "personsFailed": "Seotud isikute päring ebaõnnestus. Sisestage andmed käsitsi.",
+      "punishedPersonIdCode": "Isikukood",
+      "punishedPersonFirstName": "Eesnimi",
+      "punishedPersonLastName": "Perekonnanimi",
+      "punishedPersonBirthDate": "Sünniaeg",
+      "personNotFound": "Isikut ei leitud rahvastikuregistrist.",
+      "personSearchFailed": "Isiku päring ebaõnnestus. Kontrollige isikukoodi.",
+      "violationSection": "Rikkumised",
+      "violationStartDate": "Rikkumise kuupäev või perioodi algus",
+      "violationEndDate": "Perioodi lõpp",
+      "drivingViolations": "Sõidu- ja puhkeaja nõuete rikkumised",
+      "rooma1Violations": "Rooma I lepingu rikkumised",
+      "postingViolations": "Autojuhi lähetamise nõuete rikkumised",
+      "proceedingSection": "Menetlus",
+      "proceedingType": "Menetluse liik",
+      "proceedingNone": "Menetlust ei alustatud",
+      "proceedingReferenceNumber": "Menetluse viitenumber",
+      "proceedingStartDate": "Menetluse alustamise kuupäev",
+      "proceedingOfficerName": "Menetleja nimi",
+      "proceedingUnit": "Menetleja üksus",
+      "notes": "Märkused",
+      "unsavedChangesWarning": "Teil on salvestamata muudatusi. Vajutage „Salvesta“, et need alles jääksid.",
+      "validation": {
+        "api": {
+          "required": "Kohustuslik väli",
+          "invalid_value": "Väärtus ei ole lubatud",
+          "invalid_characters": "Väli sisaldab lubamatuid märke (nt tabulaator või juhtmärk)",
+          "max_length_exceeded": "Väärtus on liiga pikk",
+          "invalid_date": "Vigane kuupäev",
+          "future_date_not_allowed": "Kuupäev ei tohi olla tulevikus",
+          "id_code_or_birth_date_required": "Sisestage isikukood või sünniaeg",
+          "end_before_start": "Perioodi lõpp ei saa olla enne algust",
+          "violation_required": "Kinnitamiseks lisage vähemalt üks rikkumine",
+          "form_locked_after_confirm": "See vorm on kinnitatud ja seda ei saa enam muuta",
+          "already_confirmed": "See vorm on juba kinnitatud",
+          "already_published": "See vorm on juba avalikustatud",
+          "not_confirmed": "Avalikustada saab ainult kinnitatud vormi",
+          "punishment_register_permission_required": "Menetlusega vormi avalikustamiseks on vaja karistusregistri õigust",
+          "proceeding_outcome_required": "Avalikustamiseks sisestage jõustunud otsus või menetluse lõpetamise alus"
+        }
+      }
+    },
     "tram_control_card": {
       "driverControlTitle": "Sõidukijuhi kontrolli tulemus",
       "proceedingNone": "Menetlust ei alustatud"
@@ -1785,6 +1858,10 @@
         "etoimik-technical-check-decision-sync": {
           "title": "E-toimiku sünkroonimine: tehniline kontroll",
           "description": "Toob e-toimikust jõustunud otsused sõiduki ja haagise tehnovormidele."
+        },
+        "etoimik-carrier-penalty-decision-sync": {
+          "title": "E-toimiku sünkroonimine: vedaja karistamise vorm",
+          "description": "Toob e-toimikust jõustunud otsused vedaja karistamise vormidele, kus karistatav on füüsiline isik."
         }
       }
     },
@@ -1826,7 +1903,8 @@
       "trailer_technical_form": "Haagise tehnonõuetele vastavuse kontrollvorm",
       "sp_driver_form": "Autojuhi sõidu- ja puhkeaja kontrollvorm",
       "sp_teammate_form": "Meeskonnaliikme sõidu- ja puhkeaja kontrollvorm",
-      "tram_control_card": "Transpordiameti kontrollkaart"
+      "tram_control_card": "Transpordiameti kontrollkaart",
+      "carrier_penalty_form": "Vedaja karistamise vorm"
     }
   },
   "etoimik": {
@@ -2635,7 +2713,8 @@
       "trailerTechnical": "Haagise tehnonõuetele vastavus",
       "adr": "Ohtlike veoste vedu",
       "kv": "Autoveo katkestamine",
-      "tramControlCard": "Transpordiameti kontrollkaart"
+      "tramControlCard": "Transpordiameti kontrollkaart",
+      "carrierPenalty": "Vedaja karistamise vorm"
     },
     "status": {
       "saved": "Salvestatud",
@@ -2735,6 +2814,7 @@
     "nuCreate": "Uus NU sobimatusteade",
     "nuDetail": "NU sobimatusteade",
     "tramControlCard": "Transpordiameti kontrollkaart",
+    "carrierPenaltyForm": "Vedaja karistamise vorm",
     "notificationTemplateMappingDetail": "Postkasti mall"
   }
 }

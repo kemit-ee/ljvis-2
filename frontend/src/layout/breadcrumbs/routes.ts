@@ -174,6 +174,23 @@ export const BREADCRUMB_ROUTES: BreadcrumbRouteEntry[] = [
     parent: '/',
   },
 
+  // Control forms — carrier penalty
+  {
+    pattern: '/control-forms/carrier-penalty/new',
+    labelKey: 'breadcrumbs.carrierPenaltyForm',
+    parent: '/',
+  },
+  {
+    pattern: '/control-forms/carrier-penalty/:id/:snapshotId',
+    labelKey: 'breadcrumbs.snapshot',
+    parent: '/control-forms/carrier-penalty/:id',
+  },
+  {
+    pattern: '/control-forms/carrier-penalty/:id',
+    labelKey: 'breadcrumbs.carrierPenaltyForm',
+    parent: '/',
+  },
+
   // Control forms — vehicle / trailer technical check
   {
     pattern: '/control-forms/vehicle-technical/new/:compoundFormKey',

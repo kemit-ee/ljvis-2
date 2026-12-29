@@ -14,6 +14,7 @@ const SOURCE_TYPE_TO_FORM_KEY: Record<string, string> = {
   sp_driver_form: 'sp_driver_form',
   sp_teammate_form: 'sp_teammate_form',
   tram_control_card: 'tram_driver_form',
+  carrier_penalty_form: 'carrier_penalty_form',
 };
 
 /** Tagastab lingi vormile, mille andmeid eToimiku päring kasutas, või `null` kui tundmatu/puudub. */

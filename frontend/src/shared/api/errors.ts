@@ -10,7 +10,16 @@ export class ValidationError {
     this.code = code;
   }
 
-  static from(body: unknown): ValidationError | null {
+  static from(raw: unknown): ValidationError | null {
+    // Ruuter annab `return: '{"type":"VALIDATION_ERROR",…}'` edasi tekstina, mitte objektina.
+    let body = raw;
+    if (typeof raw === 'string') {
+      try {
+        body = JSON.parse(raw);
+      } catch {
+        return null;
+      }
+    }
     if (typeof body !== 'object' || body === null) return null;
     const b = body as Record<string, unknown>;
     if (b['type'] !== 'VALIDATION_ERROR' || typeof b['code'] !== 'string')

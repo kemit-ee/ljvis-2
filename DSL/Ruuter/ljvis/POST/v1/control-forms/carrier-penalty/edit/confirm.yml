@@ -1,0 +1,277 @@
+declaration:
+  internal: false
+  returns: []
+  version: "1.0"
+  description: >-
+    Kinnitab salvestatud vedaja karistamise vormi. Nõuab vähemalt ühte rikkumist ja rikkumise kuupäeva.
+  namespace: control-forms
+  allowlist:
+    body:
+      - field: id
+        type: string
+      - field: revision
+        type: integer
+      - field: subjectType
+        type: string
+      - field: punishedPersonIdCode
+        type: string
+      - field: punishedPersonFirstName
+        type: string
+      - field: punishedPersonLastName
+        type: string
+      - field: punishedPersonBirthDate
+        type: string
+      - field: companyName
+        type: string
+      - field: companyRegCode
+        type: string
+      - field: companyCountryCode
+        type: string
+      - field: companyAddress
+        type: string
+      - field: companyLicenceNumber
+        type: string
+      - field: compoundFormKey
+        type: string
+      - field: compoundFormNumber
+        type: string
+      - field: controlDate
+        type: string
+      - field: vehicleRegNr
+        type: string
+      - field: violationStartDate
+        type: string
+      - field: violationEndDate
+        type: string
+      - field: violations5612006
+        type: string
+      - field: violations1652014
+        type: string
+      - field: violations200215
+        type: string
+      - field: violations5932008
+        type: string
+      - field: violations20201057
+        type: string
+      - field: proceedingType
+        type: string
+      - field: proceedingReferenceNumber
+        type: string
+      - field: proceedingStartDate
+        type: string
+      - field: proceedingOfficerName
+        type: string
+      - field: proceedingUnit
+        type: string
+      - field: notes
+        type: string
+    headers:
+      - field: cookie
+        type: string
+
+extractRequestData:
+  assign:
+    id: "${incoming.body.id == null ? '' : String(incoming.body.id)}"
+    created_by: "${u.personalcode || ''}"
+  next: checkId
+
+checkId:
+  switch:
+    - condition: ${!/^[0-9]+$/.test(id)}
+      next: returnNotFound
+  next: validateForm
+
+validateForm:
+  template: "templates/form/carrier-penalty/validate-carrier-penalty-form"
+  requestType: GET
+  headers:
+    cookie: ${incoming.headers.cookie}
+  body:
+    mode: "confirm"
+    subjectType: "${incoming.body.subjectType == null ? '' : String(incoming.body.subjectType)}"
+    punishedPersonIdCode: "${incoming.body.punishedPersonIdCode == null ? '' : String(incoming.body.punishedPersonIdCode)}"
+    punishedPersonFirstName: "${incoming.body.punishedPersonFirstName == null ? '' : String(incoming.body.punishedPersonFirstName)}"
+    punishedPersonLastName: "${incoming.body.punishedPersonLastName == null ? '' : String(incoming.body.punishedPersonLastName)}"
+    punishedPersonBirthDate: "${incoming.body.punishedPersonBirthDate == null ? '' : String(incoming.body.punishedPersonBirthDate)}"
+    companyName: "${incoming.body.companyName == null ? '' : String(incoming.body.companyName)}"
+    companyRegCode: "${incoming.body.companyRegCode == null ? '' : String(incoming.body.companyRegCode)}"
+    companyCountryCode: "${incoming.body.companyCountryCode == null ? '' : String(incoming.body.companyCountryCode)}"
+    companyAddress: "${incoming.body.companyAddress == null ? '' : String(incoming.body.companyAddress)}"
+    companyLicenceNumber: "${incoming.body.companyLicenceNumber == null ? '' : String(incoming.body.companyLicenceNumber)}"
+    compoundFormKey: "${incoming.body.compoundFormKey == null ? '' : String(incoming.body.compoundFormKey)}"
+    compoundFormNumber: "${incoming.body.compoundFormNumber == null ? '' : String(incoming.body.compoundFormNumber)}"
+    controlDate: "${incoming.body.controlDate == null ? '' : String(incoming.body.controlDate)}"
+    vehicleRegNr: "${incoming.body.vehicleRegNr == null ? '' : String(incoming.body.vehicleRegNr)}"
+    violationStartDate: "${incoming.body.violationStartDate == null ? '' : String(incoming.body.violationStartDate)}"
+    violationEndDate: "${incoming.body.violationEndDate == null ? '' : String(incoming.body.violationEndDate)}"
+    violations5612006: "${incoming.body.violations5612006 == null ? '' : String(incoming.body.violations5612006)}"
+    violations1652014: "${incoming.body.violations1652014 == null ? '' : String(incoming.body.violations1652014)}"
+    violations200215: "${incoming.body.violations200215 == null ? '' : String(incoming.body.violations200215)}"
+    violations5932008: "${incoming.body.violations5932008 == null ? '' : String(incoming.body.violations5932008)}"
+    violations20201057: "${incoming.body.violations20201057 == null ? '' : String(incoming.body.violations20201057)}"
+    proceedingType: "${incoming.body.proceedingType == null ? '' : String(incoming.body.proceedingType)}"
+    proceedingReferenceNumber: "${incoming.body.proceedingReferenceNumber == null ? '' : String(incoming.body.proceedingReferenceNumber)}"
+    proceedingStartDate: "${incoming.body.proceedingStartDate == null ? '' : String(incoming.body.proceedingStartDate)}"
+    proceedingOfficerName: "${incoming.body.proceedingOfficerName == null ? '' : String(incoming.body.proceedingOfficerName)}"
+    proceedingUnit: "${incoming.body.proceedingUnit == null ? '' : String(incoming.body.proceedingUnit)}"
+    notes: "${incoming.body.notes == null ? '' : String(incoming.body.notes)}"
+  result: validationText
+  next: parseValidation
+
+parseValidation:
+  assign:
+    validation: ${JSON.parse(validationText)}
+    data: "${JSON.parse(validationText).data || null}"
+  next: checkValidation
+
+checkValidation:
+  switch:
+    - condition: ${validation.valid !== true}
+      next: returnValidationError
+  next: checkReadAccess
+
+returnValidationError:
+  status: 422
+  return: ${JSON.stringify(validation.error)}
+  next: end
+
+# Ligipääs tuleb Resql'ist (check-read-access), mitte kliendilt: vormi muudab ainult see, kes seda
+# lugeda tohib.
+checkReadAccess:
+  template: "templates/form/check-read-access"
+  requestType: GET
+  headers:
+    cookie: ${incoming.headers.cookie}
+  body:
+    form_type: "carrier-penalty"
+    form_key: "${id}"
+    form_number: ""
+  result: readAccess
+  next: evalReadAccess
+
+evalReadAccess:
+  switch:
+    - condition: ${readAccess == "allow"}
+      next: getCurrentForm
+  next: returnReadAccessDenied
+
+getCurrentForm:
+  call: http.post
+  args:
+    url: "[#LJVIS_RESQL]/control-forms/carrier-penalty/get"
+    headers:
+      Authorization: "Bearer [#RESQL_INTER_SERVICE_TOKEN]"
+      x-internal-service-token: "[#INTERNAL_COMMUNICATION_KEY]"
+      type: json
+    body:
+      id: ${id}
+  result: currentFormRes
+  next: checkCurrentForm
+
+checkCurrentForm:
+  switch:
+    - condition: ${!Array.isArray(currentFormRes.response.body) || currentFormRes.response.body.length !== 1}
+      next: returnNotFound
+  next: checkFormIsSaved
+
+checkFormIsSaved:
+  switch:
+    - condition: ${currentFormRes.response.body[0].status === 'deleted'}
+      next: returnNotFound
+    - condition: ${currentFormRes.response.body[0].status !== 'saved'}
+      next: returnAlreadyConfirmedError
+  next: confirmForm
+
+confirmForm:
+  call: http.post
+  args:
+    url: "[#LJVIS_RESQL]/control-forms/carrier-penalty/update"
+    headers:
+      Authorization: "Bearer [#RESQL_INTER_SERVICE_TOKEN]"
+      x-internal-service-token: "[#INTERNAL_COMMUNICATION_KEY]"
+      type: json
+    body:
+      key: ${id}
+      expected_revision: "${incoming.body.revision == null ? '' : String(incoming.body.revision)}"
+      status: confirmed
+      subjectType: ${data.subjectType}
+      punishedPersonIdCode: ${data.punishedPersonIdCode}
+      punishedPersonFirstName: ${data.punishedPersonFirstName}
+      punishedPersonLastName: ${data.punishedPersonLastName}
+      punishedPersonBirthDate: ${data.punishedPersonBirthDate}
+      companyName: ${data.companyName}
+      companyRegCode: ${data.companyRegCode}
+      companyCountryCode: ${data.companyCountryCode}
+      companyAddress: ${data.companyAddress}
+      companyLicenceNumber: ${data.companyLicenceNumber}
+      compoundFormKey: ${data.compoundFormKey}
+      compoundFormNumber: ${data.compoundFormNumber}
+      controlDate: ${data.controlDate}
+      vehicleRegNr: ${data.vehicleRegNr}
+      violationStartDate: ${data.violationStartDate}
+      violationEndDate: ${data.violationEndDate}
+      violations5612006: ${data.violations5612006}
+      violations1652014: ${data.violations1652014}
+      violations200215: ${data.violations200215}
+      violations5932008: ${data.violations5932008}
+      violations20201057: ${data.violations20201057}
+      proceedingType: ${data.proceedingType}
+      proceedingReferenceNumber: ${data.proceedingReferenceNumber}
+      proceedingStartDate: ${data.proceedingStartDate}
+      proceedingOfficerName: ${data.proceedingOfficerName}
+      proceedingUnit: ${data.proceedingUnit}
+      notes: ${data.notes}
+      created_by: ${created_by}
+  result: confirmRes
+  next: checkPersisted
+
+checkPersisted:
+  switch:
+    - condition: ${confirmRes.response == null || confirmRes.response.status < 200 || confirmRes.response.status >= 300 || !Array.isArray(confirmRes.response.body)}
+      next: returnResqlWriteError
+    - condition: ${confirmRes.response.body.length === 0}
+      next: returnFormModifiedError
+  next: logConfirm
+
+logConfirm:
+  template: "templates/audit/form/carrier-penalty/log-carrier-penalty-event"
+  requestType: GET
+  headers:
+    cookie: ${incoming.headers.cookie}
+  body:
+    action: "confirm"
+    form_key: "${'' + confirmRes.response.body[0].id}"
+    form_number: "${confirmRes.response.body[0].formNumber}"
+    version: "${'' + confirmRes.response.body[0].version}"
+    punished_person_id_code: "${data.punishedPersonIdCode || ''}"
+  result: audit_result
+  next: returnSuccess
+
+returnSuccess:
+  return: ${confirmRes.response.body}
+  next: end
+
+returnReadAccessDenied:
+  status: 403
+  return: '{"error":"FORBIDDEN"}'
+  next: end
+
+returnNotFound:
+  status: 404
+  return: '{"error":"NOT_FOUND"}'
+  next: end
+
+returnFormModifiedError:
+  status: 409
+  return: '{"type":"CONFLICT","code":"form_modified"}'
+  next: end
+
+returnAlreadyConfirmedError:
+  status: 422
+  return: '{"type":"VALIDATION_ERROR","field":null,"code":"already_confirmed"}'
+  next: end
+
+returnResqlWriteError:
+  status: 500
+  return: '{"type":"RESQL_ERROR","code":"write_failed","message":"Andmebaasi kirjutamine ebaõnnestus"}'
+  next: end

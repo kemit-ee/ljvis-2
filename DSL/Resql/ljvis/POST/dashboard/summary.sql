@@ -4,7 +4,8 @@ description: 'LJVIS2-37 officer dashboard aggregate. Returns unfinished (compoun
   / confirmed-not- published) - all scoped to either the caller''s own work (scope=own, created_by = :actor_code)
   or the caller''s whole organisation (scope=organisation, inspector_organisation_id / org-scoped standalone
   forms = :actor_org_id). Deadline rule (LJVIS2-37 AC): expedited (expedited/KIIR) = +15 days, general (general/YLD) =
-  +45 days, both from the control_date (koondvorm or TRAM control card); overdue from the deadline day
+  +45 days, both from the control_date (koondvorm or TRAM control card) or from the
+  proceeding start date (carrier penalty form); overdue from the deadline day
   itself, Europe/Tallinn calendar. Mirrors the CTE shape of forms.form_search (20260831120000) without touching that shared
   view.'
 namespace: dashboard
@@ -221,6 +222,25 @@ standalone_union AS (
            OR (:scope = 'unit' AND COALESCE(:actor_unit, '') <> '' AND (SELECT ua.organisation_id::text || '|' || COALESCE(ua.structural_unit, '')
                FROM users.user_account ua WHERE ua.personal_code = tc.created_by
                ORDER BY ua.created_at DESC LIMIT 1) = :actor_org_id || '|' || :actor_unit))
+    UNION ALL
+    -- Vormil ei ole asutuse veergu, seega käib asutuse ja üksuse vaade koostaja konto järgi.
+    SELECT 'carrier_penalty', cp.carrier_penalty_form_key,
+           cp.form_number, cp.status, cp.proceeding_start_date,
+           NULL::time, cp.vehicle_reg_nr, cp.created_at, cp.created_by, cp.proceeding_type
+    FROM (SELECT DISTINCT ON (carrier_penalty_form_key)
+              carrier_penalty_form_key, form_number, status, proceeding_start_date,
+              vehicle_reg_nr, proceeding_type, created_at, created_by
+          FROM forms.carrier_penalty_form
+          ORDER BY carrier_penalty_form_key, created_at DESC) cp
+    WHERE cp.status NOT IN ('deleted','published')
+      AND ((:scope NOT IN ('organisation', 'unit') AND cp.created_by = :actor_code)
+           OR (:scope IN ('organisation', 'unit') AND COALESCE(:actor_org_id, '') <> '' AND EXISTS (
+               SELECT 1 FROM (
+                   SELECT ua.organisation_id::text AS org_id, COALESCE(ua.structural_unit, '') AS unit
+                   FROM users.user_account ua WHERE ua.personal_code = cp.created_by
+                   ORDER BY ua.created_at DESC LIMIT 1) author
+               WHERE author.org_id = :actor_org_id
+                 AND (:scope = 'organisation' OR (COALESCE(:actor_unit, '') <> '' AND author.unit = :actor_unit)))))
 ),
 active_standalone AS (
     SELECT jsonb_build_object(
@@ -237,7 +257,8 @@ deadline_src AS (
            jsonb_array_elements(cp.sub_forms) AS sf
     FROM compound_progress cp
 ),
--- Alamvormid (kuupäev koondvormilt) ja TRAM kontrollkaart (oma kuupäev, koondvormi pole).
+-- Alamvormid (kuupäev koondvormilt), TRAM kontrollkaart (oma kuupäev, koondvormi pole) ja vedaja
+-- karistamise vorm (tähtaeg menetluse alustamise kuupäevast).
 open_proceedings AS (
     SELECT
         ds.compound_form_key, ds.form_number, ds.sf->>'formType' AS form_type,
@@ -248,7 +269,7 @@ open_proceedings AS (
     SELECT NULL::bigint, su.form_number, su.form_type, su.form_key, NULL::text,
            su.proceeding_type, su.status, su.main_date
     FROM standalone_union su
-    WHERE su.form_type = 'tram_control_card'
+    WHERE su.form_type IN ('tram_control_card', 'carrier_penalty')
 ),
 deadline_candidates AS (
     SELECT op.*,

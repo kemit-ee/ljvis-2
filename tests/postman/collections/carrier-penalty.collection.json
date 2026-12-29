@@ -1,0 +1,1669 @@
+{
+  "info": {
+    "name": "LJVIS — Carrier Penalty Form",
+    "_postman_id": "ljvis-carrier-penalty-v1",
+    "description": "Vedaja karistamise vormi teenused: õigused, valideerimine, elutsükkel, menetluse tulemus, versioonid, otsing ja väljatrükk. Loob ise oma andmed.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "[Auth] Login — Super Admin",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{api_url}}/ljvis/auth/dev/dev-login",
+          "host": [
+            "{{api_url}}"
+          ],
+          "path": [
+            "ljvis",
+            "auth",
+            "dev",
+            "dev-login"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\"personalCode\": \"{{pc_admin}}\"}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('Returns 200', () => pm.response.to.have.status(200));",
+              "var raw = pm.response.json(); var body = typeof raw === \"string\" ? raw : (raw.response || raw.token || \"\");",
+              "var token = typeof body === 'string' ? body : (body.token || '');",
+              "pm.environment.set('cookie_admin', 'customJwtCookie=' + token);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "[Auth] Login — No-perm User",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{api_url}}/ljvis/auth/dev/dev-login",
+          "host": [
+            "{{api_url}}"
+          ],
+          "path": [
+            "ljvis",
+            "auth",
+            "dev",
+            "dev-login"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\"personalCode\": \"{{pc_user}}\"}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('Returns 200', () => pm.response.to.have.status(200));",
+              "var raw = pm.response.json(); var body = typeof raw === \"string\" ? raw : (raw.response || raw.token || \"\");",
+              "var token = typeof body === 'string' ? body : (body.token || '');",
+              "pm.environment.set('cookie_noperm', 'customJwtCookie=' + token);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "[Auth] Login — Officer (compound forms only)",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{api_url}}/ljvis/auth/dev/dev-login",
+          "host": [
+            "{{api_url}}"
+          ],
+          "path": [
+            "ljvis",
+            "auth",
+            "dev",
+            "dev-login"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\"personalCode\": \"{{pc_officer}}\"}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('Returns 200', () => pm.response.to.have.status(200));",
+              "var raw = pm.response.json(); var body = typeof raw === \"string\" ? raw : (raw.response || raw.token || \"\");",
+              "var token = typeof body === 'string' ? body : (body.token || '');",
+              "pm.environment.set('cookie_officer', 'customJwtCookie=' + token);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "POST edit/save — no permission → 403",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Cookie",
+            "value": "{{cookie_noperm}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{api_url}}/ljvis/v1/control-forms/carrier-penalty/edit/save",
+          "host": [
+            "{{api_url}}"
+          ],
+          "path": [
+            "ljvis",
+            "v1",
+            "control-forms",
+            "carrier-penalty",
+            "edit",
+            "save"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\"id\": \"\", \"subjectType\": \"transport_manager\", \"punishedPersonIdCode\": \"38001010001\", \"punishedPersonFirstName\": \"CI\", \"punishedPersonLastName\": \"Karistatav\", \"punishedPersonBirthDate\": \"1980-01-01\", \"companyName\": \"CI Vedaja OÜ\", \"companyRegCode\": \"10000009\", \"companyCountryCode\": \"EE\", \"companyAddress\": \"CI tee 1\", \"companyLicenceNumber\": \"CI-1\", \"compoundFormKey\": \"\", \"compoundFormNumber\": \"\", \"controlDate\": \"2026-01-04\", \"vehicleRegNr\": \"123ABC\", \"violationStartDate\": \"2026-01-01\", \"violationEndDate\": \"2026-01-03\", \"violations5612006\": \"[{\\\"violationCode\\\":\\\"SI901\\\",\\\"severityCode\\\":\\\"SI\\\",\\\"isDetected\\\":\\\"true\\\"}]\", \"violations1652014\": \"[]\", \"violations200215\": \"[]\", \"violations5932008\": \"[]\", \"violations20201057\": \"[]\", \"proceedingType\": \"YLD\", \"proceedingReferenceNumber\": \"CI-REF-1\", \"proceedingStartDate\": \"2026-01-05\", \"proceedingOfficerName\": \"CI Menetleja\", \"proceedingUnit\": \"CI\", \"notes\": \"\"}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('Returns 403', () => pm.response.to.have.status(403));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "POST edit/save — officer with view_unpublished only → 403",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Cookie",
+            "value": "{{cookie_officer}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{api_url}}/ljvis/v1/control-forms/carrier-penalty/edit/save",
+          "host": [
+            "{{api_url}}"
+          ],
+          "path": [
+            "ljvis",
+            "v1",
+            "control-forms",
+            "carrier-penalty",
+            "edit",
+            "save"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\"id\": \"\", \"subjectType\": \"transport_manager\", \"punishedPersonIdCode\": \"38001010001\", \"punishedPersonFirstName\": \"CI\", \"punishedPersonLastName\": \"Karistatav\", \"punishedPersonBirthDate\": \"1980-01-01\", \"companyName\": \"CI Vedaja OÜ\", \"companyRegCode\": \"10000009\", \"companyCountryCode\": \"EE\", \"companyAddress\": \"CI tee 1\", \"companyLicenceNumber\": \"CI-1\", \"compoundFormKey\": \"\", \"compoundFormNumber\": \"\", \"controlDate\": \"2026-01-04\", \"vehicleRegNr\": \"123ABC\", \"violationStartDate\": \"2026-01-01\", \"violationEndDate\": \"2026-01-03\", \"violations5612006\": \"[{\\\"violationCode\\\":\\\"SI901\\\",\\\"severityCode\\\":\\\"SI\\\",\\\"isDetected\\\":\\\"true\\\"}]\", \"violations1652014\": \"[]\", \"violations200215\": \"[]\", \"violations5932008\": \"[]\", \"violations20201057\": \"[]\", \"proceedingType\": \"YLD\", \"proceedingReferenceNumber\": \"CI-REF-1\", \"proceedingStartDate\": \"2026-01-05\", \"proceedingOfficerName\": \"CI Menetleja\", \"proceedingUnit\": \"CI\", \"notes\": \"\"}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('Returns 403', () => pm.response.to.have.status(403));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "POST edit/save — missing company → 422 required",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Cookie",
+            "value": "{{cookie_admin}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{api_url}}/ljvis/v1/control-forms/carrier-penalty/edit/save",
+          "host": [
+            "{{api_url}}"
+          ],
+          "path": [
+            "ljvis",
+            "v1",
+            "control-forms",
+            "carrier-penalty",
+            "edit",
+            "save"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\"id\": \"\", \"subjectType\": \"transport_manager\", \"punishedPersonIdCode\": \"38001010001\", \"punishedPersonFirstName\": \"CI\", \"punishedPersonLastName\": \"Karistatav\", \"punishedPersonBirthDate\": \"1980-01-01\", \"companyName\": \"\", \"companyRegCode\": \"10000009\", \"companyCountryCode\": \"EE\", \"companyAddress\": \"CI tee 1\", \"companyLicenceNumber\": \"CI-1\", \"compoundFormKey\": \"\", \"compoundFormNumber\": \"\", \"controlDate\": \"2026-01-04\", \"vehicleRegNr\": \"123ABC\", \"violationStartDate\": \"2026-01-01\", \"violationEndDate\": \"2026-01-03\", \"violations5612006\": \"[{\\\"violationCode\\\":\\\"SI901\\\",\\\"severityCode\\\":\\\"SI\\\",\\\"isDetected\\\":\\\"true\\\"}]\", \"violations1652014\": \"[]\", \"violations200215\": \"[]\", \"violations5932008\": \"[]\", \"violations20201057\": \"[]\", \"proceedingType\": \"YLD\", \"proceedingReferenceNumber\": \"CI-REF-1\", \"proceedingStartDate\": \"2026-01-05\", \"proceedingOfficerName\": \"CI Menetleja\", \"proceedingUnit\": \"CI\", \"notes\": \"\"}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('Returns 422', () => pm.response.to.have.status(422));",
+              "var raw = pm.response.json(); var body = (raw && typeof raw === 'object' && 'response' in raw) ? (typeof raw.response === 'string' ? JSON.parse(raw.response) : raw.response) : raw;",
+              "pm.test('code is required', () => pm.expect(body.code).to.eql('required'));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "POST edit/save — natural person without id code or birth date → 422",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Cookie",
+            "value": "{{cookie_admin}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{api_url}}/ljvis/v1/control-forms/carrier-penalty/edit/save",
+          "host": [
+            "{{api_url}}"
+          ],
+          "path": [
+            "ljvis",
+            "v1",
+            "control-forms",
+            "carrier-penalty",
+            "edit",
+            "save"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\"id\": \"\", \"subjectType\": \"transport_manager\", \"punishedPersonIdCode\": \"\", \"punishedPersonFirstName\": \"CI\", \"punishedPersonLastName\": \"Karistatav\", \"punishedPersonBirthDate\": \"\", \"companyName\": \"CI Vedaja OÜ\", \"companyRegCode\": \"10000009\", \"companyCountryCode\": \"EE\", \"companyAddress\": \"CI tee 1\", \"companyLicenceNumber\": \"CI-1\", \"compoundFormKey\": \"\", \"compoundFormNumber\": \"\", \"controlDate\": \"2026-01-04\", \"vehicleRegNr\": \"123ABC\", \"violationStartDate\": \"2026-01-01\", \"violationEndDate\": \"2026-01-03\", \"violations5612006\": \"[{\\\"violationCode\\\":\\\"SI901\\\",\\\"severityCode\\\":\\\"SI\\\",\\\"isDetected\\\":\\\"true\\\"}]\", \"violations1652014\": \"[]\", \"violations200215\": \"[]\", \"violations5932008\": \"[]\", \"violations20201057\": \"[]\", \"proceedingType\": \"YLD\", \"proceedingReferenceNumber\": \"CI-REF-1\", \"proceedingStartDate\": \"2026-01-05\", \"proceedingOfficerName\": \"CI Menetleja\", \"proceedingUnit\": \"CI\", \"notes\": \"\"}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('Returns 422', () => pm.response.to.have.status(422));",
+              "var raw = pm.response.json(); var body = (raw && typeof raw === 'object' && 'response' in raw) ? (typeof raw.response === 'string' ? JSON.parse(raw.response) : raw.response) : raw;",
+              "pm.test('code is id_code_or_birth_date_required', () => pm.expect(body.code).to.eql('id_code_or_birth_date_required'));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "POST edit/save — period ends before it starts → 422",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Cookie",
+            "value": "{{cookie_admin}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{api_url}}/ljvis/v1/control-forms/carrier-penalty/edit/save",
+          "host": [
+            "{{api_url}}"
+          ],
+          "path": [
+            "ljvis",
+            "v1",
+            "control-forms",
+            "carrier-penalty",
+            "edit",
+            "save"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\"id\": \"\", \"subjectType\": \"transport_manager\", \"punishedPersonIdCode\": \"38001010001\", \"punishedPersonFirstName\": \"CI\", \"punishedPersonLastName\": \"Karistatav\", \"punishedPersonBirthDate\": \"1980-01-01\", \"companyName\": \"CI Vedaja OÜ\", \"companyRegCode\": \"10000009\", \"companyCountryCode\": \"EE\", \"companyAddress\": \"CI tee 1\", \"companyLicenceNumber\": \"CI-1\", \"compoundFormKey\": \"\", \"compoundFormNumber\": \"\", \"controlDate\": \"2026-01-04\", \"vehicleRegNr\": \"123ABC\", \"violationStartDate\": \"2026-01-01\", \"violationEndDate\": \"2025-12-31\", \"violations5612006\": \"[{\\\"violationCode\\\":\\\"SI901\\\",\\\"severityCode\\\":\\\"SI\\\",\\\"isDetected\\\":\\\"true\\\"}]\", \"violations1652014\": \"[]\", \"violations200215\": \"[]\", \"violations5932008\": \"[]\", \"violations20201057\": \"[]\", \"proceedingType\": \"YLD\", \"proceedingReferenceNumber\": \"CI-REF-1\", \"proceedingStartDate\": \"2026-01-05\", \"proceedingOfficerName\": \"CI Menetleja\", \"proceedingUnit\": \"CI\", \"notes\": \"\"}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('Returns 422', () => pm.response.to.have.status(422));",
+              "var raw = pm.response.json(); var body = (raw && typeof raw === 'object' && 'response' in raw) ? (typeof raw.response === 'string' ? JSON.parse(raw.response) : raw.response) : raw;",
+              "pm.test('code is end_before_start', () => pm.expect(body.code).to.eql('end_before_start'));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "POST edit/save — future control date → 422",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Cookie",
+            "value": "{{cookie_admin}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{api_url}}/ljvis/v1/control-forms/carrier-penalty/edit/save",
+          "host": [
+            "{{api_url}}"
+          ],
+          "path": [
+            "ljvis",
+            "v1",
+            "control-forms",
+            "carrier-penalty",
+            "edit",
+            "save"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\"id\": \"\", \"subjectType\": \"transport_manager\", \"punishedPersonIdCode\": \"38001010001\", \"punishedPersonFirstName\": \"CI\", \"punishedPersonLastName\": \"Karistatav\", \"punishedPersonBirthDate\": \"1980-01-01\", \"companyName\": \"CI Vedaja OÜ\", \"companyRegCode\": \"10000009\", \"companyCountryCode\": \"EE\", \"companyAddress\": \"CI tee 1\", \"companyLicenceNumber\": \"CI-1\", \"compoundFormKey\": \"\", \"compoundFormNumber\": \"\", \"controlDate\": \"2099-01-01\", \"vehicleRegNr\": \"123ABC\", \"violationStartDate\": \"2026-01-01\", \"violationEndDate\": \"2026-01-03\", \"violations5612006\": \"[{\\\"violationCode\\\":\\\"SI901\\\",\\\"severityCode\\\":\\\"SI\\\",\\\"isDetected\\\":\\\"true\\\"}]\", \"violations1652014\": \"[]\", \"violations200215\": \"[]\", \"violations5932008\": \"[]\", \"violations20201057\": \"[]\", \"proceedingType\": \"YLD\", \"proceedingReferenceNumber\": \"CI-REF-1\", \"proceedingStartDate\": \"2026-01-05\", \"proceedingOfficerName\": \"CI Menetleja\", \"proceedingUnit\": \"CI\", \"notes\": \"\"}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('Returns 422', () => pm.response.to.have.status(422));",
+              "var raw = pm.response.json(); var body = (raw && typeof raw === 'object' && 'response' in raw) ? (typeof raw.response === 'string' ? JSON.parse(raw.response) : raw.response) : raw;",
+              "pm.test('code is future_date_not_allowed', () => pm.expect(body.code).to.eql('future_date_not_allowed'));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "POST edit/save — create → 200",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Cookie",
+            "value": "{{cookie_admin}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{api_url}}/ljvis/v1/control-forms/carrier-penalty/edit/save",
+          "host": [
+            "{{api_url}}"
+          ],
+          "path": [
+            "ljvis",
+            "v1",
+            "control-forms",
+            "carrier-penalty",
+            "edit",
+            "save"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\"id\": \"\", \"subjectType\": \"transport_manager\", \"punishedPersonIdCode\": \"38001010001\", \"punishedPersonFirstName\": \"CI\", \"punishedPersonLastName\": \"Karistatav\", \"punishedPersonBirthDate\": \"1980-01-01\", \"companyName\": \"CI Vedaja OÜ\", \"companyRegCode\": \"10000009\", \"companyCountryCode\": \"EE\", \"companyAddress\": \"CI tee 1\", \"companyLicenceNumber\": \"CI-1\", \"compoundFormKey\": \"\", \"compoundFormNumber\": \"\", \"controlDate\": \"2026-01-04\", \"vehicleRegNr\": \"123ABC\", \"violationStartDate\": \"2026-01-01\", \"violationEndDate\": \"2026-01-03\", \"violations5612006\": \"[]\", \"violations1652014\": \"[]\", \"violations200215\": \"[]\", \"violations5932008\": \"[]\", \"violations20201057\": \"[]\", \"proceedingType\": \"YLD\", \"proceedingReferenceNumber\": \"CI-REF-1\", \"proceedingStartDate\": \"2026-01-05\", \"proceedingOfficerName\": \"CI Menetleja\", \"proceedingUnit\": \"CI\", \"notes\": \"\"}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('Returns 200', () => pm.response.to.have.status(200));",
+              "var raw = pm.response.json(); var body = (raw && typeof raw === 'object' && 'response' in raw) ? (typeof raw.response === 'string' ? JSON.parse(raw.response) : raw.response) : raw;",
+              "pm.test('form number is vk-AAAA-NNNNN', () => pm.expect(body[0].formNumber).to.match(/^vk-\\d{4}-\\d+$/));",
+              "pm.environment.set('cp_id', String(body[0].id)); pm.environment.set('cp_nr', body[0].formNumber);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "GET — officer with view_unpublished only → 403",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Cookie",
+            "value": "{{cookie_officer}}"
+          }
+        ],
+        "url": {
+          "raw": "{{api_url}}/ljvis/v1/control-forms/carrier-penalty?q={{cp_id}}",
+          "host": [
+            "{{api_url}}"
+          ],
+          "path": [
+            "ljvis",
+            "v1",
+            "control-forms",
+            "carrier-penalty"
+          ],
+          "query": [
+            {
+              "key": "q",
+              "value": "{{cp_id}}"
+            }
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('Returns 403', () => pm.response.to.have.status(403));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "GET — unknown key → 404",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Cookie",
+            "value": "{{cookie_admin}}"
+          }
+        ],
+        "url": {
+          "raw": "{{api_url}}/ljvis/v1/control-forms/carrier-penalty?q=999999999",
+          "host": [
+            "{{api_url}}"
+          ],
+          "path": [
+            "ljvis",
+            "v1",
+            "control-forms",
+            "carrier-penalty"
+          ],
+          "query": [
+            {
+              "key": "q",
+              "value": "999999999"
+            }
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('Returns 404', () => pm.response.to.have.status(404));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "GET — happy path",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Cookie",
+            "value": "{{cookie_admin}}"
+          }
+        ],
+        "url": {
+          "raw": "{{api_url}}/ljvis/v1/control-forms/carrier-penalty?q={{cp_id}}",
+          "host": [
+            "{{api_url}}"
+          ],
+          "path": [
+            "ljvis",
+            "v1",
+            "control-forms",
+            "carrier-penalty"
+          ],
+          "query": [
+            {
+              "key": "q",
+              "value": "{{cp_id}}"
+            }
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('Returns 200', () => pm.response.to.have.status(200));",
+              "var raw = pm.response.json(); var body = (raw && typeof raw === 'object' && 'response' in raw) ? (typeof raw.response === 'string' ? JSON.parse(raw.response) : raw.response) : raw;",
+              "pm.test('fields', () => { pm.expect(body.status).to.eql('saved'); pm.expect(Number(body.version)).to.eql(1); pm.expect(body.punishedPersonIdCode).to.eql('38001010001'); pm.expect(body.violations5612006).to.eql([]); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "POST edit/confirm — without violations → 422",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Cookie",
+            "value": "{{cookie_admin}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{api_url}}/ljvis/v1/control-forms/carrier-penalty/edit/confirm",
+          "host": [
+            "{{api_url}}"
+          ],
+          "path": [
+            "ljvis",
+            "v1",
+            "control-forms",
+            "carrier-penalty",
+            "edit",
+            "confirm"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\"id\": \"{{cp_id}}\", \"subjectType\": \"transport_manager\", \"punishedPersonIdCode\": \"38001010001\", \"punishedPersonFirstName\": \"CI\", \"punishedPersonLastName\": \"Karistatav\", \"punishedPersonBirthDate\": \"1980-01-01\", \"companyName\": \"CI Vedaja OÜ\", \"companyRegCode\": \"10000009\", \"companyCountryCode\": \"EE\", \"companyAddress\": \"CI tee 1\", \"companyLicenceNumber\": \"CI-1\", \"compoundFormKey\": \"\", \"compoundFormNumber\": \"\", \"controlDate\": \"2026-01-04\", \"vehicleRegNr\": \"123ABC\", \"violationStartDate\": \"2026-01-01\", \"violationEndDate\": \"2026-01-03\", \"violations5612006\": \"[]\", \"violations1652014\": \"[]\", \"violations200215\": \"[]\", \"violations5932008\": \"[]\", \"violations20201057\": \"[]\", \"proceedingType\": \"YLD\", \"proceedingReferenceNumber\": \"CI-REF-1\", \"proceedingStartDate\": \"2026-01-05\", \"proceedingOfficerName\": \"CI Menetleja\", \"proceedingUnit\": \"CI\", \"notes\": \"\"}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('Returns 422', () => pm.response.to.have.status(422));",
+              "var raw = pm.response.json(); var body = (raw && typeof raw === 'object' && 'response' in raw) ? (typeof raw.response === 'string' ? JSON.parse(raw.response) : raw.response) : raw;",
+              "pm.test('code is violation_required', () => pm.expect(body.code).to.eql('violation_required'));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "POST edit/save — stale revision → 409",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Cookie",
+            "value": "{{cookie_admin}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{api_url}}/ljvis/v1/control-forms/carrier-penalty/edit/save",
+          "host": [
+            "{{api_url}}"
+          ],
+          "path": [
+            "ljvis",
+            "v1",
+            "control-forms",
+            "carrier-penalty",
+            "edit",
+            "save"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\"id\": \"{{cp_id}}\", \"subjectType\": \"transport_manager\", \"punishedPersonIdCode\": \"38001010001\", \"punishedPersonFirstName\": \"CI\", \"punishedPersonLastName\": \"Karistatav\", \"punishedPersonBirthDate\": \"1980-01-01\", \"companyName\": \"CI Vedaja OÜ\", \"companyRegCode\": \"10000009\", \"companyCountryCode\": \"EE\", \"companyAddress\": \"CI tee 1\", \"companyLicenceNumber\": \"CI-1\", \"compoundFormKey\": \"\", \"compoundFormNumber\": \"\", \"controlDate\": \"2026-01-04\", \"vehicleRegNr\": \"123ABC\", \"violationStartDate\": \"2026-01-01\", \"violationEndDate\": \"2026-01-03\", \"violations5612006\": \"[{\\\"violationCode\\\":\\\"SI901\\\",\\\"severityCode\\\":\\\"SI\\\",\\\"isDetected\\\":\\\"true\\\"}]\", \"violations1652014\": \"[]\", \"violations200215\": \"[]\", \"violations5932008\": \"[]\", \"violations20201057\": \"[]\", \"proceedingType\": \"YLD\", \"proceedingReferenceNumber\": \"CI-REF-1\", \"proceedingStartDate\": \"2026-01-05\", \"proceedingOfficerName\": \"CI Menetleja\", \"proceedingUnit\": \"CI\", \"notes\": \"\", \"revision\": 99}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('Returns 409', () => pm.response.to.have.status(409));",
+              "var raw = pm.response.json(); var body = (raw && typeof raw === 'object' && 'response' in raw) ? (typeof raw.response === 'string' ? JSON.parse(raw.response) : raw.response) : raw;",
+              "pm.test('code is form_modified', () => pm.expect(body.code).to.eql('form_modified'));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "POST edit/publish — saved form → 422",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Cookie",
+            "value": "{{cookie_admin}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{api_url}}/ljvis/v1/control-forms/carrier-penalty/edit/publish",
+          "host": [
+            "{{api_url}}"
+          ],
+          "path": [
+            "ljvis",
+            "v1",
+            "control-forms",
+            "carrier-penalty",
+            "edit",
+            "publish"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\"id\": \"{{cp_id}}\"}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('Returns 422', () => pm.response.to.have.status(422));",
+              "var raw = pm.response.json(); var body = (raw && typeof raw === 'object' && 'response' in raw) ? (typeof raw.response === 'string' ? JSON.parse(raw.response) : raw.response) : raw;",
+              "pm.test('code is not_confirmed', () => pm.expect(body.code).to.eql('not_confirmed'));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "POST edit/confirm — happy path → 200",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Cookie",
+            "value": "{{cookie_admin}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{api_url}}/ljvis/v1/control-forms/carrier-penalty/edit/confirm",
+          "host": [
+            "{{api_url}}"
+          ],
+          "path": [
+            "ljvis",
+            "v1",
+            "control-forms",
+            "carrier-penalty",
+            "edit",
+            "confirm"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\"id\": \"{{cp_id}}\", \"subjectType\": \"transport_manager\", \"punishedPersonIdCode\": \"38001010001\", \"punishedPersonFirstName\": \"CI\", \"punishedPersonLastName\": \"Karistatav\", \"punishedPersonBirthDate\": \"1980-01-01\", \"companyName\": \"CI Vedaja OÜ\", \"companyRegCode\": \"10000009\", \"companyCountryCode\": \"EE\", \"companyAddress\": \"CI tee 1\", \"companyLicenceNumber\": \"CI-1\", \"compoundFormKey\": \"\", \"compoundFormNumber\": \"\", \"controlDate\": \"2026-01-04\", \"vehicleRegNr\": \"123ABC\", \"violationStartDate\": \"2026-01-01\", \"violationEndDate\": \"2026-01-03\", \"violations5612006\": \"[{\\\"violationCode\\\":\\\"SI901\\\",\\\"severityCode\\\":\\\"SI\\\",\\\"isDetected\\\":\\\"true\\\"}]\", \"violations1652014\": \"[]\", \"violations200215\": \"[]\", \"violations5932008\": \"[]\", \"violations20201057\": \"[]\", \"proceedingType\": \"YLD\", \"proceedingReferenceNumber\": \"CI-REF-1\", \"proceedingStartDate\": \"2026-01-05\", \"proceedingOfficerName\": \"CI Menetleja\", \"proceedingUnit\": \"CI\", \"notes\": \"\"}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('Returns 200', () => pm.response.to.have.status(200));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "POST edit/confirm — already confirmed → 422",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Cookie",
+            "value": "{{cookie_admin}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{api_url}}/ljvis/v1/control-forms/carrier-penalty/edit/confirm",
+          "host": [
+            "{{api_url}}"
+          ],
+          "path": [
+            "ljvis",
+            "v1",
+            "control-forms",
+            "carrier-penalty",
+            "edit",
+            "confirm"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\"id\": \"{{cp_id}}\", \"subjectType\": \"transport_manager\", \"punishedPersonIdCode\": \"38001010001\", \"punishedPersonFirstName\": \"CI\", \"punishedPersonLastName\": \"Karistatav\", \"punishedPersonBirthDate\": \"1980-01-01\", \"companyName\": \"CI Vedaja OÜ\", \"companyRegCode\": \"10000009\", \"companyCountryCode\": \"EE\", \"companyAddress\": \"CI tee 1\", \"companyLicenceNumber\": \"CI-1\", \"compoundFormKey\": \"\", \"compoundFormNumber\": \"\", \"controlDate\": \"2026-01-04\", \"vehicleRegNr\": \"123ABC\", \"violationStartDate\": \"2026-01-01\", \"violationEndDate\": \"2026-01-03\", \"violations5612006\": \"[{\\\"violationCode\\\":\\\"SI901\\\",\\\"severityCode\\\":\\\"SI\\\",\\\"isDetected\\\":\\\"true\\\"}]\", \"violations1652014\": \"[]\", \"violations200215\": \"[]\", \"violations5932008\": \"[]\", \"violations20201057\": \"[]\", \"proceedingType\": \"YLD\", \"proceedingReferenceNumber\": \"CI-REF-1\", \"proceedingStartDate\": \"2026-01-05\", \"proceedingOfficerName\": \"CI Menetleja\", \"proceedingUnit\": \"CI\", \"notes\": \"\"}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('Returns 422', () => pm.response.to.have.status(422));",
+              "var raw = pm.response.json(); var body = (raw && typeof raw === 'object' && 'response' in raw) ? (typeof raw.response === 'string' ? JSON.parse(raw.response) : raw.response) : raw;",
+              "pm.test('code is already_confirmed', () => pm.expect(body.code).to.eql('already_confirmed'));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "POST edit/publish — form with a proceeding needs control_form.punishment_register → 403",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Cookie",
+            "value": "{{cookie_admin}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{api_url}}/ljvis/v1/control-forms/carrier-penalty/edit/publish",
+          "host": [
+            "{{api_url}}"
+          ],
+          "path": [
+            "ljvis",
+            "v1",
+            "control-forms",
+            "carrier-penalty",
+            "edit",
+            "publish"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\"id\": \"{{cp_id}}\"}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('Returns 403', () => pm.response.to.have.status(403));",
+              "var raw = pm.response.json(); var body = (raw && typeof raw === 'object' && 'response' in raw) ? (typeof raw.response === 'string' ? JSON.parse(raw.response) : raw.response) : raw;",
+              "pm.test('code is punishment_register_permission_required', () => pm.expect(body.code).to.eql('punishment_register_permission_required'));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "POST proceeding-outcome — without control_form.punishment_register → 403",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Cookie",
+            "value": "{{cookie_admin}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{api_url}}/ljvis/v1/control-forms/proceeding-outcome/edit/save",
+          "host": [
+            "{{api_url}}"
+          ],
+          "path": [
+            "ljvis",
+            "v1",
+            "control-forms",
+            "proceeding-outcome",
+            "edit",
+            "save"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\"formType\": \"carrier_penalty\", \"id\": \"{{cp_id}}\", \"enforcementDecision\": \"Trahv\", \"proceedingClosureBasis\": \"\"}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('Returns 403', () => pm.response.to.have.status(403));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "POST edit/save — locked form with edit_locked → 200, version bumps",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Cookie",
+            "value": "{{cookie_admin}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{api_url}}/ljvis/v1/control-forms/carrier-penalty/edit/save",
+          "host": [
+            "{{api_url}}"
+          ],
+          "path": [
+            "ljvis",
+            "v1",
+            "control-forms",
+            "carrier-penalty",
+            "edit",
+            "save"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\"id\": \"{{cp_id}}\", \"subjectType\": \"transport_manager\", \"punishedPersonIdCode\": \"38001010001\", \"punishedPersonFirstName\": \"CI\", \"punishedPersonLastName\": \"Karistatav\", \"punishedPersonBirthDate\": \"1980-01-01\", \"companyName\": \"CI Vedaja OÜ\", \"companyRegCode\": \"10000009\", \"companyCountryCode\": \"EE\", \"companyAddress\": \"CI tee 1\", \"companyLicenceNumber\": \"CI-1\", \"compoundFormKey\": \"\", \"compoundFormNumber\": \"\", \"controlDate\": \"2026-01-04\", \"vehicleRegNr\": \"123ABC\", \"violationStartDate\": \"2026-01-01\", \"violationEndDate\": \"2026-01-03\", \"violations5612006\": \"[{\\\"violationCode\\\":\\\"SI901\\\",\\\"severityCode\\\":\\\"SI\\\",\\\"isDetected\\\":\\\"true\\\"}]\", \"violations1652014\": \"[]\", \"violations200215\": \"[]\", \"violations5932008\": \"[]\", \"violations20201057\": \"[]\", \"proceedingType\": \"YLD\", \"proceedingReferenceNumber\": \"CI-REF-1\", \"proceedingStartDate\": \"2026-01-05\", \"proceedingOfficerName\": \"CI Menetleja\", \"proceedingUnit\": \"CI\", \"notes\": \"Parandus\"}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('Returns 200', () => pm.response.to.have.status(200));",
+              "var raw = pm.response.json(); var body = (raw && typeof raw === 'object' && 'response' in raw) ? (typeof raw.response === 'string' ? JSON.parse(raw.response) : raw.response) : raw;",
+              "pm.test('version is 2', () => pm.expect(Number(body[0].version)).to.eql(2));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "GET get-snapshots — versions",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Cookie",
+            "value": "{{cookie_admin}}"
+          }
+        ],
+        "url": {
+          "raw": "{{api_url}}/ljvis/v1/control-forms/get-snapshots?formType=carrier-penalty&id={{cp_id}}",
+          "host": [
+            "{{api_url}}"
+          ],
+          "path": [
+            "ljvis",
+            "v1",
+            "control-forms",
+            "get-snapshots"
+          ],
+          "query": [
+            {
+              "key": "formType",
+              "value": "carrier-penalty"
+            },
+            {
+              "key": "id",
+              "value": "{{cp_id}}"
+            }
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('Returns 200', () => pm.response.to.have.status(200));",
+              "var raw = pm.response.json(); var body = (raw && typeof raw === 'object' && 'response' in raw) ? (typeof raw.response === 'string' ? JSON.parse(raw.response) : raw.response) : raw;",
+              "pm.test('has versions', () => pm.expect(body.length).to.be.above(1));",
+              "pm.environment.set('cp_snap', String(body[body.length - 1].snapshotId));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "POST read/get-snapshot — oldest version → 200",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Cookie",
+            "value": "{{cookie_admin}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{api_url}}/ljvis/v1/control-forms/carrier-penalty/read/get-snapshot",
+          "host": [
+            "{{api_url}}"
+          ],
+          "path": [
+            "ljvis",
+            "v1",
+            "control-forms",
+            "carrier-penalty",
+            "read",
+            "get-snapshot"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\"id\": \"{{cp_snap}}\", \"formKey\": \"{{cp_id}}\"}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('Returns 200', () => pm.response.to.have.status(200));",
+              "var raw = pm.response.json(); var body = (raw && typeof raw === 'object' && 'response' in raw) ? (typeof raw.response === 'string' ? JSON.parse(raw.response) : raw.response) : raw;",
+              "pm.test('is this form', () => pm.expect(body.formNumber).to.eql(pm.environment.get('cp_nr')));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "GET search/list — admin finds the form",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Cookie",
+            "value": "{{cookie_admin}}"
+          }
+        ],
+        "url": {
+          "raw": "{{api_url}}/ljvis/v1/control-forms/search/list?page=1&pageSize=10&formType=carrier_penalty&formNumber={{cp_nr}}",
+          "host": [
+            "{{api_url}}"
+          ],
+          "path": [
+            "ljvis",
+            "v1",
+            "control-forms",
+            "search",
+            "list"
+          ],
+          "query": [
+            {
+              "key": "page",
+              "value": "1"
+            },
+            {
+              "key": "pageSize",
+              "value": "10"
+            },
+            {
+              "key": "formType",
+              "value": "carrier_penalty"
+            },
+            {
+              "key": "formNumber",
+              "value": "{{cp_nr}}"
+            }
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('Returns 200', () => pm.response.to.have.status(200));",
+              "var raw = pm.response.json(); var body = (raw && typeof raw === 'object' && 'response' in raw) ? (typeof raw.response === 'string' ? JSON.parse(raw.response) : raw.response) : raw;",
+              "pm.test('found once', () => { pm.expect(body.length).to.eql(1); pm.expect(body[0].hasViolation).to.eql(true); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "GET search/list — officer does not see the form",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Cookie",
+            "value": "{{cookie_officer}}"
+          }
+        ],
+        "url": {
+          "raw": "{{api_url}}/ljvis/v1/control-forms/search/list?page=1&pageSize=10&formNumber={{cp_nr}}",
+          "host": [
+            "{{api_url}}"
+          ],
+          "path": [
+            "ljvis",
+            "v1",
+            "control-forms",
+            "search",
+            "list"
+          ],
+          "query": [
+            {
+              "key": "page",
+              "value": "1"
+            },
+            {
+              "key": "pageSize",
+              "value": "10"
+            },
+            {
+              "key": "formNumber",
+              "value": "{{cp_nr}}"
+            }
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('Returns 200', () => pm.response.to.have.status(200));",
+              "var raw = pm.response.json(); var body = (raw && typeof raw === 'object' && 'response' in raw) ? (typeof raw.response === 'string' ? JSON.parse(raw.response) : raw.response) : raw;",
+              "pm.test('nothing found', () => pm.expect(body.length).to.eql(0));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "GET search/export — admin",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Cookie",
+            "value": "{{cookie_admin}}"
+          }
+        ],
+        "url": {
+          "raw": "{{api_url}}/ljvis/v1/control-forms/search/export?formType=carrier_penalty&formNumber={{cp_nr}}",
+          "host": [
+            "{{api_url}}"
+          ],
+          "path": [
+            "ljvis",
+            "v1",
+            "control-forms",
+            "search",
+            "export"
+          ],
+          "query": [
+            {
+              "key": "formType",
+              "value": "carrier_penalty"
+            },
+            {
+              "key": "formNumber",
+              "value": "{{cp_nr}}"
+            }
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('Returns 200', () => pm.response.to.have.status(200));",
+              "var raw = pm.response.json(); var body = (raw && typeof raw === 'object' && 'response' in raw) ? (typeof raw.response === 'string' ? JSON.parse(raw.response) : raw.response) : raw;",
+              "pm.test('exported once', () => pm.expect(body.length).to.eql(1));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "GET dashboard/summary — admin",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Cookie",
+            "value": "{{cookie_admin}}"
+          }
+        ],
+        "url": {
+          "raw": "{{api_url}}/ljvis/v1/dashboard/summary?scope=me",
+          "host": [
+            "{{api_url}}"
+          ],
+          "path": [
+            "ljvis",
+            "v1",
+            "dashboard",
+            "summary"
+          ],
+          "query": [
+            {
+              "key": "scope",
+              "value": "me"
+            }
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('Returns 200', () => pm.response.to.have.status(200));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "POST read/print — officer with view_unpublished only → 403",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Cookie",
+            "value": "{{cookie_officer}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{api_url}}/ljvis/v1/control-forms/carrier-penalty/read/print",
+          "host": [
+            "{{api_url}}"
+          ],
+          "path": [
+            "ljvis",
+            "v1",
+            "control-forms",
+            "carrier-penalty",
+            "read",
+            "print"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\"id\": \"{{cp_id}}\", \"blank\": false}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('Returns 403', () => pm.response.to.have.status(403));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "POST edit/save — company as the punished party → 200, person dropped",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Cookie",
+            "value": "{{cookie_admin}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{api_url}}/ljvis/v1/control-forms/carrier-penalty/edit/save",
+          "host": [
+            "{{api_url}}"
+          ],
+          "path": [
+            "ljvis",
+            "v1",
+            "control-forms",
+            "carrier-penalty",
+            "edit",
+            "save"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\"id\": \"\", \"subjectType\": \"legal_person\", \"punishedPersonIdCode\": \"38001010001\", \"punishedPersonFirstName\": \"CI\", \"punishedPersonLastName\": \"Karistatav\", \"punishedPersonBirthDate\": \"1980-01-01\", \"companyName\": \"CI Vedaja OÜ\", \"companyRegCode\": \"10000009\", \"companyCountryCode\": \"EE\", \"companyAddress\": \"CI tee 1\", \"companyLicenceNumber\": \"CI-1\", \"compoundFormKey\": \"\", \"compoundFormNumber\": \"\", \"controlDate\": \"2026-01-04\", \"vehicleRegNr\": \"123ABC\", \"violationStartDate\": \"2026-01-01\", \"violationEndDate\": \"2026-01-03\", \"violations5612006\": \"[{\\\"violationCode\\\":\\\"SI901\\\",\\\"severityCode\\\":\\\"SI\\\",\\\"isDetected\\\":\\\"true\\\"}]\", \"violations1652014\": \"[]\", \"violations200215\": \"[]\", \"violations5932008\": \"[]\", \"violations20201057\": \"[]\", \"proceedingType\": \"YLD\", \"proceedingReferenceNumber\": \"CI-REF-1\", \"proceedingStartDate\": \"2026-01-05\", \"proceedingOfficerName\": \"CI Menetleja\", \"proceedingUnit\": \"CI\", \"notes\": \"\"}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('Returns 200', () => pm.response.to.have.status(200));",
+              "var raw = pm.response.json(); var body = (raw && typeof raw === 'object' && 'response' in raw) ? (typeof raw.response === 'string' ? JSON.parse(raw.response) : raw.response) : raw;",
+              "pm.environment.set('cp_id2', String(body[0].id));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "GET — company form has no person",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Cookie",
+            "value": "{{cookie_admin}}"
+          }
+        ],
+        "url": {
+          "raw": "{{api_url}}/ljvis/v1/control-forms/carrier-penalty?q={{cp_id2}}",
+          "host": [
+            "{{api_url}}"
+          ],
+          "path": [
+            "ljvis",
+            "v1",
+            "control-forms",
+            "carrier-penalty"
+          ],
+          "query": [
+            {
+              "key": "q",
+              "value": "{{cp_id2}}"
+            }
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('Returns 200', () => pm.response.to.have.status(200));",
+              "var raw = pm.response.json(); var body = (raw && typeof raw === 'object' && 'response' in raw) ? (typeof raw.response === 'string' ? JSON.parse(raw.response) : raw.response) : raw;",
+              "pm.test('no person', () => pm.expect(body.punishedPersonIdCode || '').to.eql(''));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "POST edit/publish — form without a proceeding → 422 while saved",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Cookie",
+            "value": "{{cookie_admin}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{api_url}}/ljvis/v1/control-forms/carrier-penalty/edit/publish",
+          "host": [
+            "{{api_url}}"
+          ],
+          "path": [
+            "ljvis",
+            "v1",
+            "control-forms",
+            "carrier-penalty",
+            "edit",
+            "publish"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\"id\": \"{{cp_id2}}\"}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('Returns 422', () => pm.response.to.have.status(422));",
+              "var raw = pm.response.json(); var body = (raw && typeof raw === 'object' && 'response' in raw) ? (typeof raw.response === 'string' ? JSON.parse(raw.response) : raw.response) : raw;",
+              "pm.test('code is not_confirmed', () => pm.expect(body.code).to.eql('not_confirmed'));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "POST edit/confirm — form without a proceeding → 200",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Cookie",
+            "value": "{{cookie_admin}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{api_url}}/ljvis/v1/control-forms/carrier-penalty/edit/confirm",
+          "host": [
+            "{{api_url}}"
+          ],
+          "path": [
+            "ljvis",
+            "v1",
+            "control-forms",
+            "carrier-penalty",
+            "edit",
+            "confirm"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\"id\": \"{{cp_id2}}\", \"subjectType\": \"legal_person\", \"punishedPersonIdCode\": \"38001010001\", \"punishedPersonFirstName\": \"CI\", \"punishedPersonLastName\": \"Karistatav\", \"punishedPersonBirthDate\": \"1980-01-01\", \"companyName\": \"CI Vedaja OÜ\", \"companyRegCode\": \"10000009\", \"companyCountryCode\": \"EE\", \"companyAddress\": \"CI tee 1\", \"companyLicenceNumber\": \"CI-1\", \"compoundFormKey\": \"\", \"compoundFormNumber\": \"\", \"controlDate\": \"2026-01-04\", \"vehicleRegNr\": \"123ABC\", \"violationStartDate\": \"2026-01-01\", \"violationEndDate\": \"2026-01-03\", \"violations5612006\": \"[{\\\"violationCode\\\":\\\"SI901\\\",\\\"severityCode\\\":\\\"SI\\\",\\\"isDetected\\\":\\\"true\\\"}]\", \"violations1652014\": \"[]\", \"violations200215\": \"[]\", \"violations5932008\": \"[]\", \"violations20201057\": \"[]\", \"proceedingType\": \"\", \"proceedingReferenceNumber\": \"\", \"proceedingStartDate\": \"2026-01-05\", \"proceedingOfficerName\": \"CI Menetleja\", \"proceedingUnit\": \"CI\", \"notes\": \"\"}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('Returns 200', () => pm.response.to.have.status(200));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "POST edit/publish — form without a proceeding → 200",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Cookie",
+            "value": "{{cookie_admin}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{api_url}}/ljvis/v1/control-forms/carrier-penalty/edit/publish",
+          "host": [
+            "{{api_url}}"
+          ],
+          "path": [
+            "ljvis",
+            "v1",
+            "control-forms",
+            "carrier-penalty",
+            "edit",
+            "publish"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\"id\": \"{{cp_id2}}\"}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('Returns 200', () => pm.response.to.have.status(200));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "GET search/list — published form stays hidden from the officer",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Cookie",
+            "value": "{{cookie_officer}}"
+          }
+        ],
+        "url": {
+          "raw": "{{api_url}}/ljvis/v1/control-forms/search/list?page=1&pageSize=10&formType=carrier_penalty",
+          "host": [
+            "{{api_url}}"
+          ],
+          "path": [
+            "ljvis",
+            "v1",
+            "control-forms",
+            "search",
+            "list"
+          ],
+          "query": [
+            {
+              "key": "page",
+              "value": "1"
+            },
+            {
+              "key": "pageSize",
+              "value": "10"
+            },
+            {
+              "key": "formType",
+              "value": "carrier_penalty"
+            }
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('Returns 200', () => pm.response.to.have.status(200));",
+              "var raw = pm.response.json(); var body = (raw && typeof raw === 'object' && 'response' in raw) ? (typeof raw.response === 'string' ? JSON.parse(raw.response) : raw.response) : raw;",
+              "pm.test('nothing found', () => pm.expect(body.length).to.eql(0));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "GET — published form stays closed to the officer → 403",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Cookie",
+            "value": "{{cookie_officer}}"
+          }
+        ],
+        "url": {
+          "raw": "{{api_url}}/ljvis/v1/control-forms/carrier-penalty?q={{cp_id2}}",
+          "host": [
+            "{{api_url}}"
+          ],
+          "path": [
+            "ljvis",
+            "v1",
+            "control-forms",
+            "carrier-penalty"
+          ],
+          "query": [
+            {
+              "key": "q",
+              "value": "{{cp_id2}}"
+            }
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('Returns 403', () => pm.response.to.have.status(403));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "POST edit/delete — no permission → 403",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Cookie",
+            "value": "{{cookie_officer}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{api_url}}/ljvis/v1/control-forms/carrier-penalty/edit/delete",
+          "host": [
+            "{{api_url}}"
+          ],
+          "path": [
+            "ljvis",
+            "v1",
+            "control-forms",
+            "carrier-penalty",
+            "edit",
+            "delete"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\"id\": \"{{cp_id2}}\", \"old_status\": \"published\"}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('Returns 403', () => pm.response.to.have.status(403));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "POST edit/delete — happy path → 200",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Cookie",
+            "value": "{{cookie_admin}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{api_url}}/ljvis/v1/control-forms/carrier-penalty/edit/delete",
+          "host": [
+            "{{api_url}}"
+          ],
+          "path": [
+            "ljvis",
+            "v1",
+            "control-forms",
+            "carrier-penalty",
+            "edit",
+            "delete"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\"id\": \"{{cp_id2}}\", \"old_status\": \"published\"}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('Returns 200', () => pm.response.to.have.status(200));"
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

@@ -2,7 +2,7 @@
 
 > **Genereeritud fail.** Ära muuda käsitsi: `python3 scripts/generate-erd.py`. Allikas: `DSL/Liquibase/changelog/*.sql` (`CREATE TABLE` + `ALTER TABLE … ADD/DROP COLUMN`). PK ja võõrvõtmed on tabeli loomise hetkeseisuga; hilisemad `ALTER … ADD/DROP CONSTRAINT` siin ei kajastu. Seosed ülevaates: [andmemudel-erd.md](andmemudel-erd.md).
 
-Skeemid: 8, tabeleid: 49.
+Skeemid: 8, tabeleid: 50.
 
 ## Skeem `audit`
 
@@ -537,6 +537,50 @@ Loodud: `20260804160000-initial-adr-form.sql` · veerge: 45 · PK: `id`
 | `akvk_next_meeting_date` | DATE |  |
 | `commission_last_decision_date` | DATE |  |
 | `admin_procedure_decision` | TEXT |  |
+
+### `forms.carrier_penalty_form`
+
+Loodud: `20261231100000-carrier-penalty-form.sql` · veerge: 37 · PK: `id`
+
+| Veerg | Tüüp | Kohustuslik |
+|---|---|---|
+| `id` | BIGSERIAL | jah |
+| `carrier_penalty_form_key` | BIGINT | jah |
+| `form_number` | VARCHAR(20) | jah |
+| `version` | INTEGER | jah |
+| `revision` | BIGINT | jah |
+| `status` | VARCHAR(50) | jah |
+| `subject_type` | VARCHAR(30) | jah |
+| `punished_person_id_code` | VARCHAR(20) |  |
+| `punished_person_first_name` | VARCHAR(100) |  |
+| `punished_person_last_name` | VARCHAR(100) |  |
+| `punished_person_birth_date` | DATE |  |
+| `company_name` | VARCHAR(300) | jah |
+| `company_reg_code` | VARCHAR(20) | jah |
+| `company_country_code` | VARCHAR(2) |  |
+| `company_address` | VARCHAR(500) |  |
+| `company_licence_number` | VARCHAR(50) |  |
+| `compound_form_key` | BIGINT |  |
+| `compound_form_number` | VARCHAR(50) |  |
+| `control_date` | DATE |  |
+| `vehicle_reg_nr` | VARCHAR(20) |  |
+| `violation_start_date` | DATE |  |
+| `violation_end_date` | DATE |  |
+| `violations_561_2006` | JSONB | jah |
+| `violations_165_2014` | JSONB | jah |
+| `violations_2002_15` | JSONB | jah |
+| `violations_593_2008` | JSONB | jah |
+| `violations_2020_1057` | JSONB | jah |
+| `proceeding_type` | VARCHAR(20) |  |
+| `proceeding_reference_number` | VARCHAR(50) |  |
+| `proceeding_start_date` | DATE |  |
+| `proceeding_officer_name` | VARCHAR(200) |  |
+| `proceeding_unit` | VARCHAR(200) |  |
+| `enforcement_decision` | TEXT |  |
+| `proceeding_closure_basis` | TEXT |  |
+| `notes` | TEXT |  |
+| `created_at` | TIMESTAMPTZ | jah |
+| `created_by` | VARCHAR(100) | jah |
 
 ### `forms.compound_form`
 

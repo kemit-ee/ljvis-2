@@ -73,15 +73,15 @@ buildResponse:
           sp_driver: 'sp_driver_form.read', sp_teammate: 'sp_teammate_form.read',
           vehicle_technical: 'vehicle_technical_form.read', trailer_technical: 'trailer_technical_form.read',
           adr: 'adr_form.read', kv: 'transport_interruption_form.read',
-          tram_control_card: 'tram_driver_form.read'
+          tram_control_card: 'tram_driver_form.read', carrier_penalty: 'carrier_penalty_form.read'
         };
-        var can = function(t) { return (all && t !== 'tram_control_card') || perms.includes(map[t]); };
+        var can = function(t) { return (all && t !== 'tram_control_card' && t !== 'carrier_penalty') || perms.includes(map[t]); };
         out.activeCompoundForms = out.activeCompoundForms.filter(function(c) { return can('compound'); }).map(function(c) {
           c.subForms = (c.subForms || []).filter(function(sf) { return can(sf.formType); });
           return c;
         });
         out.activeStandaloneForms = out.activeStandaloneForms.filter(function(f) { return can(f.formType); });
-        // compoundFormKey puudub eraldiseisval vormil (TRAM): koondvormi õigust siis ei nõuta.
+        // compoundFormKey puudub eraldiseisval vormil (TRAM, vedaja karistamine): koondvormi õigust siis ei nõuta.
         out.needsAttention = out.needsAttention.filter(function(n) { return (n.compoundFormKey == null || can('compound')) && can(n.formType); });
         return out;
       })()}

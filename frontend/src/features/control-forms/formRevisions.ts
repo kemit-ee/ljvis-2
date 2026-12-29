@@ -22,7 +22,8 @@ export type RevisionScope =
   | 'transport-interruption'
   | 'labour-inspection'
   | 'foreign-violation'
-  | 'good-repute';
+  | 'good-repute'
+  | 'carrier-penalty';
 
 type RevisionRow = { id?: string | number | null; revision?: number | null } | null | undefined;
 

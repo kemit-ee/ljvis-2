@@ -1,0 +1,128 @@
+declaration:
+  internal: false
+  returns: []
+
+  version: "1.0"
+  description: >-
+    Kinnitatud vedaja karistamise vormide otsuste päring e-toimikust (AnnaIsikuKvalifikatsioonid).
+    Jõustunud otsuse korral kirjutatakse otsus vormile ja vorm avalikustatakse. Ainult füüsilise isiku
+    vormid: päringul ei ole registrikoodi välja, seega juriidilise isiku otsus sisestatakse käsitsi.
+    Kutsub CronManager (DSL/CronManager/etoimik-carrier-penalty-decision-sync.yaml) ja haldur
+    X-tee logide vaatest.
+  namespace: cron
+  allowlist:
+    body: []
+
+fetchCandidates:
+  call: http.post
+  args:
+    url: "[#LJVIS_RESQL]/control-forms/carrier-penalty/select_etoimik_candidates"
+    headers:
+      Authorization: "Bearer [#RESQL_INTER_SERVICE_TOKEN]"
+      x-internal-service-token: "[#INTERNAL_COMMUNICATION_KEY]"
+      type: json
+    body: {}
+  result: candidatesRes
+  next: assignCandidates
+
+assignCandidates:
+  assign:
+    candidates: "${candidatesRes.response.body || []}"
+  next: processCandidates
+
+# `iterate`'s `do:` runs as a flat sequence - `next:` inside it is ignored,
+# and `return` would abort the whole batch, not just this candidate. So
+# every branch (XTR failure / not found / found) is folded into the single
+# `decision` assign below, and the write calls after it always fire;
+# apply_etoimik_decision.sql itself no-ops when found=false.
+processCandidates:
+  iterate:
+    over: "${candidates}"
+    as: candidate
+    max_items: 1000
+    do:
+      - assign:
+          candidate_key: "${String(candidate.id)}"
+          case_number: "${candidate.proceedingType === 'YLD' ? (candidate.proceedingReferenceNumber || '') : ''}"
+          reference_number: "${candidate.proceedingType === 'YLD' ? '' : (candidate.proceedingReferenceNumber || '')}"
+
+      # Otsing käib ühe sisemise lõpp-punkti kaudu: isikukoodiga päring, ja kui see
+      # midagi ei leia ning nimi + sünniaeg on olemas, teine päring nime ja sünniajaga
+      # (XSD-choice: isikukoodi ja nime ühes päringus ei saada). Logimine toimub seal.
+      - call: http.post
+        args:
+          url: "[#LJVIS_RUUTER_INTERNAL]/etoimik/lookup-decision"
+          headers:
+            x-internal-service-token: "[#INTERNAL_COMMUNICATION_KEY]"
+            type: json
+          body:
+            case_number: ${case_number}
+            reference_number: ${reference_number}
+            personal_code: "${candidate.punishedPersonIdCode || ''}"
+            first_name: "${candidate.punishedPersonFirstName || ''}"
+            last_name: "${candidate.punishedPersonLastName || ''}"
+            birth_date: "${candidate.punishedPersonBirthDate || ''}"
+            service_code: "etoimik.AnnaIsikuKvalifikatsioonid.v6.cron"
+            source_type: "carrier_penalty_form"
+            source_record_id: ${candidate_key}
+        result: lookupRes
+
+      - assign:
+          decision: "${lookupRes.response != null && lookupRes.response.status >= 200 && lookupRes.response.status < 300 && lookupRes.response.body && lookupRes.response.body.response ? lookupRes.response.body.response : { success: false, found: false, resultStatus: 'error', enforcementDecision: '', proceedingClosureBasis: '', errorMessage: 'etoimik/lookup-decision ebaõnnestus', rawResponse: '' }}"
+
+      - call: http.post
+        args:
+          url: "[#LJVIS_RESQL]/control-forms/carrier-penalty/apply_etoimik_decision"
+          headers:
+            Authorization: "Bearer [#RESQL_INTER_SERVICE_TOKEN]"
+            x-internal-service-token: "[#INTERNAL_COMMUNICATION_KEY]"
+            type: json
+          body:
+            key: ${candidate_key}
+            found: "${decision.found ? 'true' : 'false'}"
+            enforcementDecision: "${decision.enforcementDecision}"
+            proceedingClosureBasis: "${decision.proceedingClosureBasis}"
+            created_by: "eToimik öine uuendus"
+        result: applyRes
+
+      # apply_etoimik_decision.sql returns 0 rows unless found=true (and its
+      # own status='confirmed' guard passes), so published_now tells us
+      # whether a publish actually happened - needed because the audit
+      # write below always fires (same no-branching constraint as above).
+      - assign:
+          published_now: "${!!(applyRes.response.body && applyRes.response.body[0])}"
+          published_form_number: "${(applyRes.response.body && applyRes.response.body[0] && (applyRes.response.body[0].formNumber || applyRes.response.body[0].form_number)) || ''}"
+
+      - call: http.post
+        args:
+          url: "[#LJVIS_RESQL]/control-forms/carrier-penalty/log_etoimik_publish_audit"
+          headers:
+            Authorization: "Bearer [#RESQL_INTER_SERVICE_TOKEN]"
+            x-internal-service-token: "[#INTERNAL_COMMUNICATION_KEY]"
+            type: json
+          body:
+            found: "${published_now ? 'true' : 'false'}"
+            key: ${candidate_key}
+            form_number: ${published_form_number}
+        result: auditRes
+      # Sisemine raske rikkumise teavitus; avalikustamata vormi puhul teenus ei tee midagi.
+      - call: http.post
+        args:
+          url: "[#LJVIS_RUUTER_INTERNAL]/notification/serious-infringement-from-form"
+          headers:
+            x-internal-service-token: "[#INTERNAL_COMMUNICATION_KEY]"
+            type: json
+          body:
+            entity_type: "${published_now ? 'carrier_penalty_form' : ''}"
+            entity_id: ${candidate_key}
+            created_by: "eToimik öine uuendus"
+        result: notifRes
+
+    collect: "${({ id: candidate.id, found: decision.found, published: published_now, success: decision.success })}"
+    into: results
+  next: returnSummary
+
+returnSummary:
+  status: 200
+  return: "${({ total: candidates.length, succeeded: results.filter(r => r.success).length, candidatesChecked: candidates.length, decisionsApplied: results.filter(r => r.found).length, published: results.filter(r => r.published).length, failures: results.filter(r => !r.success).length })}"
+  next: end

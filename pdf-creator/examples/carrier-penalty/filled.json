@@ -1,0 +1,49 @@
+{
+  "carrierPenaltyForm": {
+    "id": "11001",
+    "formNumber": "NÄIDIS-VK-001",
+    "version": 1,
+    "status": "published",
+    "subjectType": "transport_manager",
+    "punishedPersonFirstName": "Test",
+    "punishedPersonLastName": "Veokorraldaja",
+    "punishedPersonIdCode": "TEST-CODE-11001",
+    "punishedPersonBirthDate": "1985-03-04",
+    "companyName": "Näidisvedaja OÜ",
+    "companyRegCode": "TEST-11001",
+    "companyCountryCode": "EE",
+    "companyAddress": "Näidise tee 1, Tallinn",
+    "companyLicenceNumber": "NÄIDIS-123",
+    "compoundFormNumber": "NÄIDIS-001",
+    "controlDate": "2026-09-08",
+    "vehicleRegNr": "123ABC",
+    "violationStartDate": "2026-09-01",
+    "violationEndDate": "2026-09-07",
+    "violations5612006": [
+      {
+        "violationCode": "SI901",
+        "severityCode": "SI",
+        "isDetected": "true"
+      }
+    ],
+    "violations1652014": [],
+    "violations200215": [],
+    "violations5932008": [],
+    "violations20201057": [],
+    "proceedingType": "YLD",
+    "proceedingReferenceNumber": "NÄIDIS-26-1",
+    "proceedingStartDate": "2026-09-10",
+    "proceedingOfficerName": "Test Menetleja",
+    "proceedingUnit": "Näidisüksus",
+    "notes": "SÜNTEETILISED ANDMED.",
+    "enforcementDecision": "Näidisotsus: rahatrahv 200 eurot"
+  },
+  "labels": {
+    "countries": {
+      "EE": "Eesti"
+    },
+    "organisations": {
+      "DEMO": "Näidisasutus"
+    }
+  }
+}

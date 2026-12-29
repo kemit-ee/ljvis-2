@@ -124,6 +124,16 @@ deleted_labour_inspection_form AS (
     )
   RETURNING 1
 ),
+deleted_carrier_penalty_form AS (
+  DELETE FROM forms.carrier_penalty_form f
+  WHERE f.id IN (SELECT id FROM confirmed WHERE form_type = 'carrier-penalty')
+    AND NOT EXISTS (
+      SELECT 1 FROM forms.carrier_penalty_form o
+      WHERE o.carrier_penalty_form_key = f.carrier_penalty_form_key
+        AND o.id NOT IN (SELECT id FROM confirmed WHERE form_type = 'carrier-penalty')
+    )
+  RETURNING 1
+),
 deleted_good_repute_form AS (
   DELETE FROM forms.good_repute_form f
   WHERE f.id IN (SELECT id FROM confirmed WHERE form_type = 'good-repute')
@@ -145,5 +155,6 @@ SELECT (
   (SELECT count(*) FROM deleted_kv_form) +
   (SELECT count(*) FROM deleted_foreign_violation_form) +
   (SELECT count(*) FROM deleted_labour_inspection_form) +
+  (SELECT count(*) FROM deleted_carrier_penalty_form) +
   (SELECT count(*) FROM deleted_good_repute_form)
 )::bigint AS purged;

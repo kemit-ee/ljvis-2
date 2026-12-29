@@ -1,0 +1,12 @@
+# Runs every 3 hours (00:10, 03:10, ...) Tallinn time (TZ pinned in docker-compose.yml).
+# Staggered against the other e-toimik syncs to avoid XTR contention.
+etoimik_carrier_penalty_decision_sync:
+  trigger: "0 10 */3 * * ?"
+  type: http
+  method: POST
+  url: http://ruuter-internal:8080/ljvis/cron/etoimik-carrier-penalty-decision-sync
+  headerEnvs:
+    x-internal-service-token: INTERNAL_COMMUNICATION_KEY
+  retryCount: 2
+  retryDelay: 60000
+  ignoreFailures: true
