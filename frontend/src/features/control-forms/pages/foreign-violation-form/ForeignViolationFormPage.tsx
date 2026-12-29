@@ -78,8 +78,10 @@ export function ForeignViolationFormPage() {
   const isAdmin = useIsAdmin();
   const canUseAdministrativeProcedure = useCanUseAdministrativeProcedure();
 
+  // Kinnitatud ja avalikustatud kaarti võib muuta iga kirjutamisõigusega kasutaja.
   const canEdit =
-    isAdmin && (form?.status === 'confirmed' || form?.status === 'published');
+    (isAdmin || hasPermission('foreign_violation_form.write')) &&
+    (form?.status === 'confirmed' || form?.status === 'published');
   const canDelete = isAdmin && form?.status !== 'deleted';
   const canConfirm =
     (isAdmin || hasPermission('foreign_violation_form.write')) &&
@@ -132,6 +134,7 @@ export function ForeignViolationFormPage() {
     setVehicleSearchError,
     licenceCopyNumberError,
     setLicenceCopyNumberError,
+    mtrLicenceCopyNumber,
     duplicateWarning,
     handleCompanyRegCodeSearch,
     handleCompanyNameSearch,
@@ -154,6 +157,7 @@ export function ForeignViolationFormPage() {
     handleEditSaved,
     handleConfirmed,
     handlePublished,
+    isEditActive,
   );
 
   const handleDelete = async () => {
@@ -285,6 +289,7 @@ export function ForeignViolationFormPage() {
               setVehicleSearchError={setVehicleSearchError}
               licenceCopyNumberError={licenceCopyNumberError}
               setLicenceCopyNumberError={setLicenceCopyNumberError}
+              mtrLicenceCopyNumber={mtrLicenceCopyNumber}
               handleOrgChange={handleOrgChange}
               handleStructuralUnitChange={handleStructuralUnitChange}
               handleCompanyRegCodeSearch={handleCompanyRegCodeSearch}

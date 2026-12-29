@@ -21,10 +21,10 @@ import { useAuth } from '../../../auth/AuthContext';
 import { toIsoDate, toIsoTime } from '../../../../hooks/dateUtils';
 import { OTHER, ROAD } from '../../../../constants/constants.ts';
 import { useCompanySearch } from '../../../xroad/hooks/useCompanySearch';
+import { useMtrLicenceSearch } from '../../../xroad/hooks/useMtrLicenceSearch';
 import { useVehicleSearch } from '../../../xroad/hooks/useVehicleSearch';
 import {
   searchVehicleByRegNr,
-  searchMtrSoidukikaart,
   searchPersonByCode,
 } from '../../../xroad/api';
 import type { XRoadVehicle } from '../../../xroad/types';
@@ -167,10 +167,6 @@ export function useCompoundForm(
   const [trailerSearchError, setTrailerSearchError] = useState<number | null>(
     null,
   );
-  // Holds an i18n key (see forms.compound.mtrError.* below), not a boolean —
-  // the MTR search has several distinct outcomes, not a single generic
-  // "not found" message.
-  const [mtrSearchError, setMtrSearchError] = useState<string | null>(null);
   // Per-index (drivers is an array) rahvastikuregistri otsing — hoiab
   // vea/„ei leitud"/laadimise oleku juhi indeksi kaupa.
   const [driverSearchError, setDriverSearchError] = useState<number | null>(null);
@@ -844,54 +840,16 @@ export function useCompoundForm(
     }
   };
 
-  // "Otsi majandustegevuse registrist" — queries MTR soidukikaart by the
-  // carrier's registrikood, then matches the returned vehicle cards against
-  // the motor vehicle block's registration number.
-  const handleMtrSearch = async () => {
-    setMtrSearchError(null);
-    // Only Estonian carriers have MTR entries at all.
-    if (formik.values.companyCountryCode !== 'EE') {
-      setMtrSearchError('forms.compound.mtrError.notEstonianCompany');
-      return;
-    }
-    const regCode = formik.values.companyRegCode?.trim();
-    const vehicleRegNr = formik.values.vehicleRegNr?.trim();
-    // Both the carrier's registrikood and the vehicle's registration number
-    // are needed to identify the right soidukikaart.
-    if (!regCode || !vehicleRegNr) {
-      setMtrSearchError('forms.compound.mtrError.missingFields');
-      return;
-    }
-    try {
-      // Search by registrikood; no match at all.
-      const result = await searchMtrSoidukikaart(regCode);
-      if (!result) {
-        setMtrSearchError('forms.compound.mtrError.companyNotFound');
-        return;
-      }
-      // Among the returned cards, find the one whose vehicle list contains
-      // the motor vehicle block's registration number.
-      const matchingCard = result.vehicleCards.find((card) =>
-        card.vehicles.some(
-          (v) =>
-            v.registrationNumber.trim().toUpperCase() ===
-            vehicleRegNr.toUpperCase(),
-        ),
-      );
-      if (!matchingCard) {
-        setMtrSearchError('forms.compound.mtrError.licenceNotFound');
-        return;
-      }
-      // Prefills but stays editable.
-      formik.setFieldValue(
-        'companyActivityLicenceCopyNumber',
-        matchingCard.registrationNumber,
-      );
-    } catch {
-      // X-tee/MTR request failed outright.
-      setMtrSearchError('forms.compound.mtrError.requestFailed');
-    }
-  };
+  // "Otsi majandustegevuse registrist" — eeltäidab numbri, väli jääb muudetavaks.
+  const {
+    search: searchMtrLicence,
+    error: mtrSearchError,
+    setError: setMtrSearchError,
+  } = useMtrLicenceSearch({
+    sourceType: 'compound_form',
+    onLicenceFound: (number) => formik.setFieldValue('companyActivityLicenceCopyNumber', number),
+  });
+  const handleMtrSearch = () => searchMtrLicence(formik.values);
 
   const availableForms = useMemo<ControlForm[]>(
       () =>
