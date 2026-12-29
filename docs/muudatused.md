@@ -19,6 +19,11 @@
 
 - Saabunud NCR-teatel on kontrollkaardi loomise ja avamise nupu kõrval väike ikooninupp, mis avab kaardi uues aknas. Teade jääb lahti, nii et andmeid saab kõrvuti võrrelda.
 
+### Oma asutuse vormid on töölaual jälle näha
+
+- Töölaua vaates „Minu asutuse“ on nüüd näha kõik oma asutuse pooleliolevad koondvormid, välisriigi rikkumise vormid ja TRAM kontrollkaardid. Seni jäid need välja, sest vormi asutust võrreldi vale tunnusega.
+- Koondvormile märgitud kontrolli läbiviija saab jälle muuta kinnitatud sõiduki ja haagise tehnokontrolli, veo katkestamise ja ADR-vormi ka siis, kui vormi koostas teine ametnik. Sama nimega ametnik teisest asutusest seda teha ei saa.
+
 ### Salvestamise viga on nüüd välja juures näha
 
 - Kui süsteem lükkab vormi salvestamise või kinnitamise tagasi, näidatakse põhjust vigase välja juures. Seni jäi selline viga kõigil kontrollvormidel kuvamata.

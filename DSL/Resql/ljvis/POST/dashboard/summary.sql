@@ -3,7 +3,7 @@ description: 'LJVIS2-37 officer dashboard aggregate. Returns unfinished (compoun
   cases with their active sub-forms, unfinished standalone forms and a "needs attention" list (deadline
   / confirmed-not- published) - all scoped to either the caller''s own work (scope=own, created_by = :actor_code)
   or the caller''s whole organisation (scope=organisation, inspector_organisation_id / org-scoped standalone
-  forms = :actor_org_id). Deadline rule (LJVIS2-37 AC): expedited (expedited/KIIR) = +15 days, general (general/YLD) =
+  forms = :actor_org_code). Deadline rule (LJVIS2-37 AC): expedited (expedited/KIIR) = +15 days, general (general/YLD) =
   +45 days, both from the control_date (koondvorm or TRAM control card) or from the
   proceeding start date (legal person violation form); overdue from the deadline day
   itself, Europe/Tallinn calendar. Mirrors the CTE shape of forms.form_search (20260831120000) without touching that shared
@@ -21,7 +21,11 @@ params:
   actor_org_id:
     type: string
     required: false
-    description: auth_user.organisationid of the caller
+    description: auth_user.organisationid of the caller; compared with users.user_account.organisation_id only
+  actor_org_code:
+    type: string
+    required: false
+    description: auth_user.organisationcode of the caller; forms store the organisation code in inspector_organisation_id
   actor_unit:
     type: string
     required: false
@@ -50,7 +54,7 @@ compound_valid AS (
 ),
 compound_scoped AS (
     SELECT * FROM compound_valid cf
-    WHERE (:scope = 'organisation' AND cf.inspector_organisation_id = :actor_org_id)
+    WHERE (:scope = 'organisation' AND cf.inspector_organisation_id = :actor_org_code)
        OR (:scope NOT IN ('organisation', 'unit') AND cf.created_by = :actor_code)
        OR (:scope = 'unit' AND COALESCE(:actor_unit, '') <> '' AND (SELECT ua.organisation_id::text || '|' || COALESCE(ua.structural_unit, '')
            FROM users.user_account ua WHERE ua.personal_code = cf.created_by
@@ -182,7 +186,7 @@ standalone_union AS (
           FROM forms.foreign_violation_form
           ORDER BY foreign_violation_form_key, created_at DESC) fv
     WHERE fv.status NOT IN ('deleted','published')
-      AND ((:scope = 'organisation' AND fv.inspector_organisation_id = :actor_org_id)
+      AND ((:scope = 'organisation' AND fv.inspector_organisation_id = :actor_org_code)
            OR (:scope NOT IN ('organisation', 'unit') AND fv.created_by = :actor_code)
            OR (:scope = 'unit' AND COALESCE(:actor_unit, '') <> '' AND (SELECT ua.organisation_id::text || '|' || COALESCE(ua.structural_unit, '')
                FROM users.user_account ua WHERE ua.personal_code = fv.created_by
@@ -217,7 +221,7 @@ standalone_union AS (
           FROM forms.tram_control_card
           ORDER BY tram_control_card_key, created_at DESC) tc
     WHERE tc.status NOT IN ('deleted','published')
-      AND ((:scope = 'organisation' AND tc.inspector_organisation_id = :actor_org_id)
+      AND ((:scope = 'organisation' AND tc.inspector_organisation_id = :actor_org_code)
            OR (:scope NOT IN ('organisation', 'unit') AND tc.created_by = :actor_code)
            OR (:scope = 'unit' AND COALESCE(:actor_unit, '') <> '' AND (SELECT ua.organisation_id::text || '|' || COALESCE(ua.structural_unit, '')
                FROM users.user_account ua WHERE ua.personal_code = tc.created_by

@@ -9,7 +9,7 @@ import { driveAll } from '../../testSupport/driveForm';
 
 const auth = {
   perms: new Set<string>(),
-  user: { firstname: 'Ines', lastname: 'Insp', organisationid: 7, personalcode: '39001010000' } as Record<string, unknown>,
+  user: { firstname: 'Ines', lastname: 'Insp', organisationid: 7, organisationcode: 'PPA', personalcode: '39001010000' } as Record<string, unknown>,
 };
 const route = { params: { id: '5' } as Record<string, string | undefined>, state: undefined as unknown };
 const detail = { form: null as Record<string, unknown> | null, loading: false, refetch: vi.fn() };
@@ -156,7 +156,7 @@ const ALL_PERMS = [
 ];
 const baseForm = (over: Record<string, unknown> = {}) => ({
   id: '5', formNumber: 'K-1', status: 'saved', trailers: [{ regNr: 'T1' }], inspectorFirstName: 'ines', inspectorLastName: 'insp',
-  inspectorOrganisationId: 7, ...over,
+  inspectorOrganisationId: 'PPA', ...over,
 });
 
 const settle = async () => {
@@ -401,6 +401,25 @@ describe('CompoundFormPage alamvormidega', () => {
     await renderPage();
     fireEvent.click(screen.getByText('common.edit'));
     await settle();
+  });
+
+  it.each([
+    ['sama asutuse kood', 'PPA', 'PPA', true],
+    ['teine asutus', 'TRAM', 'PPA', false],
+    ['vormil asutuse ID', '7', 'PPA', false],
+    ['asutus puudub mõlemal', '', null, false],
+  ])('kontrolli läbiviija saab teise ametniku kinnitatud vormi muuta ainult asutuse koodi järgi: %s', async (_n, formOrg, userOrg, visible) => {
+    const original = auth.user;
+    auth.user = { ...original, organisationcode: userOrg };
+    try {
+      loadSubForms({ driver: null, teammate: null, vehicle: sub(13, 'confirmed', { createdBy: 'TEINE' }), trailers: [], adr: null, ti: null });
+      detail.form = baseForm({ status: 'confirmed', createdBy: 'TEINE', inspectorOrganisationId: formOrg });
+      auth.perms = new Set(['compound_form.read', 'compound_form.write', 'vehicle_technical_form.write']);
+      await renderPage();
+      expect(screen.queryAllByText('common.edit').length > 0).toBe(visible);
+    } finally {
+      auth.user = original;
+    }
   });
 
   it('„Salvesta kõik": õnnestumine kõigil saktidel ja valideerimisviga', async () => {

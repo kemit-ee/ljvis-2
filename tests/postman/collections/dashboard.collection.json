@@ -764,7 +764,7 @@
         ],
         "body": {
           "mode": "raw",
-          "raw": "{\"id\": \"\", \"controlDate\": \"2026-02-01\", \"controlTime\": \"09:30\", \"controlCountryCode\": \"EE\", \"city\": \"Tallinn\", \"address\": \"Testi tee 1\", \"vehicleRegNr\": \"CITRAMDASH\", \"vehicleCountryCode\": \"EE\", \"trailers\": \"[]\", \"drivers\": \"[]\", \"driverNotApplicable\": true, \"inspectorFirstName\": \"CI\", \"inspectorLastName\": \"Tester\", \"inspectorOrganisationId\": \"1\", \"inspectorUnit\": \"CI\", \"inspectorProfession\": \"Inspektor\", \"resultType\": \"ok\", \"proceedingType\": \"none\", \"notes\": \"CI dashboard tram card\"}"
+          "raw": "{\"id\": \"\", \"controlDate\": \"2026-02-01\", \"controlTime\": \"09:30\", \"controlCountryCode\": \"EE\", \"city\": \"Tallinn\", \"address\": \"Testi tee 1\", \"vehicleRegNr\": \"CITRAMDASH\", \"vehicleCountryCode\": \"EE\", \"trailers\": \"[]\", \"drivers\": \"[]\", \"driverNotApplicable\": true, \"inspectorFirstName\": \"CI\", \"inspectorLastName\": \"Tester\", \"inspectorOrganisationId\": \"PPA\", \"inspectorUnit\": \"CI\", \"inspectorProfession\": \"Inspektor\", \"resultType\": \"ok\", \"proceedingType\": \"none\", \"notes\": \"CI dashboard tram card\"}"
         },
         "url": {
           "raw": "{{api_url}}/ljvis/v1/control-forms/tram-card/edit/save",
@@ -859,7 +859,7 @@
         ],
         "body": {
           "mode": "raw",
-          "raw": "{\"id\": \"\", \"controlDate\": \"{{tram_kiir_14_date}}\", \"controlTime\": \"09:30\", \"controlCountryCode\": \"EE\", \"city\": \"Tallinn\", \"address\": \"Testi tee 1\", \"vehicleRegNr\": \"CITRAMDASH\", \"vehicleCountryCode\": \"EE\", \"trailers\": \"[]\", \"drivers\": \"[]\", \"driverNotApplicable\": true, \"inspectorFirstName\": \"CI\", \"inspectorLastName\": \"Tester\", \"inspectorOrganisationId\": \"1\", \"inspectorUnit\": \"CI\", \"inspectorProfession\": \"Inspektor\", \"resultType\": \"violation\", \"proceedingType\": \"KIIR\", \"notes\": \"CI dashboard tram card\", \"proceedingReferenceNumber\": \"CI-KIIR-14\"}"
+          "raw": "{\"id\": \"\", \"controlDate\": \"{{tram_kiir_14_date}}\", \"controlTime\": \"09:30\", \"controlCountryCode\": \"EE\", \"city\": \"Tallinn\", \"address\": \"Testi tee 1\", \"vehicleRegNr\": \"CITRAMDASH\", \"vehicleCountryCode\": \"EE\", \"trailers\": \"[]\", \"drivers\": \"[]\", \"driverNotApplicable\": true, \"inspectorFirstName\": \"CI\", \"inspectorLastName\": \"Tester\", \"inspectorOrganisationId\": \"TRAM\", \"inspectorUnit\": \"CI\", \"inspectorProfession\": \"Inspektor\", \"resultType\": \"violation\", \"proceedingType\": \"KIIR\", \"notes\": \"CI dashboard tram card\", \"proceedingReferenceNumber\": \"CI-KIIR-14\"}"
         },
         "url": {
           "raw": "{{api_url}}/ljvis/v1/control-forms/tram-card/edit/save",
@@ -947,6 +947,53 @@
       ]
     },
     {
+      "name": "GET scope=organisation — officer sees own organisation's TRAM card by organisation code, not another organisation's",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Cookie",
+            "value": "{{cookie_officer}}"
+          }
+        ],
+        "url": {
+          "raw": "{{api_url}}/ljvis/v1/dashboard/summary?scope=organisation",
+          "host": [
+            "{{api_url}}"
+          ],
+          "path": [
+            "ljvis",
+            "v1",
+            "dashboard",
+            "summary"
+          ],
+          "query": [
+            {
+              "key": "scope",
+              "value": "organisation"
+            }
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Returns 200', () => pm.response.to.have.status(200));",
+              "var b = pm.response.json();",
+              "var summary = b.response || b;",
+              "pm.test('organisation scope honoured', () => pm.expect(summary.scope).to.eql('organisation'));",
+              "var has = (name) => (summary.activeStandaloneForms || []).some(f => f.formType === 'tram_control_card' && f.formKey === parseInt(pm.environment.get(name)));",
+              "pm.test('card with the officer organisation code (PPA) is visible', () => pm.expect(has('tram_dash_key')).to.be.true);",
+              "pm.test('card with another organisation code (TRAM) is not visible', () => pm.expect(has('tram_kiir_14_key')).to.be.false);"
+            ]
+          }
+        }
+      ]
+    },
+    {
       "name": "[Setup] Create TRAM control card KIIR, controlDate=today-15d",
       "request": {
         "method": "POST",
@@ -962,7 +1009,7 @@
         ],
         "body": {
           "mode": "raw",
-          "raw": "{\"id\": \"\", \"controlDate\": \"{{tram_kiir_15_date}}\", \"controlTime\": \"09:30\", \"controlCountryCode\": \"EE\", \"city\": \"Tallinn\", \"address\": \"Testi tee 1\", \"vehicleRegNr\": \"CITRAMDASH\", \"vehicleCountryCode\": \"EE\", \"trailers\": \"[]\", \"drivers\": \"[]\", \"driverNotApplicable\": true, \"inspectorFirstName\": \"CI\", \"inspectorLastName\": \"Tester\", \"inspectorOrganisationId\": \"1\", \"inspectorUnit\": \"CI\", \"inspectorProfession\": \"Inspektor\", \"resultType\": \"violation\", \"proceedingType\": \"KIIR\", \"notes\": \"CI dashboard tram card\", \"proceedingReferenceNumber\": \"CI-KIIR-15\"}"
+          "raw": "{\"id\": \"\", \"controlDate\": \"{{tram_kiir_15_date}}\", \"controlTime\": \"09:30\", \"controlCountryCode\": \"EE\", \"city\": \"Tallinn\", \"address\": \"Testi tee 1\", \"vehicleRegNr\": \"CITRAMDASH\", \"vehicleCountryCode\": \"EE\", \"trailers\": \"[]\", \"drivers\": \"[]\", \"driverNotApplicable\": true, \"inspectorFirstName\": \"CI\", \"inspectorLastName\": \"Tester\", \"inspectorOrganisationId\": \"PPA\", \"inspectorUnit\": \"CI\", \"inspectorProfession\": \"Inspektor\", \"resultType\": \"violation\", \"proceedingType\": \"KIIR\", \"notes\": \"CI dashboard tram card\", \"proceedingReferenceNumber\": \"CI-KIIR-15\"}"
         },
         "url": {
           "raw": "{{api_url}}/ljvis/v1/control-forms/tram-card/edit/save",
@@ -1065,7 +1112,7 @@
         ],
         "body": {
           "mode": "raw",
-          "raw": "{\"id\": \"\", \"controlDate\": \"{{tram_yld_44_date}}\", \"controlTime\": \"09:30\", \"controlCountryCode\": \"EE\", \"city\": \"Tallinn\", \"address\": \"Testi tee 1\", \"vehicleRegNr\": \"CITRAMDASH\", \"vehicleCountryCode\": \"EE\", \"trailers\": \"[]\", \"drivers\": \"[]\", \"driverNotApplicable\": true, \"inspectorFirstName\": \"CI\", \"inspectorLastName\": \"Tester\", \"inspectorOrganisationId\": \"1\", \"inspectorUnit\": \"CI\", \"inspectorProfession\": \"Inspektor\", \"resultType\": \"violation\", \"proceedingType\": \"YLD\", \"notes\": \"CI dashboard tram card\", \"proceedingReferenceNumber\": \"CI-YLD-44\"}"
+          "raw": "{\"id\": \"\", \"controlDate\": \"{{tram_yld_44_date}}\", \"controlTime\": \"09:30\", \"controlCountryCode\": \"EE\", \"city\": \"Tallinn\", \"address\": \"Testi tee 1\", \"vehicleRegNr\": \"CITRAMDASH\", \"vehicleCountryCode\": \"EE\", \"trailers\": \"[]\", \"drivers\": \"[]\", \"driverNotApplicable\": true, \"inspectorFirstName\": \"CI\", \"inspectorLastName\": \"Tester\", \"inspectorOrganisationId\": \"PPA\", \"inspectorUnit\": \"CI\", \"inspectorProfession\": \"Inspektor\", \"resultType\": \"violation\", \"proceedingType\": \"YLD\", \"notes\": \"CI dashboard tram card\", \"proceedingReferenceNumber\": \"CI-YLD-44\"}"
         },
         "url": {
           "raw": "{{api_url}}/ljvis/v1/control-forms/tram-card/edit/save",
@@ -1168,7 +1215,7 @@
         ],
         "body": {
           "mode": "raw",
-          "raw": "{\"id\": \"\", \"controlDate\": \"{{tram_yld_45_date}}\", \"controlTime\": \"09:30\", \"controlCountryCode\": \"EE\", \"city\": \"Tallinn\", \"address\": \"Testi tee 1\", \"vehicleRegNr\": \"CITRAMDASH\", \"vehicleCountryCode\": \"EE\", \"trailers\": \"[]\", \"drivers\": \"[]\", \"driverNotApplicable\": true, \"inspectorFirstName\": \"CI\", \"inspectorLastName\": \"Tester\", \"inspectorOrganisationId\": \"1\", \"inspectorUnit\": \"CI\", \"inspectorProfession\": \"Inspektor\", \"resultType\": \"violation\", \"proceedingType\": \"YLD\", \"notes\": \"CI dashboard tram card\", \"proceedingReferenceNumber\": \"CI-YLD-45\"}"
+          "raw": "{\"id\": \"\", \"controlDate\": \"{{tram_yld_45_date}}\", \"controlTime\": \"09:30\", \"controlCountryCode\": \"EE\", \"city\": \"Tallinn\", \"address\": \"Testi tee 1\", \"vehicleRegNr\": \"CITRAMDASH\", \"vehicleCountryCode\": \"EE\", \"trailers\": \"[]\", \"drivers\": \"[]\", \"driverNotApplicable\": true, \"inspectorFirstName\": \"CI\", \"inspectorLastName\": \"Tester\", \"inspectorOrganisationId\": \"PPA\", \"inspectorUnit\": \"CI\", \"inspectorProfession\": \"Inspektor\", \"resultType\": \"violation\", \"proceedingType\": \"YLD\", \"notes\": \"CI dashboard tram card\", \"proceedingReferenceNumber\": \"CI-YLD-45\"}"
         },
         "url": {
           "raw": "{{api_url}}/ljvis/v1/control-forms/tram-card/edit/save",

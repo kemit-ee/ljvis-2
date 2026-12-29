@@ -41,6 +41,7 @@ fetchSummary:
       scope: "${effective_scope}"
       actor_code: "${auth_user.personalcode ?? ''}"
       actor_org_id: "${auth_user.organisationid != null ? String(auth_user.organisationid) : null}"
+      actor_org_code: "${auth_user.organisationcode || null}"
       actor_unit: "${auth_user.structuralunit != null ? String(auth_user.structuralunit) : ''}"
   result: res
   next: collectSections
