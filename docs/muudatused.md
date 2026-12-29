@@ -8,6 +8,17 @@
 
 - NCR-teadete loendit saab filtreerida kontrolli tulemuse („Rikkumisega“ või „Korras“) ja veoettevõtja nime järgi. Nimest piisab algusest või mõnest muust osast, suur- ja väiketähed ei loe.
 
+### Kinnitatud ja avalikustatud vormide muutmine
+
+- Välisriigi rikkumise kontrollkaarti saab pärast kinnitamist ja avalikustamist muuta iga kasutaja, kellel on õigus `foreign_violation_form.write`. Varem sai seda teha ainult administraator. Samad kasutajad näevad nüüd kinnitatud kaardil ka nuppu „Avalikusta“.
+- Hea maine vormi ja Tööinspektsiooni kontrollakti saab pärast avalikustamist muuta ainult õigusega `control_form.edit_locked`, samamoodi nagu pärast kinnitamist.
+
+### Välisriigi rikkumise kontrollkaart: tegevusloa number MTR-ist
+
+- Kui kaardil on Eesti vedaja registrikood ja sõiduki registreerimisnumber, otsitakse tegevusloa ärakirja number ise majandustegevuse registrist (MTR). Nupp „Otsi“ kordab päringut; seni see midagi ei otsinud.
+- Numbri välja all on kõrvuti näha NCR-teate ja MTR-i number. Kui need erinevad, on väljade kohal hoiatus.
+- Tühi number täidetakse MTR-i järgi. Teatest tulnud või käsitsi sisestatud numbrit üle ei kirjutata, MTR-i numbri saab võtta kasutusele ühe klõpsuga.
+
 ### NCR-teade: välisriigi rikkumise kontrollkaart avaneb ka uues aknas
 
 - Saabunud NCR-teatel on kontrollkaardi loomise ja avamise nupu kõrval väike ikooninupp, mis avab kaardi uues aknas. Teade jääb lahti, nii et andmeid saab kõrvuti võrrelda.

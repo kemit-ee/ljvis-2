@@ -48,6 +48,7 @@ import {
   NcrPenaltiesRequestedHint,
   NcrUnmatchedInfringements,
 } from './NcrHint';
+import { MtrLicenceNotice } from './MtrLicenceNotice';
 import { useClassifierLabel } from '../../../classifiers/useClassifierLabel';
 import { FileUploadBlock } from '../shared/FileUploadBlock.tsx';
 import { AsyncButton } from '../../../../shared/components/AsyncButton.tsx';
@@ -63,8 +64,11 @@ interface ForeignViolationFormFieldsProps {
   setCompanySearchError?: (v: boolean) => void;
   vehicleSearchError?: boolean;
   setVehicleSearchError?: (v: boolean) => void;
-  licenceCopyNumberError?: boolean;
-  setLicenceCopyNumberError?: (v: boolean) => void;
+  /** Tõlkevõti või null. */
+  licenceCopyNumberError?: string | null;
+  setLicenceCopyNumberError?: (v: string | null) => void;
+  /** MTR-ist leitud tegevusloa ärakirja number. */
+  mtrLicenceCopyNumber?: string | null;
   handleOrgChange?: (
     val:
       | { value: string; label: string | React.ReactNode }
@@ -113,6 +117,7 @@ export function ForeignViolationFormFields({
   setVehicleSearchError,
   licenceCopyNumberError,
   setLicenceCopyNumberError,
+  mtrLicenceCopyNumber,
   handleOrgChange,
   handleStructuralUnitChange,
   handleCompanyRegCodeSearch,
@@ -882,11 +887,19 @@ export function ForeignViolationFormFields({
               <Alert
                 type="danger"
                 size="small"
-                onClose={() => setLicenceCopyNumberError?.(false)}
+                onClose={() => setLicenceCopyNumberError?.(null)}
               >
-                {t('common.noResults')}
+                {t(licenceCopyNumberError)}
               </Alert>
             </div>
+          )}
+          {!readOnly && mtrLicenceCopyNumber && (
+            <MtrLicenceNotice
+              mtrNumber={mtrLicenceCopyNumber}
+              formNumber={values.licenceCopyNumber as string}
+              ncrNumber={ncr?.communityLicenceNumber}
+              onUse={() => setFieldValue('licenceCopyNumber', mtrLicenceCopyNumber)}
+            />
           )}
           <div className={isDesktop ? 'form-grid-desktop' : 'form-grid-mobile'}>
             <div>
@@ -914,6 +927,7 @@ export function ForeignViolationFormFields({
                 </div>
               )}
               <NcrHint value={ncr?.communityLicenceNumber} />
+              <NcrHint source="MTR" value={mtrLicenceCopyNumber} />
             </div>
           </div>
         </Card.Content>

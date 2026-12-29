@@ -3,7 +3,7 @@ declaration:
   returns: []
 
   version: "1.0"
-  description: "Create or update a foreign violation form - single unified save endpoint, branches internally on presence of id. Confirmed forms can only be re-saved by a user with control_form.edit_locked."
+  description: "Create or update a foreign violation form - single unified save endpoint, branches internally on presence of id. foreign_violation_form.write (edit/.guard.yml) is enough in every status, also for confirmed and published forms."
   namespace: control-forms
   allowlist:
     body:
@@ -344,12 +344,6 @@ extractCurrentStatus:
 keepNotifyCarrier:
   assign:
     notify_carrier: "${(u.permissions != null && u.permissions.includes('carrier_notification.send')) ? notify_carrier : prev_notify_carrier}"
-  next: checkFormNotLocked
-
-checkFormNotLocked:
-  switch:
-    - condition: ${current_status === 'confirmed' && !(u.permissions != null && u.permissions.includes('control_form.edit_locked'))}
-      next: returnFormLockedError
   next: calculateChangedFields
 
 calculateChangedFields:
@@ -607,9 +601,4 @@ returnSuccess:
 returnValidationError:
   status: 422
   return: ${validationResult}
-  next: end
-
-returnFormLockedError:
-  status: 422
-  return: '{"type":"VALIDATION_ERROR","field":null,"code":"form_locked_after_confirm"}'
   next: end

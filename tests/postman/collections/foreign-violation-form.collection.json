@@ -571,7 +571,7 @@
       ]
     },
     {
-      "name": "POST foreign-violation-form/edit/save — officer (no edit_locked) saves confirmed form → 422 form_locked_after_confirm",
+      "name": "POST foreign-violation-form/edit/save — officer (no edit_locked) saves confirmed form → 200, version bumps to 2",
       "request": {
         "method": "POST",
         "header": [
@@ -608,17 +608,18 @@
           "listen": "test",
           "script": {
             "exec": [
-              "pm.test('Returns 422', () => pm.response.to.have.status(422));",
+              "pm.test('Returns 200', () => pm.response.to.have.status(200));",
               "var raw = pm.response.json();",
-              "var body = (raw && typeof raw === 'object' && 'response' in raw) ? (typeof raw.response === 'string' ? JSON.parse(raw.response) : raw.response) : raw;",
-              "pm.test('Code is form_locked_after_confirm', () => pm.expect(body.code).to.eql('form_locked_after_confirm'));"
+              "var unwrapped = (raw && typeof raw === 'object' && 'response' in raw) ? (typeof raw.response === 'string' ? JSON.parse(raw.response) : raw.response) : raw;",
+              "var row = Array.isArray(unwrapped) ? unwrapped[0] : unwrapped;",
+              "pm.test('version bumps to 2 (re-save of confirmed form)', () => pm.expect(row.version).to.eql(2));"
             ]
           }
         }
       ]
     },
     {
-      "name": "POST foreign-violation-form/edit/save — admin (edit_locked) saves confirmed form → 200, version bumps to 2",
+      "name": "POST foreign-violation-form/edit/save — admin (edit_locked) saves confirmed form → 200, version bumps to 3",
       "request": {
         "method": "POST",
         "header": [
@@ -659,7 +660,7 @@
               "var raw = pm.response.json();",
               "var unwrapped = (raw && typeof raw === 'object' && 'response' in raw) ? (typeof raw.response === 'string' ? JSON.parse(raw.response) : raw.response) : raw;",
               "var row = Array.isArray(unwrapped) ? unwrapped[0] : unwrapped;",
-              "pm.test('version bumps to 2 (edit_locked re-save of confirmed form)', () => pm.expect(row.version).to.eql(2));"
+              "pm.test('version bumps to 3 (re-save of confirmed form)', () => pm.expect(row.version).to.eql(3));"
             ]
           }
         }
@@ -707,20 +708,20 @@
               "var raw = pm.response.json();",
               "var unwrapped = (raw && typeof raw === 'object' && 'response' in raw) ? (typeof raw.response === 'string' ? JSON.parse(raw.response) : raw.response) : raw;",
               "var row = Array.isArray(unwrapped) ? unwrapped[0] : unwrapped;",
-              "pm.test('version unchanged by publish', () => pm.expect(row.version).to.eql(2));"
+              "pm.test('version unchanged by publish', () => pm.expect(row.version).to.eql(3));"
             ]
           }
         }
       ]
     },
     {
-      "name": "POST foreign-violation-form/edit/save — admin re-saves published form → 200, version bumps to 3",
+      "name": "POST foreign-violation-form/edit/save — officer (no edit_locked) re-saves published form → 200, version bumps to 4",
       "request": {
         "method": "POST",
         "header": [
           {
             "key": "Cookie",
-            "value": "{{cookie_admin}}"
+            "value": "{{cookie_officer}}"
           },
           {
             "key": "Content-Type",
@@ -755,7 +756,7 @@
               "var raw = pm.response.json();",
               "var unwrapped = (raw && typeof raw === 'object' && 'response' in raw) ? (typeof raw.response === 'string' ? JSON.parse(raw.response) : raw.response) : raw;",
               "var row = Array.isArray(unwrapped) ? unwrapped[0] : unwrapped;",
-              "pm.test('version bumps to 3 (edit_locked re-save of published form)', () => pm.expect(row.version).to.eql(3));"
+              "pm.test('version bumps to 4 (re-save of published form)', () => pm.expect(row.version).to.eql(4));"
             ]
           }
         }

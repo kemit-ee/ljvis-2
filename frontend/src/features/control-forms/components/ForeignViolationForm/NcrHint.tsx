@@ -8,10 +8,20 @@ import styles from './NcrHint.module.css';
 
 type Part = [labelKey: string, value: ReactNode];
 
-/** Väike hall rida välja all: mida ütles NCR-teade. Ilma väärtuseta ei kuvata midagi. */
-export function NcrHint({ value }: { value?: ReactNode }) {
+/** Väike hall rida välja all: mida ütles NCR-teade (või MTR). Ilma väärtuseta ei kuvata midagi. */
+export function NcrHint({
+  value,
+  source = 'NCR',
+}: {
+  value?: ReactNode;
+  source?: 'NCR' | 'MTR';
+}) {
   if (value === undefined || value === null || value === '') return null;
-  return <p className={styles.hint}>NCR: {value}</p>;
+  return (
+    <p className={styles.hint}>
+      {source}: {value}
+    </p>
+  );
 }
 
 /** Mitu NCR-i andmevälja ühel real kujul „silt: väärtus · silt: väärtus"; tühjad jäetakse välja. */

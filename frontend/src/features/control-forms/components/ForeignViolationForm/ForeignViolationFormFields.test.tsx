@@ -165,12 +165,38 @@ describe('ForeignViolationFormFields (muutmine, välisfirma)', () => {
     expect(screen.queryByText('Vana')).toBeNull();
   });
 
+  it('MTR-i number: erinevus NCR-teatest, numbri kasutamine ja vastavus', () => {
+    const f = setup({
+      values: { licenceCopyNumber: 'EE-1' },
+      props: { mtrLicenceCopyNumber: 'EE-2', ncr: { communityLicenceNumber: 'EE-1' } },
+    });
+    expect(screen.getByText('MTR: EE-2')).toBeTruthy();
+    expect(screen.getByText('NCR: EE-1')).toBeTruthy();
+    expect(screen.getByText(/mtrLicenceDiffersFromNcr/)).toBeTruthy();
+    fireEvent.click(screen.getByText('forms.foreign_violation.mtrLicenceUse'));
+    expect(f.setFieldValue).toHaveBeenCalledWith('licenceCopyNumber', 'EE-2');
+    cleanup();
+    setup({
+      values: { licenceCopyNumber: 'EE-2' },
+      props: { mtrLicenceCopyNumber: 'EE-2', ncr: { communityLicenceNumber: 'EE-1' } },
+    });
+    expect(screen.getByText(/mtrLicenceDiffersFromNcr/)).toBeTruthy();
+    expect(screen.queryByText('forms.foreign_violation.mtrLicenceUse')).toBeNull();
+    cleanup();
+    setup({ values: { licenceCopyNumber: ' ee-2' }, props: { mtrLicenceCopyNumber: 'EE-2' } });
+    expect(screen.getByText('MTR: EE-2')).toBeTruthy();
+    expect(screen.queryByText(/mtrLicenceDiffers/)).toBeNull();
+    cleanup();
+    setup({ values: { licenceCopyNumber: 'X' }, props: { mtrLicenceCopyNumber: 'EE-2' } });
+    expect(screen.getByText(/mtrLicenceDiffers$|mtrLicenceDiffers /)).toBeTruthy();
+  });
+
   it('otsingunupud, vead ja valija', () => {
     const f = setup({
       props: {
         companySearchError: true,
         vehicleSearchError: true,
-        licenceCopyNumberError: true,
+        licenceCopyNumberError: 'forms.compound.mtrError.licenceNotFound',
         companyPickerResults: [{ companyName: 'A' }],
       },
     });
@@ -181,7 +207,8 @@ describe('ForeignViolationFormFields (muutmine, välisfirma)', () => {
     expect(f.handleCompanyNameSearch).toHaveBeenCalled();
     expect(f.handleVehicleSearch).toHaveBeenCalled();
     expect(f.handleLicenceCopyNumberSearch).toHaveBeenCalled();
-    expect(screen.getAllByText('common.noResults')).toHaveLength(3);
+    expect(screen.getAllByText('common.noResults')).toHaveLength(2);
+    expect(screen.getByText('forms.compound.mtrError.licenceNotFound')).toBeTruthy();
     for (const b of screen.getAllByRole('button', { name: /close|sulge/i })) fireEvent.click(b);
     expect(f.setCompanySearchError).toHaveBeenCalledWith(false);
     fireEvent.click(screen.getByText('pick-company'));

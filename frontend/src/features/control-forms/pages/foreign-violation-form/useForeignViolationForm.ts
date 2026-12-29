@@ -24,6 +24,7 @@ import { toIsoDate, toIsoTime } from '../../../../hooks/dateUtils';
 import { getAssociatedPersons } from '../../../xroad/api';
 import type { XRoadAssociatedPerson } from '../../../xroad/types';
 import { useCompanySearch } from '../../../xroad/hooks/useCompanySearch';
+import { useMtrLicenceSearch } from '../../../xroad/hooks/useMtrLicenceSearch';
 import { useVehicleSearch } from '../../../xroad/hooks/useVehicleSearch';
 
 export function useForeignViolationForm(
@@ -31,12 +32,15 @@ export function useForeignViolationForm(
   onSaved: (id?: string) => void,
   onConfirmed?: () => void,
   onPublished?: () => void,
+  /** Vorm on muudetav; vaatamisel MTR-i päringut automaatselt ei tehta. */
+  isEditable = true,
 ) {
   const { t } = useTranslation();
   const { user: authUser } = useAuth();
   const { getByCode, getChildren } = useClassifiers();
   const [organisations, setOrganisations] = useState<Organisation[]>([]);
-  const [licenceCopyNumberError, setLicenceCopyNumberError] = useState(false);
+  // Leitud number kehtib ainult nende andmete kohta, millega see küsiti.
+  const [mtrLicence, setMtrLicence] = useState<{ query: string; number: string } | null>(null);
   const [duplicateWarning, setDuplicateWarning] = useState<{
     id: number;
     formNumber: string;
@@ -463,11 +467,52 @@ export function useForeignViolationForm(
 
   const handleVehicleSearch = () => searchVehicle(formik.values.vehicleRegNr);
 
-  const handleLicenceCopyNumberSearch = async () => {
-    setLicenceCopyNumberError(false);
-    const result = null;
-    if (!result) setLicenceCopyNumberError(true);
+  const { companyRegCode, companyCountryCode, vehicleRegNr } = formik.values;
+  const mtrQuery = [companyCountryCode, companyRegCode, vehicleRegNr].join('|');
+  const {
+    search: searchMtrLicence,
+    error: licenceCopyNumberError,
+    setError: setLicenceCopyNumberError,
+  } = useMtrLicenceSearch({
+    sourceType: 'foreign_violation_form',
+    onLicenceFound: (number) => {
+      setMtrLicence({ query: mtrQuery, number });
+      // Teatest või käsitsi sisestatud numbrit üle ei kirjutata: erinevust näitab vorm.
+      formik.setValues((v) =>
+        v.licenceCopyNumber?.trim() ||
+        v.companyRegCode !== companyRegCode ||
+        v.vehicleRegNr !== vehicleRegNr
+          ? v
+          : { ...v, licenceCopyNumber: number },
+      );
+    },
+  });
+  const handleLicenceCopyNumberSearch = () => {
+    setMtrLicence(null);
+    return searchMtrLicence({
+      // NCR-teates ettevõtte riiki ei ole; tühja riigi korral eeldatakse Eesti vedajat.
+      companyCountryCode: companyCountryCode || 'EE',
+      companyRegCode,
+      vehicleRegNr,
+    });
   };
+  const mtrLicenceCopyNumber = mtrLicence?.query === mtrQuery ? mtrLicence.number : null;
+
+  // Otsing käivitub ise, kui Eesti vedaja registrikood ja sõiduki number on olemas.
+  useEffect(() => {
+    if (
+      !isEditable ||
+      (companyCountryCode && companyCountryCode !== 'EE') ||
+      !/^\d{8}$/.test(companyRegCode?.trim() ?? '') ||
+      !vehicleRegNr?.trim()
+    ) {
+      return;
+    }
+    // Viide, et numbri trükkimise ajal iga tähe järel päringut ei tehtaks.
+    const timer = setTimeout(handleLicenceCopyNumberSearch, 800);
+    return () => clearTimeout(timer);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- otsing ainult nende andmete muutumisel
+  }, [isEditable, mtrQuery]);
 
   const counties = useMemo(
     () =>
@@ -539,6 +584,7 @@ export function useForeignViolationForm(
     setVehicleSearchError,
     licenceCopyNumberError,
     setLicenceCopyNumberError,
+    mtrLicenceCopyNumber,
     duplicateWarning,
     handleCompanyRegCodeSearch,
     handleCompanyNameSearch,
