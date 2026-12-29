@@ -4,10 +4,17 @@
   gap: 1rem;
 }
 
+/* Kuupäev koos tühjendus- ja kalendrinupuga peab täies pikkuses ära mahtuma. */
+.date-row-desktop > :first-child {
+  flex-shrink: 0;
+  width: 11rem;
+}
+
 .date-row-desktop-50 {
   display: flex;
   align-items: flex-start;
   width: 50%;
+  min-width: min(11rem, 100%);
   gap: 1rem;
 }
 

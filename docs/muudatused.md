@@ -2,6 +2,19 @@
 
 Ülevaade LJVIS2 kasutajale nähtavatest muudatustest, uusim üleval.
 
+## 2026-12-29
+
+### Raske rikkumise sisemine teavitus: ka automaatsel avalikustamisel ja ADR-vormilt
+
+- Teavitus „Saabus teade Eestis avastatud raske rikkumise kohta“ tekib nüüd ka siis, kui vormi avalikustab automaatne e-toimiku päring. Seni tekkis see ainult käsitsi avalikustamisel.
+- Sama teavitus tekib ADR-vormi avalikustamisel ja avalikustatud ADR-vormi uuesti salvestamisel, kui vormil on MSI, VSI või SI rikkumine.
+- Kontrolli tulemus ei loe: teavitus tuleb ka „Hoiatusega“ vormi puhul.
+
+### Välisriigi rikkumise kontrollkaart: rikkumise andmed on rikkumise juures
+
+- Valitud rikkumise karistus, märkused ja soovitatud meetmed on kohe selle rikkumise all, mitte rühma loendi lõpus.
+- Kuupäevaväljad on piisavalt laiad, et aasta oleks täies pikkuses näha.
+
 ## 2026-12-28
 
 ### Välisriigi rikkumise kontrollkaart: NCR-teate andmed on kaardil näha

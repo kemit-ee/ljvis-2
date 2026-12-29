@@ -184,6 +184,22 @@ autoPublishCompound:
     id: "${compound_form_key == null ? '' : String(compound_form_key)}"
     only_if_confirmed: "true"
   result: autoPublishCompoundRes
+  error: notifySeriousInfringement
+  next: notifySeriousInfringement
+
+# Sisemine raske rikkumise teavitus (KLIM). Best-effort; vormi andmed loeb teenus ise.
+notifySeriousInfringement:
+  call: http.post
+  args:
+    url: "[#LJVIS_RUUTER_INTERNAL]/notification/serious-infringement-from-form"
+    headers:
+      x-internal-service-token: "[#INTERNAL_COMMUNICATION_KEY]"
+      type: json
+    body:
+      entity_type: "adr_form"
+      entity_id: "${'' + id}"
+      created_by: ${actor_personal_code}
+  result: seriousNotifRes
   error: recalculateRisk
   next: recalculateRisk
 

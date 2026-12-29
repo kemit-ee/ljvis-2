@@ -9,6 +9,7 @@ import {
   TextField,
   Textarea,
   Text,
+  Checkbox,
   ChoiceGroup,
   Alert,
   Accordion,
@@ -1112,236 +1113,249 @@ export function ForeignViolationFormFields({
                       <Text element="p" modifiers="bold">
                         {group.label}
                       </Text>
-                      <ChoiceGroup
+                      {/* Iga rikkumise andmed on kohe selle märkeruudu all, mitte grupi loendi lõpus. */}
+                      <div
                         id={`euViolations_${group.id}`}
-                        name={`euViolations_${group.id}`}
-                        inputType="checkbox"
-                        label=""
-                        value={selectedInGroup.map((v) => v.code)}
-                        items={visibleItems.map((item) => ({
-                          id: `euViolation_${item.value}`,
-                          label: violationLabel(
-                            item.label,
-                            violationEntries.find((v) => v.code === item.value),
-                          ),
-                          value: item.value,
-                          disabled: readOnly,
-                          ...(readOnly
-                            ? {
-                                defaultChecked: groupCodes.has(item.value)
-                                  ? selectedInGroup.some(
-                                      (v) => v.code === item.value,
-                                    )
-                                  : false,
-                              }
-                            : {}),
-                        }))}
-                        onChange={(val) => {
-                          if (readOnly) return;
-                          // BUG-fix (p.2): mitte asendada tervet violations
-                          // massiivi selle grupi valikuga — säilita teiste
-                          // gruppide kirjed, uuenda ainult SEDA gruppi, ja
-                          // säilita juba valitud rikkumiste sanktsiooniandmed.
-                          const selectedCodes = Array.isArray(val)
-                            ? val
-                            : [val];
-                          const keepOtherGroups = violationEntries.filter(
-                            (v) => !groupCodes.has(v.code),
+                        role="group"
+                        aria-label={group.label}
+                      >
+                        {visibleItems.map((item) => {
+                          const itemEntries = violationEntries.filter(
+                            (v) => v.code === item.value,
                           );
-                          const updatedGroupEntries = [
-                            ...new Set(selectedCodes),
-                          ].flatMap((code) => {
-                            const existing = violationEntries.filter(
-                              (v) => v.code === code,
-                            );
-                            return existing.length ? existing : [{ code }];
-                          });
-                          setFieldValue('violations', [
-                            ...keepOtherGroups,
-                            ...updatedGroupEntries,
-                          ]);
-                        }}
-                      />
-                      {selectedInGroup.map((violation) => {
-                        const index = violationEntries.indexOf(violation);
-                        const infringement = ncrInfringements.matched[index];
-                        // NCR-is võib sama kood olla mitu korda — igal kirjel oma id-d ja väärtused
-                        const earlier = violationEntries
-                          .slice(0, index)
-                          .filter((v) => v.code === violation.code).length;
-                        const rowKey = earlier
-                          ? `${violation.code}_${earlier + 1}`
-                          : violation.code;
-                        return (
-                          <div
-                            key={rowKey}
-                            className="mb-1"
-                            style={{ marginLeft: '1.5rem' }}
-                          >
-                            <NcrInfringementHint infringement={infringement} />
-                            <ChoiceGroup
-                              id={`violationSanction_${rowKey}`}
-                              name={`violationSanction_${rowKey}`}
-                              inputType="radio"
-                              label={t('forms.foreign_violation.sanctionCode')}
-                              value={
-                                readOnly
-                                  ? (violation.sanctionCode ?? '')
-                                  : [violation.sanctionCode ?? '']
-                              }
-                              required={!readOnly}
-                              items={sanctionOptions.map((opt) => ({
-                                id: `violationSanction_${rowKey}_${opt.value}`,
-                                label: t(opt.labelKey),
-                                value: opt.value,
-                                disabled: readOnly,
-                              }))}
-                              onChange={(val) => {
-                                if (readOnly) return;
-                                const newVal = Array.isArray(val)
-                                  ? val[0]
-                                  : val;
-                                setFieldValue(
-                                  'violations',
-                                  violationEntries.map((v) =>
-                                    v === violation
-                                      ? {
-                                          ...v,
-                                          sanctionCode: newVal,
-                                          // põhikaristus ei tohi korduda lisakaristusena
-                                          ...(v.additionalSanctionCodes && {
-                                            additionalSanctionCodes:
-                                              v.additionalSanctionCodes.filter(
-                                                (c) => c !== newVal,
-                                              ),
-                                          }),
-                                        }
-                                      : v,
-                                  ),
-                                );
-                              }}
-                            />
-                            {((violation.additionalSanctionCodes?.length ?? 0) >
-                              0 ||
-                              (infringement?.penaltiesImposed?.length ?? 0) >
-                                1) && (
-                              <ChoiceGroup
-                                id={`violationAdditionalSanctions_${rowKey}`}
-                                name={`violationAdditionalSanctions_${rowKey}`}
-                                inputType="checkbox"
-                                label={t(
-                                  'forms.foreign_violation.additionalSanctions',
+                          return (
+                            <div key={item.value} className="mb-05">
+                              <Checkbox
+                                id={`euViolation_${item.value}`}
+                                name={`euViolations_${group.id}`}
+                                value={item.value}
+                                label={violationLabel(
+                                  item.label,
+                                  itemEntries[0],
                                 )}
-                                value={violation.additionalSanctionCodes ?? []}
-                                items={sanctionOptions
-                                  .filter(
-                                    (opt) =>
-                                      opt.value !== violation.sanctionCode,
-                                  )
-                                  .map((opt) => ({
-                                    id: `violationAdditionalSanction_${rowKey}_${opt.value}`,
-                                    label: t(opt.labelKey),
-                                    value: opt.value,
-                                    disabled: readOnly,
-                                  }))}
-                                onChange={(val) => {
+                                checked={itemEntries.length > 0}
+                                disabled={readOnly}
+                                onChange={(_, checked) => {
                                   if (readOnly) return;
-                                  const codes = (
-                                    Array.isArray(val) ? val : [val]
-                                  ).filter(
-                                    (x): x is string => typeof x === 'string',
+                                  const others = violationEntries.filter(
+                                    (v) => v.code !== item.value,
                                   );
                                   setFieldValue(
                                     'violations',
-                                    violationEntries.map((v) =>
-                                      v === violation
-                                        ? {
-                                            ...v,
-                                            additionalSanctionCodes: codes,
-                                          }
-                                        : v,
-                                    ),
+                                    checked
+                                      ? [...others, { code: item.value }]
+                                      : others,
                                   );
                                 }}
                               />
-                            )}
-                            <div className="mb-1">
-                              <NcrPenaltiesImposedHint
-                                infringement={infringement}
-                              />
-                            </div>
-                            <Textarea
-                              id={`violationSanctionNotes_${rowKey}`}
-                              label={t('forms.foreign_violation.sanctionNotes')}
-                              value={violation.sanctionNotes ?? ''}
-                              placeholder={
-                                readOnly
-                                  ? undefined
-                                  : t('common.enterNotesPlaceholder')
-                              }
-                              maxHeight="6rem"
-                              onChange={(v) =>
-                                setFieldValue(
-                                  'violations',
-                                  violationEntries.map((entry) =>
-                                    entry === violation
-                                      ? { ...entry, sanctionNotes: v }
-                                      : entry,
-                                  ),
-                                )
-                              }
-                              className="mb-1"
-                              disabled={readOnly}
-                            />
-                            <ChoiceGroup
-                              id={`violationMeasure_${rowKey}`}
-                              name={`violationMeasure_${rowKey}`}
-                              inputType="checkbox"
-                              label={t(
-                                'forms.foreign_violation.recommendedMeasureCode',
-                              )}
-                              value={effectiveRecommendedMeasures(violation)}
-                              items={recommendedMeasureOptions.map((opt) => ({
-                                id: `violationMeasure_${rowKey}_${opt.value}`,
-                                label: t(opt.labelKey),
-                                value: opt.value,
-                                disabled: readOnly,
-                              }))}
-                              onChange={(val) => {
-                                if (readOnly) return;
-                                const next = (
-                                  Array.isArray(val) ? val : [val]
-                                ).filter(
-                                  (x): x is string => typeof x === 'string',
-                                );
-                                const current =
-                                  effectiveRecommendedMeasures(violation);
-                                const added = next.filter(
-                                  (x) => !current.includes(x),
-                                );
-                                const newVal =
-                                  added[added.length - 1] ??
-                                  next[next.length - 1] ??
-                                  'PUUDUVAD';
-                                setFieldValue(
-                                  'violations',
-                                  violationEntries.map((v) =>
-                                    v === violation
-                                      ? {
-                                          ...v,
-                                          recommendedMeasureCode: newVal,
+                              {itemEntries.map((violation) => {
+                                const index =
+                                  violationEntries.indexOf(violation);
+                                const infringement =
+                                  ncrInfringements.matched[index];
+                                // NCR-is võib sama kood olla mitu korda — igal kirjel oma id-d ja väärtused
+                                const earlier = violationEntries
+                                  .slice(0, index)
+                                  .filter(
+                                    (v) => v.code === violation.code,
+                                  ).length;
+                                const rowKey = earlier
+                                  ? `${violation.code}_${earlier + 1}`
+                                  : violation.code;
+                                return (
+                                  <div
+                                    key={rowKey}
+                                    className="mb-1"
+                                    style={{ marginLeft: '1.5rem' }}
+                                  >
+                                    <NcrInfringementHint
+                                      infringement={infringement}
+                                    />
+                                    <ChoiceGroup
+                                      id={`violationSanction_${rowKey}`}
+                                      name={`violationSanction_${rowKey}`}
+                                      inputType="radio"
+                                      label={t(
+                                        'forms.foreign_violation.sanctionCode',
+                                      )}
+                                      value={
+                                        readOnly
+                                          ? (violation.sanctionCode ?? '')
+                                          : [violation.sanctionCode ?? '']
+                                      }
+                                      required={!readOnly}
+                                      items={sanctionOptions.map((opt) => ({
+                                        id: `violationSanction_${rowKey}_${opt.value}`,
+                                        label: t(opt.labelKey),
+                                        value: opt.value,
+                                        disabled: readOnly,
+                                      }))}
+                                      onChange={(val) => {
+                                        if (readOnly) return;
+                                        const newVal = Array.isArray(val)
+                                          ? val[0]
+                                          : val;
+                                        setFieldValue(
+                                          'violations',
+                                          violationEntries.map((v) =>
+                                            v === violation
+                                              ? {
+                                                  ...v,
+                                                  sanctionCode: newVal,
+                                                  // põhikaristus ei tohi korduda lisakaristusena
+                                                  ...(v.additionalSanctionCodes && {
+                                                    additionalSanctionCodes:
+                                                      v.additionalSanctionCodes.filter(
+                                                        (c) => c !== newVal,
+                                                      ),
+                                                  }),
+                                                }
+                                              : v,
+                                          ),
+                                        );
+                                      }}
+                                    />
+                                    {((violation.additionalSanctionCodes
+                                      ?.length ?? 0) > 0 ||
+                                      (infringement?.penaltiesImposed?.length ??
+                                        0) > 1) && (
+                                      <ChoiceGroup
+                                        id={`violationAdditionalSanctions_${rowKey}`}
+                                        name={`violationAdditionalSanctions_${rowKey}`}
+                                        inputType="checkbox"
+                                        label={t(
+                                          'forms.foreign_violation.additionalSanctions',
+                                        )}
+                                        value={
+                                          violation.additionalSanctionCodes ??
+                                          []
                                         }
-                                      : v,
-                                  ),
+                                        items={sanctionOptions
+                                          .filter(
+                                            (opt) =>
+                                              opt.value !==
+                                              violation.sanctionCode,
+                                          )
+                                          .map((opt) => ({
+                                            id: `violationAdditionalSanction_${rowKey}_${opt.value}`,
+                                            label: t(opt.labelKey),
+                                            value: opt.value,
+                                            disabled: readOnly,
+                                          }))}
+                                        onChange={(val) => {
+                                          if (readOnly) return;
+                                          const codes = (
+                                            Array.isArray(val) ? val : [val]
+                                          ).filter(
+                                            (x): x is string =>
+                                              typeof x === 'string',
+                                          );
+                                          setFieldValue(
+                                            'violations',
+                                            violationEntries.map((v) =>
+                                              v === violation
+                                                ? {
+                                                    ...v,
+                                                    additionalSanctionCodes:
+                                                      codes,
+                                                  }
+                                                : v,
+                                            ),
+                                          );
+                                        }}
+                                      />
+                                    )}
+                                    <div className="mb-1">
+                                      <NcrPenaltiesImposedHint
+                                        infringement={infringement}
+                                      />
+                                    </div>
+                                    <Textarea
+                                      id={`violationSanctionNotes_${rowKey}`}
+                                      label={t(
+                                        'forms.foreign_violation.sanctionNotes',
+                                      )}
+                                      value={violation.sanctionNotes ?? ''}
+                                      placeholder={
+                                        readOnly
+                                          ? undefined
+                                          : t('common.enterNotesPlaceholder')
+                                      }
+                                      maxHeight="6rem"
+                                      onChange={(v) =>
+                                        setFieldValue(
+                                          'violations',
+                                          violationEntries.map((entry) =>
+                                            entry === violation
+                                              ? { ...entry, sanctionNotes: v }
+                                              : entry,
+                                          ),
+                                        )
+                                      }
+                                      className="mb-1"
+                                      disabled={readOnly}
+                                    />
+                                    <ChoiceGroup
+                                      id={`violationMeasure_${rowKey}`}
+                                      name={`violationMeasure_${rowKey}`}
+                                      inputType="checkbox"
+                                      label={t(
+                                        'forms.foreign_violation.recommendedMeasureCode',
+                                      )}
+                                      value={effectiveRecommendedMeasures(
+                                        violation,
+                                      )}
+                                      items={recommendedMeasureOptions.map(
+                                        (opt) => ({
+                                          id: `violationMeasure_${rowKey}_${opt.value}`,
+                                          label: t(opt.labelKey),
+                                          value: opt.value,
+                                          disabled: readOnly,
+                                        }),
+                                      )}
+                                      onChange={(val) => {
+                                        if (readOnly) return;
+                                        const next = (
+                                          Array.isArray(val) ? val : [val]
+                                        ).filter(
+                                          (x): x is string =>
+                                            typeof x === 'string',
+                                        );
+                                        const current =
+                                          effectiveRecommendedMeasures(
+                                            violation,
+                                          );
+                                        const added = next.filter(
+                                          (x) => !current.includes(x),
+                                        );
+                                        const newVal =
+                                          added[added.length - 1] ??
+                                          next[next.length - 1] ??
+                                          'PUUDUVAD';
+                                        setFieldValue(
+                                          'violations',
+                                          violationEntries.map((v) =>
+                                            v === violation
+                                              ? {
+                                                  ...v,
+                                                  recommendedMeasureCode:
+                                                    newVal,
+                                                }
+                                              : v,
+                                          ),
+                                        );
+                                      }}
+                                    />
+                                    <NcrPenaltiesRequestedHint
+                                      infringement={infringement}
+                                    />
+                                  </div>
                                 );
-                              }}
-                            />
-                            <NcrPenaltiesRequestedHint
-                              infringement={infringement}
-                            />
-                          </div>
-                        );
-                      })}
+                              })}
+                            </div>
+                          );
+                        })}
+                      </div>
                     </div>
                   );
                 })}

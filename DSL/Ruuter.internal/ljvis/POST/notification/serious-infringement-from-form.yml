@@ -1,0 +1,174 @@
+declaration:
+  internal: false
+  returns: []
+  version: "1.0"
+  description: >-
+    Sisemine teavitus "Saabus teade Eestis avastatud raske rikkumise kohta" (liik
+    serious_infringement) avalikustatud kontrollvormilt. Kutsuja annab ainult vormi
+    tüübi ja võtme, andmed loeb teenus ise. Kutsuvad e-toimiku cron'id, mis
+    avalikustavad vormi SQL-is ega läbi edit/publish.yml-i, ning ADR-vormi
+    avalikustamine ja avalikustatud ADR-vormi uuesti salvestamine.
+    Ei tee midagi, kui vorm ei ole avalikustatud või sellel ei ole MSI/VSI/SI/MI
+    rikkumist; kontrolli tulemus (nt hoiatus) ei loe. event_key on sama mis käsitsi
+    avalikustamisel, seega ühe vormiversiooni kohta tekib üks teavitus.
+    Best-effort: tagastab alati {"ok":true}.
+  namespace: notification
+  allowlist:
+    body:
+      - field: entity_type
+        type: string
+      - field: entity_id
+        type: string
+      - field: created_by
+        type: string
+
+extractInputs:
+  assign:
+    entity_type: "${incoming.body.entity_type || ''}"
+    entity_id: "${incoming.body.entity_id || ''}"
+    created_by: "${incoming.body.created_by || 'system'}"
+    form_path: >-
+      ${({
+        tram_control_card: 'tram-card',
+        drive_rest_driver_form: 'drive-rest-form/driver',
+        drive_rest_teammate_form: 'drive-rest-form/teammate',
+        vehicle_technical: 'vehicle-technical',
+        trailer_technical: 'trailer-technical',
+        adr_form: 'adr-form'
+      })[incoming.body.entity_type || ''] || ''}
+    event_prefix: >-
+      ${({
+        tram_control_card: 'tram-control-card',
+        drive_rest_driver_form: 'drive-rest-driver',
+        drive_rest_teammate_form: 'drive-rest-teammate'
+      })[incoming.body.entity_type || ''] || incoming.body.entity_type || ''}
+    company_name: ""
+    vehicle_reg_nr: ""
+  next: checkInputs
+
+checkInputs:
+  switch:
+    - condition: ${entity_id === '' || form_path === ''}
+      next: returnResult
+  next: getForm
+
+getForm:
+  call: http.post
+  args:
+    url: "[#LJVIS_RESQL]/control-forms/${form_path}/get"
+    headers:
+      Authorization: "Bearer [#RESQL_INTER_SERVICE_TOKEN]"
+      x-internal-service-token: "[#INTERNAL_COMMUNICATION_KEY]"
+      type: json
+    body:
+      id: ${entity_id}
+  result: formRes
+  error: returnResult
+  next: checkFound
+
+# Cron kutsub teenust iga kandidaadi kohta, ka siis, kui otsust ei leitud.
+checkFound:
+  switch:
+    - condition: ${!Array.isArray(formRes.response.body) || formRes.response.body.length !== 1 || formRes.response.body[0].status !== 'published'}
+      next: returnResult
+  next: extractForm
+
+# ADR-vormil võetakse koodid ainult rikkumiskirjetest (reg2016403Code), sest punktide
+# vabatekstis (märkused) võib rikkumise kood olla mainitud ilma, et seda oleks tuvastatud.
+extractForm:
+  assign:
+    form: ${formRes.response.body[0]}
+    company_name: "${('' + (formRes.response.body[0].companyName || '')).trim()}"
+    vehicle_reg_nr: "${('' + (formRes.response.body[0].vehicleRegNr || '')).trim()}"
+    trailer_reg_nr: "${('' + (formRes.response.body[0].trailerRegNr || '')).trim()}"
+    compound_form_key: "${formRes.response.body[0].compoundFormKey != null ? String(formRes.response.body[0].compoundFormKey) : ''}"
+    form_version: "${formRes.response.body[0].version != null ? String(formRes.response.body[0].version) : ''}"
+    violations_text: >-
+      ${(() => {
+        var f = formRes.response.body[0];
+        var text = function(x) { return x == null ? '' : (typeof x === 'string' ? x : JSON.stringify(x)); };
+        if (incoming.body.entity_type !== 'adr_form') {
+          return [f.violations, f.violations5612006, f.violations1652014, f.violations200215,
+            f.violations5932008, f.violations20201057, f.cabotageViolations, f.erruPoints].map(text).join(' ');
+        }
+        var codes = [];
+        [f.infringements, f.otherInfringements].forEach(function(list) {
+          var entries = [];
+          try { entries = JSON.parse(text(list) || '[]'); } catch (e) {}
+          (Array.isArray(entries) ? entries : []).forEach(function(entry) {
+            if (!entry || entry.inspectionStatus !== 'NC') return;
+            (entry.records || []).forEach(function(r) { if (r && r.reg2016403Code) codes.push(String(r.reg2016403Code)); });
+          });
+        });
+        return codes.join(' ');
+      })()}
+  next: checkSerious
+
+# Sama tingimus mis drive-rest-form ja tram-card edit/publish.yml-is.
+checkSerious:
+  switch:
+    - condition: >-
+        ${/(^|[^A-Z])(MSI|VSI|SI|MI)[ _-]*[0-9]/.test(violations_text) || /"severityCode"\s*:\s*"(MSI|VSI|SI|MI)"/.test(violations_text)}
+      next: checkLoadCompound
+  next: returnResult
+
+checkLoadCompound:
+  switch:
+    - condition: ${compound_form_key !== ''}
+      next: getCompoundForm
+  next: buildBody
+
+getCompoundForm:
+  call: http.post
+  args:
+    url: "[#LJVIS_RESQL]/control-forms/compound-form/get"
+    headers:
+      Authorization: "Bearer [#RESQL_INTER_SERVICE_TOKEN]"
+      x-internal-service-token: "[#INTERNAL_COMMUNICATION_KEY]"
+      type: json
+    body:
+      id: ${compound_form_key}
+  result: compoundRes
+  error: buildBody
+  next: applyCompound
+
+applyCompound:
+  assign:
+    company_name: "${company_name || (compoundRes.response.body && compoundRes.response.body[0] && ('' + (compoundRes.response.body[0].companyName || '')).trim()) || ''}"
+    vehicle_reg_nr: "${vehicle_reg_nr || (compoundRes.response.body && compoundRes.response.body[0] && ('' + (compoundRes.response.body[0].vehicleRegNr || '')).trim()) || ''}"
+  next: buildBody
+
+# Teavituse teine rida on sama mis käsitsi avalikustamisel.
+buildBody:
+  assign:
+    body_line: >-
+      ${entity_type === 'drive_rest_driver_form' || entity_type === 'drive_rest_teammate_form'
+        ? 'Koondvormi võti: ' + compound_form_key
+        : entity_type === 'trailer_technical'
+          ? (trailer_reg_nr ? 'Haagis: ' + trailer_reg_nr : '')
+          : 'Sõiduk: ' + vehicle_reg_nr}
+  next: createNotification
+
+createNotification:
+  call: http.post
+  args:
+    url: "[#LJVIS_RUUTER_INTERNAL]/notification/create"
+    headers:
+      x-internal-service-token: "[#INTERNAL_COMMUNICATION_KEY]"
+      type: json
+    body:
+      type: "serious_infringement"
+      required_permission: "rsi.read"
+      related_entity_type: ${entity_type}
+      related_entity_id: ${entity_id}
+      event_key: "${event_prefix + ':' + entity_id + ':' + form_version + ':serious'}"
+      title_et: "${'Saabus teade Eestis avastatud raske rikkumise kohta vedaja „' + company_name + '“ kontrollimisel'}"
+      body_et: ${body_line}
+      created_by: ${created_by}
+  result: notifRes
+  error: returnResult
+  next: returnResult
+
+returnResult:
+  return: '{"ok":true}'
+  next: end
