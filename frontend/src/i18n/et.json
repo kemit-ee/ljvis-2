@@ -2515,6 +2515,8 @@
         "workflowIdMissing": "Saabunud teatel puudub workflowId, seetõttu ei saa vastust saata.",
         "createVr": "Loo välisriigis teostatud autoveoalase kontrolli kontrollkaart",
         "openVr": "Ava välisriigis teostatud autoveoalase kontrolli kontrollkaart",
+        "createVrNewWindow": "Loo kontrollkaart ja ava see uues aknas",
+        "openVrNewWindow": "Ava kontrollkaart uues aknas",
         "createVrFailed": "Välisriigis teostatud autoveoalase kontrolli kontrollkaardi loomine ebaõnnestus",
         "eventDate": "Kuupäev",
         "responsePenaltyIdentifier": "Määratud karistuse tunnus",

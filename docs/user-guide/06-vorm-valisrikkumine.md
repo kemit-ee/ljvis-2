@@ -41,6 +41,10 @@ ja riik, tegevusloa number, kergemate rikkumiste arv ning rasked rikkumised koos
 karistustega. Ühest teatest saab luua ühe kaardi: hiljem on teate juures selle asemel
 nupp **„Ava välisriigis teostatud autoveoalase kontrolli kontrollkaart"**.
 
+Et teade ja kaart oleksid korraga nähtavad, klõpsake nupu kõrval olevat väikest
+ikooninuppu: kaart luuakse või avatakse uues aknas ning teade jääb lahti. Kui brauser
+uue akna avamise blokeerib, luuakse kaart ikkagi ja see avaneb samas aknas.
+
 ### Teate andmed väljade all
 
 Väljade all on väikeses hallis kirjas teates olnud algne väärtus („NCR: …"). Esimese

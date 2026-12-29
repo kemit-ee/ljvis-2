@@ -235,6 +235,46 @@ describe('NcrFormPage', () => {
     expect(screen.getByTestId('where').textContent).toBe('/control-forms/foreign-violation/5');
   });
 
+  it('opens the linked violation form in a new window and stays on the notice', () => {
+    const open = vi.spyOn(window, 'open').mockReturnValue(null);
+    setCase(snap({ direction: 'incoming', status: 'answer_drafted', linkedForeignViolationFormKey: 5 }));
+    page();
+    fireEvent.click(screen.getByRole('button', { name: 'erru.ncr.form.openVrNewWindow' }));
+    expect(open).toHaveBeenCalledWith('/control-forms/foreign-violation/5', '_blank', 'noopener');
+    expect(screen.queryByTestId('where')).toBeNull();
+    open.mockRestore();
+  });
+
+  it('creates the violation form in a new window; closes the window when creation fails', async () => {
+    const win = { opener: window, close: vi.fn(), location: { replace: vi.fn() } };
+    const open = vi.spyOn(window, 'open').mockReturnValue(win as never);
+    const reload = setCase(snap({ direction: 'incoming', status: 'answer_drafted' }));
+    mocks.createVrFormFromNcr.mockResolvedValueOnce([{ id: 77 }]).mockRejectedValueOnce(new Error('x'));
+    page();
+    const button = () => screen.getByRole('button', { name: 'erru.ncr.form.createVrNewWindow' });
+    await act(async () => fireEvent.click(button()));
+    expect(win.location.replace).toHaveBeenCalledWith('/control-forms/foreign-violation/77');
+    expect(win.opener).toBeNull();
+    expect(reload).toHaveBeenCalled();
+    expect(screen.queryByTestId('where')).toBeNull();
+    await act(async () => fireEvent.click(button()));
+    expect(win.close).toHaveBeenCalledTimes(1);
+    expect(await screen.findByText('erru.ncr.form.createVrFailed')).toBeTruthy();
+    open.mockRestore();
+  });
+
+  it('falls back to the same window when the browser blocks the new one', async () => {
+    const open = vi.spyOn(window, 'open').mockReturnValue(null);
+    setCase(snap({ direction: 'incoming', status: 'answer_drafted' }));
+    mocks.createVrFormFromNcr.mockResolvedValue([{ id: 77 }]);
+    page();
+    await act(async () =>
+      fireEvent.click(screen.getByRole('button', { name: 'erru.ncr.form.createVrNewWindow' })),
+    );
+    expect(screen.getByTestId('where').textContent).toBe('/control-forms/foreign-violation/77');
+    open.mockRestore();
+  });
+
   it('offers the same violation form actions on a read-only answered case', async () => {
     mocks.permissions = ['ncr.read', 'foreign_violation_form.write'];
     setCase(snap({ direction: 'incoming', status: 'responded' }));

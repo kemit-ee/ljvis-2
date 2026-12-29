@@ -2484,6 +2484,8 @@
         "workflowIdMissing": "The incoming message has no workflowId, so the response cannot be sent.",
         "createVr": "Create foreign country inspection report",
         "openVr": "Open foreign country inspection report",
+        "createVrNewWindow": "Create the report and open it in a new window",
+        "openVrNewWindow": "Open the report in a new window",
         "createVrFailed": "Creating the foreign country inspection report failed",
         "eventDate": "Date",
         "responsePenaltyIdentifier": "Imposed penalty identifier",

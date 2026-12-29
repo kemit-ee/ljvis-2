@@ -96,6 +96,8 @@ nav[aria-label='Main navigation'] {
 .page-actions-buttons {
   display: flex;
   gap: 0.5rem;
+  flex-wrap: wrap;
+  justify-content: flex-end;
 }
 
 .cell-center {
