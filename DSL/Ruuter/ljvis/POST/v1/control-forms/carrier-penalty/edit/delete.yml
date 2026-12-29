@@ -3,7 +3,7 @@ declaration:
   returns: []
   version: "1.0"
   description: >-
-    Kustutab vedaja karistamise vormi (lisab oleku deleted). Nõuab õigust control_form.delete.
+    Kustutab juriidilise isiku rikkumise vormi (lisab oleku deleted). Nõuab õigust control_form.delete.
   namespace: control-forms
   allowlist:
     body:

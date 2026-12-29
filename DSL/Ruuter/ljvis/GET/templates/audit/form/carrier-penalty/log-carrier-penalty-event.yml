@@ -3,7 +3,7 @@ declaration:
   returns: []
   version: "1.0"
   description: >-
-    Auditikirje vedaja karistamise vormi sündmusele. action on create, update, view, confirm või publish.
+    Auditikirje juriidilise isiku rikkumise vormi sündmusele. action on create, update, view, confirm või publish.
     Karistatud isiku isikukood läheb ainult kirje sisusse (logContent), mitte vabateksti kirjeldusse.
   namespace: service
   strict: true
@@ -29,7 +29,7 @@ declaration:
 
 buildAudit:
   assign:
-    description: "${(({'create': 'Vedaja karistamise vorm loodud', 'update': 'Vedaja karistamise vorm muudetud', 'view': 'Vedaja karistamise vorm vaadatud', 'confirm': 'Vedaja karistamise vorm kinnitatud', 'publish': 'Vedaja karistamise vorm avalikustatud'})[incoming.body.action] || 'Vedaja karistamise vorm') + ', vormi number=' + incoming.body.form_number + (incoming.body.version ? '/' + incoming.body.version : '')}"
+    description: "${(({'create': 'Juriidilise isiku rikkumise vorm loodud', 'update': 'Juriidilise isiku rikkumise vorm muudetud', 'view': 'Juriidilise isiku rikkumise vorm vaadatud', 'confirm': 'Juriidilise isiku rikkumise vorm kinnitatud', 'publish': 'Juriidilise isiku rikkumise vorm avalikustatud'})[incoming.body.action] || 'Juriidilise isiku rikkumise vorm') + ', vormi number=' + incoming.body.form_number + (incoming.body.version ? '/' + incoming.body.version : '')}"
     log_content: "${JSON.stringify(Object.assign({ formKey: incoming.body.form_key || null, formNumber: incoming.body.form_number || null, punishedPersonIdCode: incoming.body.punished_person_id_code || null }, incoming.body.changed_fields ? { changedFields: JSON.parse(incoming.body.changed_fields) } : {}))}"
   next: logAuditEvent
 

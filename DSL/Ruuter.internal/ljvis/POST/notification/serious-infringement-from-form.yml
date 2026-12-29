@@ -7,7 +7,7 @@ declaration:
     serious_infringement) avalikustatud kontrollvormilt. Kutsuja annab ainult vormi
     tüübi ja võtme, andmed loeb teenus ise. Kutsuvad e-toimiku cron'id, mis
     avalikustavad vormi SQL-is ega läbi edit/publish.yml-i, ning ADR-vormi ja
-    vedaja karistamise vormi avalikustamine ja avalikustatud vormi uuesti
+    juriidilise isiku rikkumise vormi avalikustamine ja avalikustatud vormi uuesti
     salvestamine.
     Ei tee midagi, kui vorm ei ole avalikustatud või sellel ei ole MSI/VSI/SI/MI
     rikkumist; kontrolli tulemus (nt hoiatus) ei loe. event_key on sama mis käsitsi

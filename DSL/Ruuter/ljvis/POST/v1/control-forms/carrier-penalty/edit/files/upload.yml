@@ -3,7 +3,7 @@ declaration:
   returns: []
 
   version: "1.0"
-  description: "Upload a file attachment for a carrier penalty form"
+  description: "Upload a file attachment for a legal person violation form"
   namespace: control-forms
   allowlist:
     body:

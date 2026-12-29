@@ -4,7 +4,7 @@ declaration:
 
   version: "1.0"
   description: >-
-    Kinnitatud vedaja karistamise vormide otsuste päring e-toimikust (AnnaIsikuKvalifikatsioonid).
+    Kinnitatud juriidilise isiku rikkumise vormide otsuste päring e-toimikust (AnnaIsikuKvalifikatsioonid).
     Jõustunud otsuse korral kirjutatakse otsus vormile ja vorm avalikustatakse. Ainult füüsilise isiku
     vormid: päringul ei ole registrikoodi välja, seega juriidilise isiku otsus sisestatakse käsitsi.
     Kutsub CronManager (DSL/CronManager/etoimik-carrier-penalty-decision-sync.yaml) ja haldur

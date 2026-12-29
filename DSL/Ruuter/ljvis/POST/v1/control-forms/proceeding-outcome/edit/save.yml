@@ -133,7 +133,7 @@ saveAdr:
   result: saveRes
   next: checkSaved
 
-# Karistusregistri õigus üksi ei anna ligipääsu vedaja karistamise vormile.
+# Karistusregistri õigus üksi ei anna ligipääsu juriidilise isiku rikkumise vormile.
 checkCarrierPenaltyAccess:
   template: "templates/form/check-read-access"
   requestType: GET

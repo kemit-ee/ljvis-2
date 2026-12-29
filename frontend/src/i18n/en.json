@@ -1243,7 +1243,7 @@
       "blockTitle": "Categories of driver posting requirement violations under Directive (EU) 2020/1057"
     },
     "tram_control_card_form": "Transport Administration inspection card",
-    "carrier_penalty_form": "Carrier penalty form",
+    "carrier_penalty_form": "Legal person violation form",
     "carrier_penalty": {
       "compoundSection": "Related inspection",
       "compoundFormNumber": "Inspection card number",
@@ -1829,8 +1829,8 @@
           "description": "Fetches enforced decisions from e-Toimik for vehicle and trailer technical check forms."
         },
         "etoimik-carrier-penalty-decision-sync": {
-          "title": "e-Toimik sync: carrier penalty form",
-          "description": "Fetches enforced decisions from e-Toimik for carrier penalty forms where the punished party is a natural person."
+          "title": "e-Toimik sync: legal person violation form",
+          "description": "Fetches enforced decisions from e-Toimik for legal person violation forms where the punished party is a natural person."
         }
       }
     },
@@ -1873,7 +1873,7 @@
       "sp_driver_form": "Driver's driving and rest time control form",
       "sp_teammate_form": "Team member driving and rest time inspection form",
       "tram_control_card": "Transport Administration control card",
-      "carrier_penalty_form": "Carrier penalty form"
+      "carrier_penalty_form": "Legal person violation form"
     }
   },
   "etoimik": {
@@ -2484,6 +2484,8 @@
         "workflowIdMissing": "The incoming message has no workflowId, so the response cannot be sent.",
         "createVr": "Create foreign country inspection report",
         "openVr": "Open foreign country inspection report",
+        "createVrNewWindow": "Create the report and open it in a new window",
+        "openVrNewWindow": "Open the report in a new window",
         "createVrFailed": "Creating the foreign country inspection report failed",
         "eventDate": "Date",
         "responsePenaltyIdentifier": "Imposed penalty identifier",
@@ -2683,7 +2685,7 @@
       "adr": "Dangerous goods transport",
       "kv": "Transport interruption",
       "tramControlCard": "Transport Administration inspection card",
-      "carrierPenalty": "Carrier penalty form"
+      "carrierPenalty": "Legal person violation form"
     },
     "status": {
       "saved": "Saved",
@@ -2783,7 +2785,7 @@
     "nuCreate": "New NU unfitness notification",
     "nuDetail": "NU unfitness notification",
     "tramControlCard": "Transport Administration inspection card",
-    "carrierPenaltyForm": "Carrier penalty form",
+    "carrierPenaltyForm": "Legal person violation form",
     "notificationTemplateMappingDetail": "Postkast template"
   }
 }

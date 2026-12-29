@@ -5,7 +5,7 @@ description: 'LJVIS2-37 officer dashboard aggregate. Returns unfinished (compoun
   or the caller''s whole organisation (scope=organisation, inspector_organisation_id / org-scoped standalone
   forms = :actor_org_id). Deadline rule (LJVIS2-37 AC): expedited (expedited/KIIR) = +15 days, general (general/YLD) =
   +45 days, both from the control_date (koondvorm or TRAM control card) or from the
-  proceeding start date (carrier penalty form); overdue from the deadline day
+  proceeding start date (legal person violation form); overdue from the deadline day
   itself, Europe/Tallinn calendar. Mirrors the CTE shape of forms.form_search (20260831120000) without touching that shared
   view.'
 namespace: dashboard
@@ -257,8 +257,8 @@ deadline_src AS (
            jsonb_array_elements(cp.sub_forms) AS sf
     FROM compound_progress cp
 ),
--- Alamvormid (kuupäev koondvormilt), TRAM kontrollkaart (oma kuupäev, koondvormi pole) ja vedaja
--- karistamise vorm (tähtaeg menetluse alustamise kuupäevast).
+-- Alamvormid (kuupäev koondvormilt), TRAM kontrollkaart (oma kuupäev, koondvormi pole) ja juriidilise isiku
+-- rikkumise vorm (tähtaeg menetluse alustamise kuupäevast).
 open_proceedings AS (
     SELECT
         ds.compound_form_key, ds.form_number, ds.sf->>'formType' AS form_type,

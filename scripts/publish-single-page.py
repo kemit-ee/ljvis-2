@@ -55,7 +55,7 @@ USER_GUIDE_FILES = [
     "user-guide/11-vorm-adr.md",
     "user-guide/12-vorm-hea-maine.md",
     "user-guide/13-vorm-soidu-puhkeaeg.md",
-    "user-guide/24-vorm-vedaja-karistamine.md",
+    "user-guide/24-vorm-juriidilise-isiku-rikkumine.md",
     "user-guide/21-erru-rsi.md",
     "user-guide/22-erru-ncr.md",
     "user-guide/23-erru-nu.md",

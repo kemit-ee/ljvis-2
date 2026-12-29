@@ -1,6 +1,6 @@
 /*
 description: >-
-  Vedaja karistamise vormi esimene salvestamine. Vormi number on vk-AAAA-NNNNN.
+  Juriidilise isiku rikkumise vormi esimene salvestamine. Vormi number on vk-AAAA-NNNNN.
 namespace: control-forms
 params:
   status: { type: string, required: true }

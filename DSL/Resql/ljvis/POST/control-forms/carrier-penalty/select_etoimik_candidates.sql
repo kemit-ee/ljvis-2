@@ -1,6 +1,6 @@
 /*
 description: >-
-  Kinnitatud vedaja karistamise vormid, mille otsust e-toimikust küsida: menetluse number ja füüsilise
+  Kinnitatud juriidilise isiku rikkumise vormid, mille otsust e-toimikust küsida: menetluse number ja füüsilise
   isiku tuvastus (isikukood või ees- ja perekonnanimi koos sünniajaga) on olemas, otsust veel ei ole.
   Juriidilise isiku vormid jäävad välja, sest päringul AnnaIsikuKvalifikatsioonid ei ole registrikoodi välja.
 namespace: control-forms

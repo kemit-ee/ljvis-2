@@ -1,6 +1,6 @@
 /*
 description: >-
-  Lisab vedaja karistamise vormile uue snapshot-rea. Versioon tõuseb ainult siis, kui lukustatud
+  Lisab juriidilise isiku rikkumise vormile uue snapshot-rea. Versioon tõuseb ainult siis, kui lukustatud
   (kinnitatud või avalikustatud) vorm salvestatakse uuesti samas olekus. Otsus ja lõpetamise alus kantakse
   eelmiselt realt edasi. 0 rida = vormi on vahepeal muudetud (expected_revision ei klapi).
 namespace: control-forms

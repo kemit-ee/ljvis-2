@@ -8,6 +8,7 @@ import { useNcrResponseForm } from './useNcrResponseForm';
 import { NcrRequestFields } from '../../components/Ncr/NcrRequestFields';
 import { ErruStatusBadge } from '../../components/shared/ErruStatusBadge';
 import { NcrResponseFields } from '../../components/Ncr/NcrResponseFields';
+import { VrCardActions } from '../../components/Ncr/VrCardActions';
 import { DetailRow } from '../../components/shared/DetailRow';
 import {
   isNcrRequestEditable,
@@ -96,18 +97,27 @@ export function NcrFormPage() {
     }
   };
 
-  const doCreateVr = async () => {
+  const doCreateVr = async (inNewWindow: boolean) => {
     setCreateVrError(null);
     setCreatingVr(true);
+    // Aken avatakse kohe kliki ajal: pärast päringu ootamist blokeeriks brauser selle.
+    const newWindow = inNewWindow ? window.open('', '_blank') : null;
     try {
       const res = await createVrFormFromNcr(current.businessCaseId);
       const newId = res?.[0]?.id;
-      if (newId) {
+      if (!newId) {
+        newWindow?.close();
+      } else if (newWindow) {
+        newWindow.opener = null;
+        newWindow.location.replace(`/control-forms/foreign-violation/${newId}`);
+        await reload();
+      } else {
         navigate(`/control-forms/foreign-violation/${newId}`, {
           state: { justCreated: true },
         });
       }
     } catch (e) {
+      newWindow?.close();
       setCreateVrError(t('erru.ncr.form.createVrFailed'));
       console.error('Create VR from NCR failed', e);
     } finally {
@@ -131,6 +141,14 @@ export function NcrFormPage() {
       setSending(false);
     }
   };
+
+  const vrCardActions = canCreateVr && isInbound && (
+    <VrCardActions
+      formKey={current.linkedForeignViolationFormKey}
+      creating={creatingVr}
+      onCreate={doCreateVr}
+    />
+  );
 
   const incomingRequestBlock = (
     <Card className="mt-05">
@@ -449,36 +467,7 @@ export function NcrFormPage() {
                     {t('erru.ncr.form.sendResponse')}
                   </Button>
                 )}
-                {current.status === 'answer_drafted' &&
-                  canCreateVr &&
-                  isInbound &&
-                  !current.linkedForeignViolationFormKey && (
-                    <Button
-                      type="button"
-                      visualType="secondary"
-                      iconLeft="add"
-                      onClick={doCreateVr}
-                      disabled={creatingVr}
-                    >
-                      {t('erru.ncr.form.createVr')}
-                    </Button>
-                  )}
-                {current.status === 'answer_drafted' &&
-                  canCreateVr &&
-                  isInbound &&
-                  current.linkedForeignViolationFormKey && (
-                    <Button
-                      type="button"
-                      visualType="secondary"
-                      onClick={() =>
-                        navigate(
-                          `/control-forms/foreign-violation/${current.linkedForeignViolationFormKey}`,
-                        )
-                      }
-                    >
-                      {t('erru.ncr.form.openVr')}
-                    </Button>
-                  )}
+                {current.status === 'answer_drafted' && vrCardActions}
               </div>
             </div>
           </form>
@@ -689,30 +678,7 @@ export function NcrFormPage() {
                   {t('erru.ncr.form.sendResponse')}
                 </Button>
               )}
-              {canCreateVr && isInbound && !current.linkedForeignViolationFormKey && (
-                <Button
-                  type="button"
-                  visualType="secondary"
-                  iconLeft="add"
-                  onClick={doCreateVr}
-                  disabled={creatingVr}
-                >
-                  {t('erru.ncr.form.createVr')}
-                </Button>
-              )}
-              {canCreateVr && isInbound && current.linkedForeignViolationFormKey && (
-                <Button
-                  type="button"
-                  visualType="secondary"
-                  onClick={() =>
-                    navigate(
-                      `/control-forms/foreign-violation/${current.linkedForeignViolationFormKey}`,
-                    )
-                  }
-                >
-                  {t('erru.ncr.form.openVr')}
-                </Button>
-              )}
+              {vrCardActions}
             </div>
           </div>
         </>

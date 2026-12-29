@@ -16,7 +16,7 @@ export function useCarrierPenaltyFormDetail(id: string | undefined) {
       const result = await getCarrierPenaltyForm(Number(id));
       setForm(result);
     } catch (e) {
-      console.error('Failed to load carrier penalty form', e);
+      console.error('Failed to load legal person violation form', e);
     } finally {
       setLoading(false);
       isFetching.current = false;

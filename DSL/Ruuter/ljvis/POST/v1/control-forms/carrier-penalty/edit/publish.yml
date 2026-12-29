@@ -3,7 +3,7 @@ declaration:
   returns: []
   version: "1.0"
   description: >-
-    Avalikustab kinnitatud vedaja karistamise vormi. Andmed võetakse andmebaasist, klient annab ainult id.
+    Avalikustab kinnitatud juriidilise isiku rikkumise vormi. Andmed võetakse andmebaasist, klient annab ainult id.
     Kui vormil on menetluse number, peab otsus või lõpetamise alus olema sisestatud ja kasutajal
     õigus control_form.punishment_register. Riskiskoori see vorm ei mõjuta.
   namespace: control-forms

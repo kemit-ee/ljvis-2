@@ -1,6 +1,6 @@
 /*
 description: >-
-  Kustutab vedaja karistamise vormi: lisab uusimast reast koopia olekuga deleted, ajalugu jääb alles.
+  Kustutab juriidilise isiku rikkumise vormi: lisab uusimast reast koopia olekuga deleted, ajalugu jääb alles.
 namespace: control-forms
 params:
   key: { type: integer, required: true }

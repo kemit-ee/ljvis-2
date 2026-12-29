@@ -31,7 +31,7 @@ const JOBS = [
   },
   {
     key: 'etoimik-carrier-penalty-decision-sync',
-    title: 'E-toimiku sünkroonimine: vedaja karistamise vorm',
+    title: 'E-toimiku sünkroonimine: juriidilise isiku rikkumise vorm',
   },
 ] as const;
 

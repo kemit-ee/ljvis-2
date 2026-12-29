@@ -4,11 +4,15 @@
 
 ## 2026-12-29
 
+### NCR-teade: välisriigi rikkumise kontrollkaart avaneb ka uues aknas
+
+- Saabunud NCR-teatel on kontrollkaardi loomise ja avamise nupu kõrval väike ikooninupp, mis avab kaardi uues aknas. Teade jääb lahti, nii et andmeid saab kõrvuti võrrelda.
+
 ### Salvestamise viga on nüüd välja juures näha
 
 - Kui süsteem lükkab vormi salvestamise või kinnitamise tagasi, näidatakse põhjust vigase välja juures. Seni jäi selline viga kõigil kontrollvormidel kuvamata.
 
-### Uus vorm: vedaja karistamise vorm
+### Uus vorm: juriidilise isiku rikkumise vorm
 
 - PPA saab uuel vormil kirja panna juriidilise isiku, veokorraldusjuhi või tegevjuhi karistamise veondusreeglite rikkumise eest. Ühel vormil on üks karistatav.
 - Vormi saab täita iseseisvalt või koondkontrollkaardi numbri järgi: vedaja, sõiduk, kontrolli kuupäev ning juhi ja meeskonnaliikme sõidu- ja puhkeaja rikkumised täidetakse ette.

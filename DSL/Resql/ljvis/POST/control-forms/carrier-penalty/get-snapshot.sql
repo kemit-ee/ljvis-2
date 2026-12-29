@@ -1,6 +1,6 @@
 /*
 description: >-
-  Vedaja karistamise vormi üks versioonirida. id on rea primaarvõti, form_key vormi võti.
+  Juriidilise isiku rikkumise vormi üks versioonirida. id on rea primaarvõti, form_key vormi võti.
 namespace: control-forms
 params:
   id: { type: integer, required: true }

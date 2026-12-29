@@ -112,7 +112,7 @@ WITH f AS (
     SELECT fs.form_type, fs.form_key, fs.main_date, fs.created_at
     FROM forms.form_search fs
     WHERE
-    -- Vedaja karistamise vormi näeb igas olekus ainult selle vormi lugemisõigusega kasutaja.
+    -- Juriidilise isiku rikkumise vormi näeb igas olekus ainult selle vormi lugemisõigusega kasutaja.
     (fs.form_type <> 'carrier_penalty' OR fs.form_type = ANY (string_to_array(COALESCE(:allowed_types, ''), ',')))
     AND (fs.status = 'published'
      OR (COALESCE(:actor_code, '') <> '' AND fs.created_by = :actor_code)

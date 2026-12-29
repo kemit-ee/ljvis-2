@@ -3,7 +3,7 @@ declaration:
   returns: []
   version: "1.0"
   description: >-
-    Loob või muudab vedaja karistamise vormi. Olek ja versioon tulevad serverist. Kinnitatud või
+    Loob või muudab juriidilise isiku rikkumise vormi. Olek ja versioon tulevad serverist. Kinnitatud või
     avalikustatud vormi muutmine nõuab õigust control_form.edit_locked. Riskiskoori see vorm ei mõjuta.
   namespace: control-forms
   allowlist:

@@ -1,6 +1,6 @@
 /*
 description: >-
-  Karistusregistri kasutaja sisestab kinnitatud vedaja karistamise vormile menetluse tulemuse.
+  Karistusregistri kasutaja sisestab kinnitatud juriidilise isiku rikkumise vormile menetluse tulemuse.
   Lisab uue snapshot-rea; olek, versioon ja muud väljad kantakse edasi.
 namespace: control-forms
 params:
