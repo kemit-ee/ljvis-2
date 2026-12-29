@@ -349,7 +349,8 @@ export function CompoundFormPage() {
     !!user?.firstname &&
     normName(form.inspectorFirstName) === normName(user.firstname) &&
     normName(form.inspectorLastName) === normName(user.lastname) &&
-    String(form.inspectorOrganisationId ?? '') === String(user.organisationid ?? '');
+    !!user.organisationcode &&
+    String(form.inspectorOrganisationId ?? '') === user.organisationcode;
   const canReopenOwn = (f: { status?: string; createdBy?: string } | null | undefined, perm: string) =>
     !!f &&
     f.status === 'confirmed' &&

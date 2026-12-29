@@ -282,7 +282,7 @@ getCompoundForInspector:
 extractInspector:
   assign:
     is_creator: "${current_created_by !== '' && current_created_by === (u.personalcode || '')}"
-    is_inspector: "${inspectorCompoundRes.response != null && inspectorCompoundRes.response.body != null && inspectorCompoundRes.response.body[0] != null && String(inspectorCompoundRes.response.body[0].inspectorFirstName || '').trim().toUpperCase() === String(u.firstname || '').trim().toUpperCase() && String(inspectorCompoundRes.response.body[0].inspectorLastName || '').trim().toUpperCase() === String(u.lastname || '').trim().toUpperCase() && String(inspectorCompoundRes.response.body[0].inspectorOrganisationId || '') === String(u.organisationid || '') && String(u.firstname || '').trim() !== ''}"
+    is_inspector: "${inspectorCompoundRes.response != null && inspectorCompoundRes.response.body != null && inspectorCompoundRes.response.body[0] != null && String(inspectorCompoundRes.response.body[0].inspectorFirstName || '').trim().toUpperCase() === String(u.firstname || '').trim().toUpperCase() && String(inspectorCompoundRes.response.body[0].inspectorLastName || '').trim().toUpperCase() === String(u.lastname || '').trim().toUpperCase() && String(inspectorCompoundRes.response.body[0].inspectorOrganisationId || '') === String(u.organisationcode || '') && String(u.organisationcode || '') !== '' && String(u.firstname || '').trim() !== ''}"
   next: checkFormNotLocked
 
 checkFormNotLocked:
