@@ -1,0 +1,47 @@
+declaration:
+  internal: false
+  returns: []
+  version: "1.0"
+  description: >-
+    Auditikirje vedaja karistamise vormi sündmusele. action on create, update, view, confirm või publish.
+    Karistatud isiku isikukood läheb ainult kirje sisusse (logContent), mitte vabateksti kirjeldusse.
+  namespace: service
+  strict: true
+  allowlist:
+    body:
+      - field: action
+        type: string
+      - field: form_key
+        type: string
+      - field: form_number
+        type: string
+      - field: version
+        type: string
+      - field: punished_person_id_code
+        type: string
+      - field: changed_fields
+        type: string
+    headers:
+      - field: cookie
+        type: string
+      - field: content-type
+        type: string
+
+buildAudit:
+  assign:
+    description: "${(({'create': 'Vedaja karistamise vorm loodud', 'update': 'Vedaja karistamise vorm muudetud', 'view': 'Vedaja karistamise vorm vaadatud', 'confirm': 'Vedaja karistamise vorm kinnitatud', 'publish': 'Vedaja karistamise vorm avalikustatud'})[incoming.body.action] || 'Vedaja karistamise vorm') + ', vormi number=' + incoming.body.form_number + (incoming.body.version ? '/' + incoming.body.version : '')}"
+    log_content: "${JSON.stringify(Object.assign({ formKey: incoming.body.form_key || null, formNumber: incoming.body.form_number || null, punishedPersonIdCode: incoming.body.punished_person_id_code || null }, incoming.body.changed_fields ? { changedFields: JSON.parse(incoming.body.changed_fields) } : {}))}"
+  next: logAuditEvent
+
+logAuditEvent:
+  template: "templates/audit/log-audit-event"
+  requestType: GET
+  headers:
+    cookie: ${incoming.headers.cookie}
+  body:
+    event_type: "control_form.carrier_penalty.${incoming.body.action}"
+    event_category: "control_form_management"
+    description: ${description}
+    log_content: ${log_content}
+  result: res
+  next: end

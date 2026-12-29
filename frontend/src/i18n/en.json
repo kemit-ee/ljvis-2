@@ -1243,6 +1243,79 @@
       "blockTitle": "Categories of driver posting requirement violations under Directive (EU) 2020/1057"
     },
     "tram_control_card_form": "Transport Administration inspection card",
+    "carrier_penalty_form": "Carrier penalty form",
+    "carrier_penalty": {
+      "compoundSection": "Related inspection",
+      "compoundFormNumber": "Inspection card number",
+      "prefillButton": "Find and fill",
+      "controlDate": "Inspection date",
+      "vehicleRegNr": "Vehicle registration number",
+      "prefill": {
+        "loaded": "The data was filled in from the inspection card. Check it before saving.",
+        "incomplete": "Carrier and vehicle data was filled in, but the driver or crew member form could not be read. Add the infringements manually.",
+        "notFound": "No inspection card was found with this number. You can enter the data manually.",
+        "failed": "Reading the inspection card failed. Try again or enter the data manually."
+      },
+      "companySection": "Carrier",
+      "companyName": "Company name",
+      "companyRegCode": "Registry code",
+      "companyCountryCode": "Country of establishment",
+      "companyAddress": "Address",
+      "companyLicenceNumber": "Licence number",
+      "companyNotFound": "The company was not found in the Business Register.",
+      "searchButton": "Search",
+      "subjectSection": "Punished party",
+      "subjectType": "Punished party",
+      "subjectTypes": {
+        "legal_person": "Legal person (carrier)",
+        "transport_manager": "Transport manager",
+        "executive": "Executive manager"
+      },
+      "loadPersonsButton": "Find persons related to the company",
+      "associatedPerson": "Select a person from the Business Register",
+      "personsNotFound": "No natural persons related to the company were found in the Business Register.",
+      "personsFailed": "The query for related persons failed. Enter the data manually.",
+      "punishedPersonIdCode": "Personal ID code",
+      "punishedPersonFirstName": "First name",
+      "punishedPersonLastName": "Last name",
+      "punishedPersonBirthDate": "Date of birth",
+      "personNotFound": "The person was not found in the Population Register.",
+      "personSearchFailed": "The person query failed. Check the personal ID code.",
+      "violationSection": "Infringements",
+      "violationStartDate": "Infringement date or start of period",
+      "violationEndDate": "End of period",
+      "drivingViolations": "Driving and rest time infringements",
+      "rooma1Violations": "Rome I infringements",
+      "postingViolations": "Driver posting infringements",
+      "proceedingSection": "Proceeding",
+      "proceedingType": "Proceeding type",
+      "proceedingNone": "No proceeding started",
+      "proceedingReferenceNumber": "Proceeding reference number",
+      "proceedingStartDate": "Proceeding start date",
+      "proceedingOfficerName": "Officer in charge",
+      "proceedingUnit": "Unit of the officer",
+      "notes": "Notes",
+      "unsavedChangesWarning": "You have unsaved changes. Press \"Save\" to keep them.",
+      "validation": {
+        "api": {
+          "required": "Required field",
+          "invalid_value": "The value is not allowed",
+          "invalid_characters": "The field contains characters that are not allowed (for example a tab or a control character)",
+          "max_length_exceeded": "Value is too long",
+          "invalid_date": "Invalid date",
+          "future_date_not_allowed": "Date cannot be in the future",
+          "id_code_or_birth_date_required": "Enter the personal ID code or the date of birth",
+          "end_before_start": "The end of the period cannot be before its start",
+          "violation_required": "Add at least one infringement to confirm the form",
+          "form_locked_after_confirm": "This form has been confirmed and can no longer be edited",
+          "already_confirmed": "This form has already been confirmed",
+          "already_published": "This form has already been published",
+          "not_confirmed": "Only a confirmed form can be published",
+          "punishment_register_permission_required": "Publishing a form with a proceeding requires the punishment register permission",
+          "proceeding_outcome_required": "Enter the enforced decision or the basis for closing the proceeding to publish the form"
+        }
+      }
+    },
     "tram_control_card": {
       "driverControlTitle": "Driver check outcome",
       "proceedingNone": "No proceeding started"
@@ -1754,6 +1827,10 @@
         "etoimik-technical-check-decision-sync": {
           "title": "e-Toimik sync: technical check",
           "description": "Fetches enforced decisions from e-Toimik for vehicle and trailer technical check forms."
+        },
+        "etoimik-carrier-penalty-decision-sync": {
+          "title": "e-Toimik sync: carrier penalty form",
+          "description": "Fetches enforced decisions from e-Toimik for carrier penalty forms where the punished party is a natural person."
         }
       }
     },
@@ -1795,7 +1872,8 @@
       "trailer_technical_form": "Trailer technical compliance control form",
       "sp_driver_form": "Driver's driving and rest time control form",
       "sp_teammate_form": "Team member driving and rest time inspection form",
-      "tram_control_card": "Transport Administration control card"
+      "tram_control_card": "Transport Administration control card",
+      "carrier_penalty_form": "Carrier penalty form"
     }
   },
   "etoimik": {
@@ -2604,7 +2682,8 @@
       "trailerTechnical": "Trailer technical compliance",
       "adr": "Dangerous goods transport",
       "kv": "Transport interruption",
-      "tramControlCard": "Transport Administration inspection card"
+      "tramControlCard": "Transport Administration inspection card",
+      "carrierPenalty": "Carrier penalty form"
     },
     "status": {
       "saved": "Saved",
@@ -2704,6 +2783,7 @@
     "nuCreate": "New NU unfitness notification",
     "nuDetail": "NU unfitness notification",
     "tramControlCard": "Transport Administration inspection card",
+    "carrierPenaltyForm": "Carrier penalty form",
     "notificationTemplateMappingDetail": "Postkast template"
   }
 }

@@ -1,0 +1,115 @@
+declaration:
+  internal: false
+  returns: []
+
+  version: "1.0"
+  description: "Tagastab vedaja karistamise vormi ühe varasema versiooni, vajadusel arhiivist."
+  namespace: control-forms
+  allowlist:
+    body:
+      - field: id
+        type: string
+        description: "Snapshot ID"
+      - field: formKey
+        type: string
+        description: "Carrier penalty form key"
+    headers:
+      - field: cookie
+        type: string
+
+extractRequestData:
+  assign:
+    id: "${incoming.body.id}"
+    form_key: "${incoming.body.formKey}"
+  next: checkReadAccess
+
+# Omand (epic #502 A2 read): avalikustamata vormi loeb ainult looja, looja asutuse kolleeg või
+# `control_form.view_unpublished` omaja; otsus tuleb Resql'ist (check-read-access), mitte kliendilt.
+checkReadAccess:
+  template: "templates/form/check-read-access"
+  requestType: GET
+  headers:
+    cookie: ${incoming.headers.cookie}
+  body:
+    form_type: "carrier-penalty"
+    form_key: "${form_key}"
+    form_number: ""
+  result: readAccess
+  next: evalReadAccess
+
+evalReadAccess:
+  switch:
+    - condition: ${readAccess == "allow"}
+      next: getSnapshots
+  next: returnReadAccessDenied
+
+returnReadAccessDenied:
+  status: 403
+  return: '{"error":"FORBIDDEN"}'
+  next: end
+
+getSnapshots:
+  call: http.post
+  args:
+    url: "[#LJVIS_RESQL]/control-forms/carrier-penalty/get-snapshot"
+    headers:
+      Authorization: "Bearer [#RESQL_INTER_SERVICE_TOKEN]"
+      x-internal-service-token: "[#INTERNAL_COMMUNICATION_KEY]"
+      type: json
+    body:
+      id: ${id}
+      form_key: ${form_key}
+  result: res
+  next: checkEmpty
+
+checkEmpty:
+  switch:
+    - condition: ${res.response.body == null || res.response.body.length == 0}
+      next: getFromArchive
+  next: returnSuccess
+
+getFromArchive:
+  call: http.post
+  args:
+    url: "[#LJVIS_RESQL_ARHIIV]/deleted-forms/get_snapshot"
+    headers:
+      Authorization: "Bearer [#RESQL_INTER_SERVICE_TOKEN]"
+      x-internal-service-token: "[#INTERNAL_COMMUNICATION_KEY]"
+      type: json
+    body:
+      formType: "carrier-penalty"
+      id: ${id}
+  result: archiveRes
+  next: checkArchived
+
+checkArchived:
+  switch:
+    - condition: ${!Array.isArray(archiveRes.response.body) || archiveRes.response.body.length === 0}
+      next: returnNotFound
+  next: readArchivedRow
+
+# Arhiivis on rida nii, nagu see tabelis oli (snake_case veerunimed).
+readArchivedRow:
+  assign:
+    archived: "${typeof archiveRes.response.body[0].payload === 'string' ? JSON.parse(archiveRes.response.body[0].payload) : archiveRes.response.body[0].payload}"
+  next: checkArchivedKey
+
+checkArchivedKey:
+  switch:
+    - condition: "${String(archived.carrier_penalty_form_key) !== form_key}"
+      next: returnNotFound
+  next: returnArchived
+
+returnArchived:
+  return: "${(function(a){ var o = {}; Object.keys(a).forEach(function(k){ o[k.replace(/_+([a-z0-9])/g, function(m, c){ return c.toUpperCase(); })] = a[k]; }); return o; })(archived)}"
+  next: end
+
+returnSuccess:
+  # jsonb-veerud tulevad Resql-ist JSON-tekstina
+  return: "${(function(f){ var o = Object.assign({}, f); ['violations5612006', 'violations1652014', 'violations200215', 'violations5932008', 'violations20201057'].forEach(function(k){ o[k] = typeof f[k] === 'string' ? JSON.parse(f[k] || '[]') : (f[k] || []); }); return o; })(res.response.body[0])}"
+  next: end
+
+returnNotFound:
+  status: 404
+  return: '{"error":"NOT_FOUND"}'
+  next: end

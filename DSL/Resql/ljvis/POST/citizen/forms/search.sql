@@ -94,6 +94,8 @@ WITH scoped AS (
     FROM forms.form_search fs
     WHERE
         fs.status = 'published'
+        -- Vedaja karistamise vormi ettevõtja ja kodaniku vaates veel ei näidata.
+        AND fs.form_type <> 'carrier_penalty'
         AND (
             (COALESCE(:company_reg_code, '') <> '' AND fs.company_reg_code = :company_reg_code)
             OR (COALESCE(:personal_code, '') <> '' AND lower(:personal_code) = ANY(string_to_array(fs.driver_search, ' ')))

@@ -107,6 +107,13 @@ export const FORM_CONFIG: Record<string, FormConfig> = {
     kind: 'kontrollkaart',
     classifierCode: 'TRAM_KONTROLLKAART',
   },
+  carrier_penalty_form: {
+    labelKey: 'forms.carrier_penalty_form',
+    route: '/carrier-penalty',
+    hasParent: false,
+    kind: 'vorm',
+    classifierCode: 'CARRIER_PENALTY',
+  },
 };
 
 const DASHBOARD_VISIBLE = 'DASHBOARD_MANUAL_ADD';

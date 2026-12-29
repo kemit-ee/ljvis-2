@@ -45,6 +45,7 @@ STANDALONE_TITLES = {
  'labour-inspection': 'TÖÖINSPEKTSIOONI KONTROLLKAART',
  'good-repute': 'HEA MAINE NÕUDELE MITTEVASTAVAKS TUNNISTATUD VEOKORRALDUSJUHI ANDMEVORM',
  'tram-card': 'TRANSPORDIAMETI KONTROLLKAART',
+ 'carrier-penalty': 'VEDAJA KARISTAMISE VORM',
 }
 
 
@@ -62,6 +63,25 @@ def safe_tree(value):
     return value
 
 
+def driving_violation_groups(f, label, warnings):
+    """Sõidu- ja puhkeaja, Rooma I ning lähetamise rikkumised õigusakti kaupa, koodid nimetusteks lahendatud."""
+    catalog=json.loads((ROOT/'templates/drive-rest-form/violations.json').read_text())
+    groups=[]
+    for field,title in [('violations5612006','Määrus (EÜ) nr 561/2006'),('violations1652014','Määrus (EL) nr 165/2014'),('violations200215','Direktiiv 2002/15/EÜ'),('violations5932008','Rooma I lepingu rikkumised'),('violations20201057','Direktiivist (EL) 2020/1057 tulenevate autojuhi lähetamise nõuete rikkumiste kategooriad')]:
+        rows=[]
+        for r in structured(f.get(field),list):
+            matches=[x for x in catalog if x['code']==r.get('violationCode')]
+            name=joined(matches[0]['name'],matches[0]['threshold']) if len(matches)==1 else label('violations',r.get('violationCode'))
+            if len(matches)>1:warnings.append('Mitmetähenduslik rikkumiskood '+str(r.get('violationCode'))+'; trükitud koodina, vastet ei oletata.')
+            sev_source=r.get('severityCode') or (matches[0]['severity'] if len(matches)==1 else '')
+            sev_abbr=(re.match(r'[A-Za-z]+',str(sev_source)) or [''])[0].upper()
+            article=matches[0].get('article','') if len(matches)==1 else ''
+            line=' '.join(x for x in [article,name,'('+sev_abbr+')' if sev_abbr else ''] if x)
+            rows.append({'code':r.get('violationCode',''),'name':name,'severity':r.get('severityCode',''),'detected':yes(r.get('isDetected')),'line':line})
+        groups.append({'title':title,'rows':rows})
+    return groups, catalog
+
+
 def build_standalone_context(template, payload=None, blank=False):
     """Normalise standalone control forms for their print-only Jinja templates."""
     payload = {} if blank else (payload or {})
@@ -71,6 +91,7 @@ def build_standalone_context(template, payload=None, blank=False):
         'labour-inspection': 'labourInspectionForm',
         'good-repute': 'goodReputeForm',
         'tram-card': 'tramCard',
+        'carrier-penalty': 'carrierPenaltyForm',
     }[template]
     f = safe_tree(unwrap(payload.get(key, {})))
     if not blank and not f.get('id'):
@@ -145,6 +166,17 @@ def build_standalone_context(template, payload=None, blank=False):
             violation_groups=[
                 {'title': title, 'rows': safe_tree(structured(f.get(field), list))}
                 for field, title in [('violations5612006','Määrus (EÜ) nr 561/2006'),('violations1652014','Määrus (EL) nr 165/2014'),('violations200215','Direktiiv 2002/15/EÜ'),('violations5932008','Rooma I lepingu rikkumised'),('violations20201057','Direktiivist (EL) 2020/1057 tulenevate autojuhi lähetamise nõuete rikkumiste kategooriad')]
+            ],
+        )
+    elif template == 'carrier-penalty':
+        subjects = [('legal_person', 'Juriidiline isik (vedaja)'), ('transport_manager', 'Veokorraldusjuht'), ('executive', 'Tegevjuht')]
+        data.update(
+            subjects=subjects,
+            proceeding=PROCEEDINGS.get(f.get('proceedingType'), ''),
+            violation_groups=driving_violation_groups(f, label, warnings)[0],
+            outcome=[
+                ('Jõustunud otsus', short('Jõustunud otsus', f.get('enforcementDecision'))),
+                ('Menetluse lõpetamise alus', short('Menetluse lõpetamise alus', f.get('proceedingClosureBasis'))),
             ],
         )
     return data
@@ -379,21 +411,7 @@ def build_context(template, payload=None, blank=False):
         data['document_categories']=json.loads((ROOT/'templates/drive-rest-form/document-categories.json').read_text())
         data['document_checks']=[{'name':r.get('documentName') or r.get('level2Name') or label('documents',r.get('documentCode')),'code':r.get('violationCode') or r.get('level3Code') or '', 'severity':r.get('severityCode') or r.get('level3Name') or ''} for r in structured(f.get('documentChecks'),list)]
         data['cabotage']=[{'name':label('violations',r.get('violationCode')),'severity':r.get('severityCode','')} for r in structured(f.get('cabotageViolations'),list)]
-        catalog=json.loads((ROOT/'templates/drive-rest-form/violations.json').read_text())
-        groups=[]
-        for field,title in [('violations5612006','Määrus (EÜ) nr 561/2006'),('violations1652014','Määrus (EL) nr 165/2014'),('violations200215','Direktiiv 2002/15/EÜ'),('violations5932008','Rooma I lepingu rikkumised'),('violations20201057','Direktiivist (EL) 2020/1057 tulenevate autojuhi lähetamise nõuete rikkumiste kategooriad')]:
-            rows=[]
-            for r in structured(f.get(field),list):
-                matches=[x for x in catalog if x['code']==r.get('violationCode')]
-                name=joined(matches[0]['name'],matches[0]['threshold']) if len(matches)==1 else label('violations',r.get('violationCode'))
-                if len(matches)>1:warnings.append('Mitmetähenduslik rikkumiskood '+str(r.get('violationCode'))+'; trükitud koodina, vastet ei oletata.')
-                sev_source=r.get('severityCode') or (matches[0]['severity'] if len(matches)==1 else '')
-                sev_abbr=(re.match(r'[A-Za-z]+',str(sev_source)) or [''])[0].upper()
-                article=matches[0].get('article','') if len(matches)==1 else ''
-                line=' '.join(x for x in [article,name,'('+sev_abbr+')' if sev_abbr else ''] if x)
-                rows.append({'code':r.get('violationCode',''),'name':name,'severity':r.get('severityCode',''),'detected':yes(r.get('isDetected')),'line':line})
-            groups.append({'title':title,'rows':rows})
-        data['violation_groups']=groups;data['violation_catalog']=catalog
+        data['violation_groups'],data['violation_catalog']=driving_violation_groups(f,label,warnings)
         data['measurements']=structured(f.get('massDimensionMeasurements'),list)
         data['tachograph_options']=[('ANALOGUE','Analoogsõidumeerik'),('DIGITAL','Digitaalne sõidumeerik'),('SMART_1','Arukas sõidumeerik SMART 1'),('SMART_2','Arukas sõidumeerik SMART 2')]
         data['tachograph']=label('tachographs',f.get('tachographTypeCode'))

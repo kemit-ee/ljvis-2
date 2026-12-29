@@ -1,0 +1,49 @@
+declaration:
+  internal: false
+  returns: []
+
+  version: "1.0"
+  description: "Get a presigned download URL for a carrier penalty form file attachment"
+  namespace: control-forms
+  allowlist:
+    body:
+      - field: id
+        type: string
+    headers:
+      - field: cookie
+        type: string
+
+get_user_context:
+  # auth_user tuleb projektiülesest guardist (ljvis/.guard.yml) - eraldi autentimist ei vaja
+  assign:
+    auth_user: ${auth_user}
+  next: downloadFile
+
+downloadFile:
+  template: "templates/files/download"
+  requestType: GET
+  headers:
+    cookie: ${incoming.headers.cookie}
+  body:
+    form_number_prefix: "vk-"
+    id: ${incoming.body.id}
+    form_type: "carrier-penalty-form"
+    access_form_type: "carrier-penalty"
+  result: downloadResult
+  next: checkDownloadResult
+
+checkDownloadResult:
+  switch:
+    - condition: ${downloadResult === "FORBIDDEN"}
+      next: returnReadAccessDenied
+  next: returnSuccess
+
+returnReadAccessDenied:
+  status: 403
+  return: '{"error":"FORBIDDEN"}'
+  next: end
+
+returnSuccess:
+  return: ${downloadResult}
+  status: 200
+  next: end

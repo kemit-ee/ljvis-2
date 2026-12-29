@@ -26,7 +26,7 @@ declaration:
 extractRequestData:
   assign:
     job: "${(incoming.body.job || '').trim()}"
-    allowed_jobs: "${['risk-score-recalc-sync','etoimik-decision-sync','etoimik-tram-decision-sync','etoimik-sp-driver-decision-sync','etoimik-sp-teammate-decision-sync','etoimik-technical-check-decision-sync']}"
+    allowed_jobs: "${['risk-score-recalc-sync','etoimik-decision-sync','etoimik-tram-decision-sync','etoimik-sp-driver-decision-sync','etoimik-sp-teammate-decision-sync','etoimik-technical-check-decision-sync','etoimik-carrier-penalty-decision-sync']}"
   next: validateJob
 
 validateJob:

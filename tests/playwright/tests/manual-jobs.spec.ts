@@ -29,6 +29,10 @@ const JOBS = [
     key: 'etoimik-technical-check-decision-sync',
     title: 'E-toimiku sünkroonimine: tehniline kontroll',
   },
+  {
+    key: 'etoimik-carrier-penalty-decision-sync',
+    title: 'E-toimiku sünkroonimine: vedaja karistamise vorm',
+  },
 ] as const;
 
 const RUN_URL = '/api/v1/admin/manual-jobs/run';

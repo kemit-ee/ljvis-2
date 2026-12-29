@@ -79,6 +79,7 @@ registris olevad mallid ja nende andmed. Väliste ressursside laadimine on keela
 | labour-inspection | labourInspectionForm | Tööinspektsiooni kontrollkaart, kontrollimaatriks ja rikkumised |
 | good-repute | goodReputeForm | Veokorraldusjuhi hea maine andmevorm |
 | tram-card | tramCard | Transpordiameti kontrollkaart koos juhi kontrolli osaga |
+| carrier-penalty | carrierPenaltyForm | Vedaja karistamise vorm: karistatav, vedaja, rikkumised ja menetlus |
 | vehicle-technical | technicalForm | Sõiduki tehnose voorkontrollkaart koos tagakülje detailidega; korras tulemuse puhul kontrollakt |
 | trailer-technical | technicalForm | Haagise tehnoseisundi kontrollkaart koos tagakülje detailidega; korras tulemuse puhul kontrollakt |
 | drive-rest-form | driveRestForm | Sõidu- ja puhkeaja kontrollkaart; tühjal lisaks rikkumiste kontroll-loend |

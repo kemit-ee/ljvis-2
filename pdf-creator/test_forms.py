@@ -28,7 +28,7 @@ class FormTests(unittest.TestCase):
                 for value in ('123ABC','Mari','Proovimudel','00000000'):
                     self.assertNotIn(value,html)
     def test_every_control_form_template_has_blank_and_filled_contract(self):
-        names=('compound-form','foreign-violation-form','labour-inspection','good-repute','tram-card')
+        names=('compound-form','foreign-violation-form','labour-inspection','good-repute','tram-card','carrier-penalty')
         for name in names:
             with self.subTest(template=name):
                 payload=self.fixture(name)
@@ -37,9 +37,16 @@ class FormTests(unittest.TestCase):
                 self.assertIn('<table',filled)
                 self.assertIn('<table',blank)
                 self.assertNotEqual(filled,blank)
-                key={'compound-form':'compoundForm','foreign-violation-form':'foreignViolationForm','labour-inspection':'labourInspectionForm','good-repute':'goodReputeForm','tram-card':'tramCard'}[name]
+                key={'compound-form':'compoundForm','foreign-violation-form':'foreignViolationForm','labour-inspection':'labourInspectionForm','good-repute':'goodReputeForm','tram-card':'tramCard','carrier-penalty':'carrierPenaltyForm'}[name]
                 payload[key].pop('id')
                 with self.assertRaises(ValueError):render_html(payload,False,name)
+    def test_carrier_penalty_prints_person_only_for_natural_persons(self):
+        p=self.fixture('carrier-penalty')
+        html,_=render_html(p,False,'carrier-penalty')
+        self.assertIn('TEST-CODE-11001',html);self.assertIn('Artikli 6 lõige 1',html);self.assertIn('Väärteo üldmenetlus',html)
+        p['carrierPenaltyForm'].update(subjectType='legal_person',violations5612006=json.dumps([{'violationCode':'SI901','severityCode':'SI','isDetected':'true'}]))
+        html,_=render_html(p,False,'carrier-penalty')
+        self.assertNotIn('Sünniaeg',html);self.assertIn('Artikli 6 lõige 1',html)
     def test_correct_parent_and_json_text_contract(self):
         for name,key,field in [('vehicle-technical','technicalForm','partsDefects'),('drive-rest-form','driveRestForm','documentChecks'),('transport-interruption','transportInterruptionForm','legalBases')]:
             p=self.fixture(name);parsed=render_html(p,False,name)

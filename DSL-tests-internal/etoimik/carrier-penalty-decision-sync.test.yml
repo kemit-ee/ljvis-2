@@ -1,0 +1,94 @@
+# E-toimiku öine päring vedaja karistamise vormidele: jõustunud otsus avalikustab vormi,
+# teavituse otsustab sisemine teenus ja riskiskoori ei arvutata.
+mode: mock-http
+constants:
+  LJVIS_RESQL: '{MOCK}/resql'
+  LJVIS_RUUTER_INTERNAL: '{MOCK}/internal'
+  INTERNAL_COMMUNICATION_KEY: 'test-secret'
+tests:
+- name: enforced decision publishes the form and asks for the notification
+  setup:
+    mocks:
+    - url_matches: /select_etoimik_candidates
+      method: POST
+      status: 200
+      body: [{"id": "7", "proceedingReferenceNumber": "REF-1", "punishedPersonIdCode": "38001010001", "punishedPersonFirstName": "Test", "punishedPersonLastName": "Isik", "punishedPersonBirthDate": "1980-01-01", "proceedingType": "KIIR"}]
+    - url_matches: /etoimik/lookup-decision
+      method: POST
+      status: 200
+      body: {"response": {"success": true, "found": true, "resultStatus": "found", "enforcementDecision": "Trahv", "proceedingClosureBasis": "", "errorMessage": "", "rawResponse": ""}}
+    - url_matches: /apply_etoimik_decision
+      method: POST
+      status: 200
+      body: [{"id": 7, "formNumber": "vk-2026-00001"}]
+    - url_matches: /log_etoimik_publish_audit
+      method: POST
+      status: 200
+      body: []
+    - url_matches: /notification/serious-infringement-from-form
+      method: POST
+      status: 200
+      body: {"response": "ok"}
+  request:
+    method: POST
+    path: /ljvis/cron/etoimik-carrier-penalty-decision-sync
+    headers: {"x-internal-service-token": "test-secret", "content-type": "application/json"}
+    body: {}
+  expect:
+    status: 200
+  verify_mocks:
+  - url_matches: /etoimik/lookup-decision
+    count: 1
+    body_matches: {"case_number": "", "reference_number": "REF-1", "personal_code": "38001010001", "birth_date": "1980-01-01", "source_type": "carrier_penalty_form", "source_record_id": "7"}
+  - url_matches: /apply_etoimik_decision
+    count: 1
+    body_matches: {"key": "7", "found": "true", "enforcementDecision": "Trahv"}
+  - url_matches: /log_etoimik_publish_audit
+    count: 1
+    body_matches: {"found": "true", "form_number": "vk-2026-00001"}
+  - url_matches: /notification/serious-infringement-from-form
+    count: 1
+    body_matches: {"entity_type": "carrier_penalty_form", "entity_id": "7"}
+  - url_matches: /risk-scores
+    count: 0
+
+- name: general proceeding is looked up by case number and a missing decision publishes nothing
+  setup:
+    mocks:
+    - url_matches: /select_etoimik_candidates
+      method: POST
+      status: 200
+      body: [{"id": "7", "proceedingReferenceNumber": "REF-1", "punishedPersonIdCode": "38001010001", "punishedPersonFirstName": "Test", "punishedPersonLastName": "Isik", "punishedPersonBirthDate": "1980-01-01", "proceedingType": "YLD"}]
+    - url_matches: /etoimik/lookup-decision
+      method: POST
+      status: 200
+      body: {"response": {"success": true, "found": false, "resultStatus": "found", "enforcementDecision": "", "proceedingClosureBasis": "", "errorMessage": "", "rawResponse": ""}}
+    - url_matches: /apply_etoimik_decision
+      method: POST
+      status: 200
+      body: []
+    - url_matches: /log_etoimik_publish_audit
+      method: POST
+      status: 200
+      body: []
+    - url_matches: /notification/serious-infringement-from-form
+      method: POST
+      status: 200
+      body: {"response": "ok"}
+  request:
+    method: POST
+    path: /ljvis/cron/etoimik-carrier-penalty-decision-sync
+    headers: {"x-internal-service-token": "test-secret", "content-type": "application/json"}
+    body: {}
+  expect:
+    status: 200
+  verify_mocks:
+  - url_matches: /etoimik/lookup-decision
+    count: 1
+    body_matches: {"case_number": "REF-1", "reference_number": ""}
+  - url_matches: /apply_etoimik_decision
+    count: 1
+    body_matches: {"found": "false"}
+  - url_matches: /notification/serious-infringement-from-form
+    count: 1
+    body_matches: {"entity_type": ""}

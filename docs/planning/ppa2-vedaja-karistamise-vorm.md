@@ -1,8 +1,8 @@
 # PPA 2: vedaja, veokorraldusjuhi ja tegevjuhi karistamise vorm
 
-Lahenduse ettepanek PPA ja Kliimaministeeriumiga arutamiseks. Alus: lisatööde
-lähteülesanne (09.11.2026, täiendatud 11.11.2026), PPA ettepanek 2. Midagi ei ole
-veel ehitatud.
+Lahenduse kirjeldus. Alus: lisatööde lähteülesanne (09.11.2026, täiendatud
+11.11.2026), PPA ettepanek 2. Vorm on ehitatud siinsete vaikevariantidega;
+PPA vastused dokumendi lõpus olevatele küsimustele on veel saamata.
 
 ## Lühidalt
 

@@ -1,0 +1,209 @@
+declaration:
+  internal: false
+  returns: []
+  version: "1.0"
+  description: >-
+    Avalikustab kinnitatud vedaja karistamise vormi. Andmed võetakse andmebaasist, klient annab ainult id.
+    Kui vormil on menetluse number, peab otsus või lõpetamise alus olema sisestatud ja kasutajal
+    õigus control_form.punishment_register. Riskiskoori see vorm ei mõjuta.
+  namespace: control-forms
+  allowlist:
+    body:
+      - field: id
+        type: string
+    headers:
+      - field: cookie
+        type: string
+
+extractRequestData:
+  assign:
+    id: "${incoming.body.id == null ? '' : String(incoming.body.id)}"
+    created_by: "${u.personalcode || ''}"
+  next: checkId
+
+checkId:
+  switch:
+    - condition: ${!/^[0-9]+$/.test(id)}
+      next: returnNotFound
+  next: checkReadAccess
+
+# Ligipääs tuleb Resql'ist (check-read-access), mitte kliendilt: vormi muudab ainult see, kes seda
+# lugeda tohib.
+checkReadAccess:
+  template: "templates/form/check-read-access"
+  requestType: GET
+  headers:
+    cookie: ${incoming.headers.cookie}
+  body:
+    form_type: "carrier-penalty"
+    form_key: "${id}"
+    form_number: ""
+  result: readAccess
+  next: evalReadAccess
+
+evalReadAccess:
+  switch:
+    - condition: ${readAccess == "allow"}
+      next: getCurrentForm
+  next: returnReadAccessDenied
+
+getCurrentForm:
+  call: http.post
+  args:
+    url: "[#LJVIS_RESQL]/control-forms/carrier-penalty/get"
+    headers:
+      Authorization: "Bearer [#RESQL_INTER_SERVICE_TOKEN]"
+      x-internal-service-token: "[#INTERNAL_COMMUNICATION_KEY]"
+      type: json
+    body:
+      id: ${id}
+  result: currentFormRes
+  next: checkCurrentForm
+
+checkCurrentForm:
+  switch:
+    - condition: ${!Array.isArray(currentFormRes.response.body) || currentFormRes.response.body.length !== 1}
+      next: returnNotFound
+  next: extractCurrentForm
+
+extractCurrentForm:
+  assign:
+    data: ${currentFormRes.response.body[0]}
+  next: checkStatus
+
+checkStatus:
+  switch:
+    - condition: ${data.status === 'published'}
+      next: returnAlreadyPublishedError
+    - condition: ${data.status !== 'confirmed'}
+      next: returnNotConfirmedError
+    - condition: ${(data.proceedingReferenceNumber || data.proceedingType) && (u.permissions == null || !u.permissions.includes('control_form.punishment_register'))}
+      next: returnPunishmentRegisterPermissionError
+    - condition: ${(data.proceedingReferenceNumber || data.proceedingType) && !data.enforcementDecision && !data.proceedingClosureBasis}
+      next: returnProceedingOutcomeRequired
+  next: publishForm
+
+publishForm:
+  call: http.post
+  args:
+    url: "[#LJVIS_RESQL]/control-forms/carrier-penalty/update"
+    headers:
+      Authorization: "Bearer [#RESQL_INTER_SERVICE_TOKEN]"
+      x-internal-service-token: "[#INTERNAL_COMMUNICATION_KEY]"
+      type: json
+    body:
+      key: ${id}
+      expected_revision: "${String(data.revision)}"  # lukk loetud rea vastu
+      status: published
+      subjectType: "${data.subjectType == null ? '' : String(data.subjectType)}"
+      punishedPersonIdCode: "${data.punishedPersonIdCode == null ? '' : String(data.punishedPersonIdCode)}"
+      punishedPersonFirstName: "${data.punishedPersonFirstName == null ? '' : String(data.punishedPersonFirstName)}"
+      punishedPersonLastName: "${data.punishedPersonLastName == null ? '' : String(data.punishedPersonLastName)}"
+      punishedPersonBirthDate: "${data.punishedPersonBirthDate == null ? '' : String(data.punishedPersonBirthDate)}"
+      companyName: "${data.companyName == null ? '' : String(data.companyName)}"
+      companyRegCode: "${data.companyRegCode == null ? '' : String(data.companyRegCode)}"
+      companyCountryCode: "${data.companyCountryCode == null ? '' : String(data.companyCountryCode)}"
+      companyAddress: "${data.companyAddress == null ? '' : String(data.companyAddress)}"
+      companyLicenceNumber: "${data.companyLicenceNumber == null ? '' : String(data.companyLicenceNumber)}"
+      compoundFormKey: "${data.compoundFormKey == null ? '' : String(data.compoundFormKey)}"
+      compoundFormNumber: "${data.compoundFormNumber == null ? '' : String(data.compoundFormNumber)}"
+      controlDate: "${data.controlDate == null ? '' : String(data.controlDate)}"
+      vehicleRegNr: "${data.vehicleRegNr == null ? '' : String(data.vehicleRegNr)}"
+      violationStartDate: "${data.violationStartDate == null ? '' : String(data.violationStartDate)}"
+      violationEndDate: "${data.violationEndDate == null ? '' : String(data.violationEndDate)}"
+      violations5612006: "${data.violations5612006 == null ? '' : String(data.violations5612006)}"
+      violations1652014: "${data.violations1652014 == null ? '' : String(data.violations1652014)}"
+      violations200215: "${data.violations200215 == null ? '' : String(data.violations200215)}"
+      violations5932008: "${data.violations5932008 == null ? '' : String(data.violations5932008)}"
+      violations20201057: "${data.violations20201057 == null ? '' : String(data.violations20201057)}"
+      proceedingType: "${data.proceedingType == null ? '' : String(data.proceedingType)}"
+      proceedingReferenceNumber: "${data.proceedingReferenceNumber == null ? '' : String(data.proceedingReferenceNumber)}"
+      proceedingStartDate: "${data.proceedingStartDate == null ? '' : String(data.proceedingStartDate)}"
+      proceedingOfficerName: "${data.proceedingOfficerName == null ? '' : String(data.proceedingOfficerName)}"
+      proceedingUnit: "${data.proceedingUnit == null ? '' : String(data.proceedingUnit)}"
+      notes: "${data.notes == null ? '' : String(data.notes)}"
+      created_by: ${created_by}
+  result: publishRes
+  next: checkPersisted
+
+checkPersisted:
+  switch:
+    - condition: ${publishRes.response == null || publishRes.response.status < 200 || publishRes.response.status >= 300 || !Array.isArray(publishRes.response.body)}
+      next: returnResqlWriteError
+    - condition: ${publishRes.response.body.length === 0}
+      next: returnFormModifiedError
+  next: logPublish
+
+logPublish:
+  template: "templates/audit/form/carrier-penalty/log-carrier-penalty-event"
+  requestType: GET
+  headers:
+    cookie: ${incoming.headers.cookie}
+  body:
+    action: "publish"
+    form_key: "${'' + publishRes.response.body[0].id}"
+    form_number: "${publishRes.response.body[0].formNumber}"
+    version: "${'' + publishRes.response.body[0].version}"
+    punished_person_id_code: "${data.punishedPersonIdCode || ''}"
+  result: audit_result
+  next: notifySeriousInfringement
+
+# Sisemine raske rikkumise teavitus. Vormi andmed loeb teenus ise; viga ei pööra kirjutamist tagasi.
+notifySeriousInfringement:
+  call: http.post
+  args:
+    url: "[#LJVIS_RUUTER_INTERNAL]/notification/serious-infringement-from-form"
+    headers:
+      x-internal-service-token: "[#INTERNAL_COMMUNICATION_KEY]"
+      type: json
+    body:
+      entity_type: "carrier_penalty_form"
+      entity_id: "${'' + id}"
+      created_by: ${created_by}
+  result: seriousNotifRes
+  error: returnSuccess
+  next: returnSuccess
+
+returnSuccess:
+  return: ${publishRes.response.body}
+  next: end
+
+returnReadAccessDenied:
+  status: 403
+  return: '{"error":"FORBIDDEN"}'
+  next: end
+
+returnNotFound:
+  status: 404
+  return: '{"error":"NOT_FOUND"}'
+  next: end
+
+returnFormModifiedError:
+  status: 409
+  return: '{"type":"CONFLICT","code":"form_modified"}'
+  next: end
+
+returnAlreadyPublishedError:
+  status: 422
+  return: '{"type":"VALIDATION_ERROR","field":null,"code":"already_published"}'
+  next: end
+
+returnNotConfirmedError:
+  status: 422
+  return: '{"type":"VALIDATION_ERROR","field":null,"code":"not_confirmed"}'
+  next: end
+
+returnPunishmentRegisterPermissionError:
+  status: 403
+  return: '{"type":"FORBIDDEN","field":null,"code":"punishment_register_permission_required"}'
+  next: end
+
+returnProceedingOutcomeRequired:
+  status: 422
+  return: '{"type":"VALIDATION_ERROR","field":"enforcementDecision","code":"proceeding_outcome_required"}'
+  next: end
+
+returnResqlWriteError:
+  status: 500
+  return: '{"type":"RESQL_ERROR","code":"write_failed","message":"Andmebaasi kirjutamine ebaõnnestus"}'
+  next: end

@@ -10,6 +10,8 @@ declaration:
       - { field: id, type: string }
       - { field: enforcementDecision, type: string }
       - { field: proceedingClosureBasis, type: string }
+    headers:
+      - { field: cookie, type: string }
 
 extract:
   assign:
@@ -36,6 +38,8 @@ routeByType:
       next: saveTrailer
     - condition: ${form_type === 'adr'}
       next: saveAdr
+    - condition: ${form_type === 'carrier_penalty'}
+      next: checkCarrierPenaltyAccess
   next: invalidType
 
 saveLabourInspection:
@@ -120,6 +124,43 @@ saveAdr:
   call: http.post
   args:
     url: "[#LJVIS_RESQL]/control-forms/adr-form/update-proceeding-outcome"
+    headers: { Authorization: "Bearer [#RESQL_INTER_SERVICE_TOKEN]", type: json, x-internal-service-token: "[#INTERNAL_COMMUNICATION_KEY]" }
+    body:
+      key: ${id}
+      enforcementDecision: ${enforcement_decision}
+      proceedingClosureBasis: ${proceeding_closure_basis}
+      created_by: ${created_by}
+  result: saveRes
+  next: checkSaved
+
+# Karistusregistri õigus üksi ei anna ligipääsu vedaja karistamise vormile.
+checkCarrierPenaltyAccess:
+  template: "templates/form/check-read-access"
+  requestType: GET
+  headers:
+    cookie: ${incoming.headers.cookie}
+  body:
+    form_type: "carrier-penalty"
+    form_key: "${id}"
+    form_number: ""
+  result: readAccess
+  next: evalCarrierPenaltyAccess
+
+evalCarrierPenaltyAccess:
+  switch:
+    - condition: ${readAccess == "allow"}
+      next: saveCarrierPenalty
+  next: returnReadAccessDenied
+
+returnReadAccessDenied:
+  status: 403
+  return: '{"error":"FORBIDDEN"}'
+  next: end
+
+saveCarrierPenalty:
+  call: http.post
+  args:
+    url: "[#LJVIS_RESQL]/control-forms/carrier-penalty/update-proceeding-outcome"
     headers: { Authorization: "Bearer [#RESQL_INTER_SERVICE_TOKEN]", type: json, x-internal-service-token: "[#INTERNAL_COMMUNICATION_KEY]" }
     body:
       key: ${id}

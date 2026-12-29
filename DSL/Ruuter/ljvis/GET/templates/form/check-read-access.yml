@@ -23,7 +23,7 @@ validateInput:
 
 checkInput:
   switch:
-    - condition: ${['adr-form','compound-form','drive-rest-form/driver','drive-rest-form/teammate','foreign-violation-form','good-repute','labour-inspection','trailer-technical','tram-card','transport-interruption','vehicle-technical'].indexOf(incoming.body.form_type) === -1}
+    - condition: ${['adr-form','carrier-penalty','compound-form','drive-rest-form/driver','drive-rest-form/teammate','foreign-violation-form','good-repute','labour-inspection','trailer-technical','tram-card','transport-interruption','vehicle-technical'].indexOf(incoming.body.form_type) === -1}
       next: deny
     - condition: ${form_key === '' && form_number === ''}
       next: deny
@@ -65,12 +65,20 @@ assignCaller:
 
 resolveReadPermission:
   assign:
-    required_read_permission: "${({'adr-form':'adr_form.read','compound-form':'compound_form.read','drive-rest-form/driver':'sp_driver_form.read','drive-rest-form/teammate':'sp_teammate_form.read','foreign-violation-form':'foreign_violation_form.read','good-repute':'good_repute_form.read','labour-inspection':'labour_inspection_form.read','trailer-technical':'trailer_technical_form.read','tram-card':'tram_driver_form.read','transport-interruption':'transport_interruption_form.read','vehicle-technical':'vehicle_technical_form.read'})[incoming.body.form_type] || '__no_such_permission__'}"
+    required_read_permission: "${({'adr-form':'adr_form.read','carrier-penalty':'carrier_penalty_form.read','compound-form':'compound_form.read','drive-rest-form/driver':'sp_driver_form.read','drive-rest-form/teammate':'sp_teammate_form.read','foreign-violation-form':'foreign_violation_form.read','good-repute':'good_repute_form.read','labour-inspection':'labour_inspection_form.read','trailer-technical':'trailer_technical_form.read','tram-card':'tram_driver_form.read','transport-interruption':'transport_interruption_form.read','vehicle-technical':'vehicle_technical_form.read'})[incoming.body.form_type] || '__no_such_permission__'}"
   next: resolveCallerReadPermission
 
 resolveCallerReadPermission:
   assign:
     caller_can_read_type: "${(caller_res.response.body[0].permissions || []).includes(required_read_permission) ? 'true' : 'false'}"
+  next: checkRestrictedType
+
+# Vedaja karistamise vorm: ainult selle vormi õigusega kasutajad. control_form.view_unpublished ja
+# asutuse või üksuse vaate õigus üksi ligipääsu ei anna.
+checkRestrictedType:
+  switch:
+    - condition: ${incoming.body.form_type === 'carrier-penalty' && caller_can_read_type !== 'true' && !(caller_res.response.body[0].permissions || []).includes('carrier_penalty_form.write')}
+      next: deny
   next: checkAccess
 
 checkAccess:

@@ -29,6 +29,7 @@ export const EXPORT_LABELS: Record<string, string> = {
   trailer_technical_form_key: 'Haagise tehnokaardi võti',
   adr_form_key: 'ADR-vormi võti',
   kv_form_key: 'Vedamise katkestamise vormi võti',
+  carrier_penalty_form_key: 'Vedaja karistamise vormi võti',
   compound_form_number: 'Koondvormi nr',
   compound_status: 'Koondvormi olek',
 
@@ -148,6 +149,14 @@ export const EXPORT_LABELS: Record<string, string> = {
   punished_person_id_code: 'Karistatud isiku isikukood',
   punished_person_first_name: 'Karistatud isiku eesnimi',
   punished_person_last_name: 'Karistatud isiku perekonnanimi',
+  subject_type: 'Karistatav',
+  punished_person_birth_date: 'Karistatud isiku sünniaeg',
+  company_licence_number: 'Tegevusloa number',
+  violation_start_date: 'Rikkumise kuupäev või perioodi algus',
+  violation_end_date: 'Rikkumise perioodi lõpp',
+  proceeding_start_date: 'Menetluse alustamise kuupäev',
+  proceeding_officer_name: 'Menetleja nimi',
+  proceeding_unit: 'Menetleja üksus',
 
   // — Hea maine —
   personal_code: 'Isikukood',

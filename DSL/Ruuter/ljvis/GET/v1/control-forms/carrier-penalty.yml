@@ -1,0 +1,104 @@
+declaration:
+  internal: false
+  returns: []
+  version: "1.0"
+  description: >-
+    Tagastab ühe vedaja karistamise vormi uusima seisu.
+  namespace: control-forms
+  allowlist:
+    params:
+      - field: q
+        type: string
+    headers:
+      - field: cookie
+        type: string
+
+checkPermission:
+  switch:
+    - condition: ${auth_user.permissions != null && (auth_user.permissions.includes('carrier_penalty_form.read') || auth_user.permissions.includes('carrier_penalty_form.write'))}
+      next: extractRequestData
+  next: returnReadAccessDenied
+
+extractRequestData:
+  assign:
+    id: "${incoming.params.q == null ? '' : String(incoming.params.q)}"
+  next: checkId
+
+checkId:
+  switch:
+    - condition: ${!/^[0-9]+$/.test(id)}
+      next: returnNotFound
+  next: checkReadAccess
+
+# Ligipääs tuleb Resql'ist (check-read-access), mitte kliendilt.
+checkReadAccess:
+  template: "templates/form/check-read-access"
+  requestType: GET
+  headers:
+    cookie: ${incoming.headers.cookie}
+  body:
+    form_type: "carrier-penalty"
+    form_key: "${id}"
+    form_number: ""
+  result: readAccess
+  next: evalReadAccess
+
+evalReadAccess:
+  switch:
+    - condition: ${readAccess == "allow"}
+      next: getCurrentForm
+  next: returnReadAccessDenied
+
+getCurrentForm:
+  call: http.post
+  args:
+    url: "[#LJVIS_RESQL]/control-forms/carrier-penalty/get"
+    headers:
+      Authorization: "Bearer [#RESQL_INTER_SERVICE_TOKEN]"
+      x-internal-service-token: "[#INTERNAL_COMMUNICATION_KEY]"
+      type: json
+    body:
+      id: ${id}
+  result: currentFormRes
+  next: checkCurrentForm
+
+checkCurrentForm:
+  switch:
+    - condition: ${!Array.isArray(currentFormRes.response.body) || currentFormRes.response.body.length !== 1}
+      next: returnNotFound
+  next: checkShouldLog
+
+checkShouldLog:
+  switch:
+    - condition: ${auth_user.personalcode !== currentFormRes.response.body[0].createdBy}
+      next: logView
+  next: returnSuccess
+
+logView:
+  template: "templates/audit/form/carrier-penalty/log-carrier-penalty-event"
+  requestType: GET
+  headers:
+    cookie: ${incoming.headers.cookie}
+  body:
+    action: "view"
+    form_key: "${'' + currentFormRes.response.body[0].id}"
+    form_number: "${currentFormRes.response.body[0].formNumber}"
+    version: "${'' + currentFormRes.response.body[0].version}"
+    punished_person_id_code: "${currentFormRes.response.body[0].punishedPersonIdCode || ''}"
+  result: audit_result
+  next: returnSuccess
+
+returnSuccess:
+  # jsonb-veerud tulevad Resql-ist JSON-tekstina
+  return: "${(function(f){ var o = Object.assign({}, f); ['violations5612006', 'violations1652014', 'violations200215', 'violations5932008', 'violations20201057'].forEach(function(k){ o[k] = typeof f[k] === 'string' ? JSON.parse(f[k] || '[]') : (f[k] || []); }); return o; })(currentFormRes.response.body[0])}"
+  next: end
+
+returnReadAccessDenied:
+  status: 403
+  return: '{"error":"FORBIDDEN"}'
+  next: end
+
+returnNotFound:
+  status: 404
+  return: '{"error":"NOT_FOUND"}'
+  next: end

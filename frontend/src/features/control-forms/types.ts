@@ -57,6 +57,50 @@ export interface LabourInspectionForm {
   createdBy?: string;
 }
 
+export type CarrierPenaltyViolationField =
+  | 'violations5612006'
+  | 'violations1652014'
+  | 'violations200215'
+  | 'violations5932008'
+  | 'violations20201057';
+
+/** Vedaja, veokorraldusjuhi või tegevjuhi karistamise vorm; üks karistatav vormi kohta. */
+export interface CarrierPenaltyForm
+  extends Partial<Record<CarrierPenaltyViolationField, Violation[]>> {
+  id?: string | number;
+  formNumber?: string;
+  version?: number;
+  /** Rea järjekorranumber vormivõtme sees; optimistliku luku jaoks (formRevisions.ts). */
+  revision?: number | null;
+  status?: string;
+  /** legal_person | transport_manager | executive */
+  subjectType: string;
+  punishedPersonIdCode?: string | null;
+  punishedPersonFirstName?: string | null;
+  punishedPersonLastName?: string | null;
+  punishedPersonBirthDate?: string | null;
+  companyName: string;
+  companyRegCode: string;
+  companyCountryCode?: string | null;
+  companyAddress?: string | null;
+  companyLicenceNumber?: string | null;
+  compoundFormKey?: string | null;
+  compoundFormNumber?: string | null;
+  controlDate?: string | null;
+  vehicleRegNr?: string | null;
+  violationStartDate?: string | null;
+  violationEndDate?: string | null;
+  proceedingType?: string | null;
+  proceedingReferenceNumber?: string | null;
+  proceedingStartDate?: string | null;
+  proceedingOfficerName?: string | null;
+  proceedingUnit?: string | null;
+  notes?: string | null;
+  enforcementDecision?: string | null;
+  proceedingClosureBasis?: string | null;
+  createdBy?: string;
+}
+
 export interface FormSnapshot {
   snapshotId: number;
   version: number;

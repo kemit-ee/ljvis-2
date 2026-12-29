@@ -112,7 +112,9 @@ WITH f AS (
     SELECT fs.form_type, fs.form_key, fs.main_date, fs.created_at
     FROM forms.form_search fs
     WHERE
-    (fs.status = 'published'
+    -- Vedaja karistamise vormi näeb igas olekus ainult selle vormi lugemisõigusega kasutaja.
+    (fs.form_type <> 'carrier_penalty' OR fs.form_type = ANY (string_to_array(COALESCE(:allowed_types, ''), ',')))
+    AND (fs.status = 'published'
      OR (COALESCE(:actor_code, '') <> '' AND fs.created_by = :actor_code)
      OR (:caller_view_unpublished = 'true'
          AND (fs.form_type <> 'tram_control_card' OR fs.form_type = ANY (string_to_array(COALESCE(:allowed_types, ''), ','))))
@@ -177,6 +179,14 @@ snap AS (
         FROM forms.labour_inspection_form
         WHERE labour_inspection_form_key IN (SELECT form_key FROM f WHERE form_type = 'labour_inspection')
         ORDER BY labour_inspection_form_key, created_at DESC
+    ) t
+    UNION ALL
+    SELECT 'carrier_penalty'::text AS form_type, t.carrier_penalty_form_key AS form_key, row_to_json(t)::text AS data, NULL::text AS parent
+    FROM (
+        SELECT DISTINCT ON (carrier_penalty_form_key) *
+        FROM forms.carrier_penalty_form
+        WHERE carrier_penalty_form_key IN (SELECT form_key FROM f WHERE form_type = 'carrier_penalty')
+        ORDER BY carrier_penalty_form_key, created_at DESC
     ) t
     UNION ALL
     SELECT 'good_repute'::text AS form_type, t.good_repute_form_key AS form_key, row_to_json(t)::text AS data, NULL::text AS parent

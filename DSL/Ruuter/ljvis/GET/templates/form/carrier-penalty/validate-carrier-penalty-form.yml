@@ -1,0 +1,142 @@
+declaration:
+  internal: false
+  returns: []
+  version: "1.0"
+  description: >-
+    Vedaja karistamise vormi väljade kontroll ja puhastus, ühine save.yml-ile ja confirm.yml-ile.
+    mode=confirm nõuab lisaks vähemalt ühte rikkumist ja rikkumise kuupäeva. Tagastab JSON-teksti:
+    {valid:true, data:{...}} puhastatud väljadega või {valid:false, error:{type, field, code}}.
+    Juriidilise isiku vormil jäetakse karistatud füüsilise isiku väljad tühjaks.
+  namespace: service
+  allowlist:
+    body:
+      - field: mode
+        type: string
+      - field: subjectType
+        type: string
+      - field: punishedPersonIdCode
+        type: string
+      - field: punishedPersonFirstName
+        type: string
+      - field: punishedPersonLastName
+        type: string
+      - field: punishedPersonBirthDate
+        type: string
+      - field: companyName
+        type: string
+      - field: companyRegCode
+        type: string
+      - field: companyCountryCode
+        type: string
+      - field: companyAddress
+        type: string
+      - field: companyLicenceNumber
+        type: string
+      - field: compoundFormKey
+        type: string
+      - field: compoundFormNumber
+        type: string
+      - field: controlDate
+        type: string
+      - field: vehicleRegNr
+        type: string
+      - field: violationStartDate
+        type: string
+      - field: violationEndDate
+        type: string
+      - field: violations5612006
+        type: string
+      - field: violations1652014
+        type: string
+      - field: violations200215
+        type: string
+      - field: violations5932008
+        type: string
+      - field: violations20201057
+        type: string
+      - field: proceedingType
+        type: string
+      - field: proceedingReferenceNumber
+        type: string
+      - field: proceedingStartDate
+        type: string
+      - field: proceedingOfficerName
+        type: string
+      - field: proceedingUnit
+        type: string
+      - field: notes
+        type: string
+
+validate:
+  assign:
+    result: >-
+      ${(function(){
+        var b = { mode: incoming.body.mode, subjectType: incoming.body.subjectType, punishedPersonIdCode: incoming.body.punishedPersonIdCode, punishedPersonFirstName: incoming.body.punishedPersonFirstName, punishedPersonLastName: incoming.body.punishedPersonLastName, punishedPersonBirthDate: incoming.body.punishedPersonBirthDate, companyName: incoming.body.companyName, companyRegCode: incoming.body.companyRegCode, companyCountryCode: incoming.body.companyCountryCode, companyAddress: incoming.body.companyAddress, companyLicenceNumber: incoming.body.companyLicenceNumber, compoundFormKey: incoming.body.compoundFormKey, compoundFormNumber: incoming.body.compoundFormNumber, controlDate: incoming.body.controlDate, vehicleRegNr: incoming.body.vehicleRegNr, violationStartDate: incoming.body.violationStartDate, violationEndDate: incoming.body.violationEndDate, violations5612006: incoming.body.violations5612006, violations1652014: incoming.body.violations1652014, violations200215: incoming.body.violations200215, violations5932008: incoming.body.violations5932008, violations20201057: incoming.body.violations20201057, proceedingType: incoming.body.proceedingType, proceedingReferenceNumber: incoming.body.proceedingReferenceNumber, proceedingStartDate: incoming.body.proceedingStartDate, proceedingOfficerName: incoming.body.proceedingOfficerName, proceedingUnit: incoming.body.proceedingUnit, notes: incoming.body.notes };
+        var d = {};
+        var fail = function(field, code) {
+          return JSON.stringify({ valid: false, error: { type: 'VALIDATION_ERROR', field: field, code: code } });
+        };
+        var limits = {"punishedPersonIdCode": 20, "punishedPersonFirstName": 100, "punishedPersonLastName": 100, "companyName": 300, "companyRegCode": 20, "companyAddress": 500, "companyLicenceNumber": 50, "compoundFormNumber": 50, "vehicleRegNr": 20, "proceedingReferenceNumber": 50, "proceedingOfficerName": 200, "proceedingUnit": 200, "notes": 4000};
+        var lists = ["violations5612006", "violations1652014", "violations200215", "violations5932008", "violations20201057"];
+        var dates = ["punishedPersonBirthDate", "controlDate", "violationStartDate", "violationEndDate", "proceedingStartDate"];
+        ["subjectType", "punishedPersonIdCode", "punishedPersonFirstName", "punishedPersonLastName", "punishedPersonBirthDate", "companyName", "companyRegCode", "companyCountryCode", "companyAddress", "companyLicenceNumber", "compoundFormKey", "compoundFormNumber", "controlDate", "vehicleRegNr", "violationStartDate", "violationEndDate", "violations5612006", "violations1652014", "violations200215", "violations5932008", "violations20201057", "proceedingType", "proceedingReferenceNumber", "proceedingStartDate", "proceedingOfficerName", "proceedingUnit", "notes"].forEach(function(k) {
+          d[k] = b[k] == null ? '' : String(b[k]).trim();
+        });
+        if (['legal_person', 'transport_manager', 'executive'].indexOf(d.subjectType) < 0) return fail('subjectType', d.subjectType === '' ? 'required' : 'invalid_value');
+        var person = d.subjectType !== 'legal_person';
+        if (!person) {
+          ['punishedPersonIdCode', 'punishedPersonFirstName', 'punishedPersonLastName', 'punishedPersonBirthDate'].forEach(function(k) { d[k] = ''; });
+        }
+        for (var k in limits) {
+          if (k === 'notes' ? /[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/.test(d[k]) : /[\u0000-\u001F\u007F]/.test(d[k])) return fail(k, 'invalid_characters');
+          if (d[k].length > limits[k]) return fail(k, 'max_length_exceeded');
+        }
+        var today = new Date(Date.now() + 3 * 3600 * 1000).toISOString().slice(0, 10);
+        for (var i = 0; i < dates.length; i++) {
+          var v = d[dates[i]];
+          if (v === '') continue;
+          var t = /^[0-9]{4}-[0-9]{2}-[0-9]{2}$/.test(v) ? new Date(v + 'T00:00:00Z') : null;
+          if (t == null || isNaN(t.getTime()) || t.toISOString().slice(0, 10) !== v) return fail(dates[i], 'invalid_date');
+          if (v > today) return fail(dates[i], 'future_date_not_allowed');
+        }
+        if (person) {
+          if (d.punishedPersonFirstName === '') return fail('punishedPersonFirstName', 'required');
+          if (d.punishedPersonLastName === '') return fail('punishedPersonLastName', 'required');
+          if (d.punishedPersonIdCode === '' && d.punishedPersonBirthDate === '') return fail('punishedPersonIdCode', 'id_code_or_birth_date_required');
+        }
+        if (d.companyRegCode === '') return fail('companyRegCode', 'required');
+        if (d.companyName === '') return fail('companyName', 'required');
+        if (d.companyCountryCode !== '' && !/^[A-Z]{2}$/.test(d.companyCountryCode)) return fail('companyCountryCode', 'invalid_value');
+        if (!/^[0-9]{0,18}$/.test(d.compoundFormKey)) return fail('compoundFormNumber', 'invalid_value');
+        if (d.violationEndDate !== '' && d.violationStartDate === '') return fail('violationStartDate', 'required');
+        if (d.violationEndDate !== '' && d.violationEndDate < d.violationStartDate) return fail('violationEndDate', 'end_before_start');
+        if (['', 'KIIR', 'YLD'].indexOf(d.proceedingType) < 0) return fail('proceedingType', 'invalid_value');
+        if (d.proceedingReferenceNumber !== '' && d.proceedingType === '') return fail('proceedingType', 'required');
+        var detected = 0;
+        for (var n = 0; n < lists.length; n++) {
+          var rows;
+          try { rows = JSON.parse(d[lists[n]] || '[]'); } catch (e) { return fail(lists[n], 'invalid_value'); }
+          if (!Array.isArray(rows) || rows.length > 200) return fail(lists[n], 'invalid_value');
+          var clean = [];
+          for (var m = 0; m < rows.length; m++) {
+            var r = rows[m] || {};
+            var code = String(r.violationCode || '');
+            var severity = String(r.severityCode || '');
+            if (!/^[A-Za-z0-9_.-]{1,60}$/.test(code) || !/^[A-Za-z0-9_.-]{0,20}$/.test(severity)) return fail(lists[n], 'invalid_value');
+            var on = String(r.isDetected) === 'true';
+            if (on) detected++;
+            clean.push({ violationCode: code, severityCode: severity, isDetected: on ? 'true' : 'false' });
+          }
+          d[lists[n]] = JSON.stringify(clean);
+        }
+        if (b.mode === 'confirm') {
+          if (detected === 0) return fail('violations', 'violation_required');
+          if (d.violationStartDate === '') return fail('violationStartDate', 'required');
+        }
+        return JSON.stringify({ valid: true, data: d });
+      })()}
+  next: returnResult
+
+returnResult:
+  return: ${result}
+  next: end

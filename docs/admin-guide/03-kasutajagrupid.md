@@ -92,6 +92,17 @@ Kasutajagruppide õigused kontrollivad, milliseid andmeid ja tegevusi kasutajad 
 | `user_group.remove_user` | Saab eemaldada kasutajaid grupist. | Lahkuva töötaja eemaldamine rolligrupist. |
 | `user.list.admin` / `user.list.local` | Saab vaadata kasutajate nimekirja vastavalt ulatusele. | Kasutajate otsimine gruppi lisamiseks. |
 | `user.read.admin` / `user.read.local` | Saab vaadata kasutaja andmeid. | Grupi liikme nimel klõpsates avaneb kasutaja detailvaade. |
+| `carrier_penalty_form.read` | Saab näha vedaja karistamise vorme. Ilma selleta neid otsingus, töölaual ega lingi kaudu ei näe, ka mitte õigusega `control_form.view_unpublished`. | Karistusregistri kasutaja, kes sisestab vormile jõustunud otsuse. |
+| `carrier_penalty_form.write` | Saab vedaja karistamise vormi täita, kinnitada ja avalikustada. | PPA uurija, kes menetleb vedajaid. |
+
+### Grupp „PPA vedaja menetleja“
+
+Grupp luuakse süsteemi uuendamisel automaatselt ja on seotud PPA-ga. Sellel on vedaja karistamise vormi täitmise ja lugemise õigus ning vormi täitmiseks vajalikud päringuõigused. Liikmed lisab haldur, sest vormi täidavad uurijad, mitte liiklusjärelevalve ametnikud.
+
+Kui vormil on alustatud menetlus, siis:
+
+- jõustunud otsuse või lõpetamise aluse sisestamiseks on vaja õigusi `control_form.punishment_register` ja `carrier_penalty_form.read`;
+- vormi käsitsi avalikustamiseks on vaja õigusi `control_form.punishment_register` ja `carrier_penalty_form.write`.
 
 ## 8. Näited päringutena (curl)
 

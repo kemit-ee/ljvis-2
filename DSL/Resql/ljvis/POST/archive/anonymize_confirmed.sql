@@ -20,7 +20,7 @@ description: 'ADR-014 / LJVIS2-51: isikuga seose eemaldamine arhiveeritud (ja t�
     usaldusväärselt tuvastatav).
   Hõlmatud on ainult need archive.form_snapshot-is esinevad form_type väärtused, mille
   payload-is on teadaolevalt subjekti isikuandmeid: compound-form, tram-card,
-  foreign-violation-form, labour-inspection, good-repute, drive-rest-form/teammate.
+  foreign-violation-form, labour-inspection, carrier-penalty, good-repute, drive-rest-form/teammate.
   Vormi LOONUD ametniku väljad (created_by, created_by_name) jäävad alati puutumata
   (auditjälg). Massiivsed väljad (compound-form/tram-card drivers[]) redigeeritakse
   elemendihaaval, mõlemad kasutusel olevad võtmekonventsioonid (snake_case ja camelCase)
@@ -68,6 +68,20 @@ redacted AS (
                  left(t.payload->>'personal_code', 1)
                  || lpad((floor(substring(t.payload->>'personal_code' from 2 for 2)::int / 10) * 10)::text, 2, '0')
                  || '0101000' || '0'
+               ELSE '' END
+             END,
+           'punished_person_id_code',
+             CASE WHEN t.payload ? 'punished_person_id_code' AND t.payload->>'punished_person_id_code' IS NOT NULL THEN
+               CASE WHEN (t.payload->>'punished_person_id_code') ~ '^[0-9]{11}$' THEN
+                 left(t.payload->>'punished_person_id_code', 1)
+                 || lpad((floor(substring(t.payload->>'punished_person_id_code' from 2 for 2)::int / 10) * 10)::text, 2, '0')
+                 || '0101000' || '0'
+               ELSE '' END
+             END,
+           'punished_person_birth_date',
+             CASE WHEN t.payload ? 'punished_person_birth_date' AND t.payload->>'punished_person_birth_date' IS NOT NULL THEN
+               CASE WHEN (t.payload->>'punished_person_birth_date') ~ '^[0-9]{4}-[0-9]{2}-[0-9]{2}' THEN
+                 to_char(make_date((floor(extract(year from (t.payload->>'punished_person_birth_date')::date) / 10) * 10)::int, 1, 1), 'YYYY-MM-DD')
                ELSE '' END
              END,
            'person_birth_date',

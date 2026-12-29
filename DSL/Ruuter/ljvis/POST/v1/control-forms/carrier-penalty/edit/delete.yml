@@ -1,0 +1,106 @@
+declaration:
+  internal: false
+  returns: []
+  version: "1.0"
+  description: >-
+    Kustutab vedaja karistamise vormi (lisab oleku deleted). Nõuab õigust control_form.delete.
+  namespace: control-forms
+  allowlist:
+    body:
+      - field: id
+        type: string
+      - field: old_status
+        type: string
+    headers:
+      - field: cookie
+        type: string
+
+checkDeletePermission:
+  switch:
+    - condition: ${u.permissions == null || !u.permissions.includes('control_form.delete')}
+      next: returnReadAccessDenied
+  next: extractRequestData
+
+extractRequestData:
+  assign:
+    id: "${incoming.body.id == null ? '' : String(incoming.body.id)}"
+    created_by: "${u.personalcode || ''}"
+  next: checkId
+
+checkId:
+  switch:
+    - condition: ${!/^[0-9]+$/.test(id)}
+      next: returnNotFound
+  next: checkReadAccess
+
+# Ligipääs tuleb Resql'ist (check-read-access), mitte kliendilt: vormi muudab ainult see, kes seda
+# lugeda tohib.
+checkReadAccess:
+  template: "templates/form/check-read-access"
+  requestType: GET
+  headers:
+    cookie: ${incoming.headers.cookie}
+  body:
+    form_type: "carrier-penalty"
+    form_key: "${id}"
+    form_number: ""
+  result: readAccess
+  next: evalReadAccess
+
+evalReadAccess:
+  switch:
+    - condition: ${readAccess == "allow"}
+      next: deleteForm
+  next: returnReadAccessDenied
+
+deleteForm:
+  call: http.post
+  args:
+    url: "[#LJVIS_RESQL]/control-forms/carrier-penalty/delete"
+    headers:
+      Authorization: "Bearer [#RESQL_INTER_SERVICE_TOKEN]"
+      x-internal-service-token: "[#INTERNAL_COMMUNICATION_KEY]"
+      type: json
+    body:
+      key: ${id}
+      created_by: ${created_by}
+  result: deleteRes
+  next: checkDeleted
+
+checkDeleted:
+  switch:
+    - condition: ${deleteRes.response == null || deleteRes.response.status < 200 || deleteRes.response.status >= 300 || !Array.isArray(deleteRes.response.body)}
+      next: returnResqlWriteError
+    - condition: ${deleteRes.response.body.length === 0}
+      next: returnNotFound
+  next: logAuditEvent
+
+logAuditEvent:
+  template: "templates/audit/form/log-form-delete"
+  requestType: GET
+  headers:
+    cookie: ${incoming.headers.cookie}
+  body:
+    form_number: "${deleteRes.response.body[0].formNumber}/${deleteRes.response.body[0].version || 1}"
+    old_status: "${incoming.body.old_status || ''}"
+  result: audit_result
+  next: returnSuccess
+
+returnSuccess:
+  return: ${deleteRes.response.body}
+  next: end
+
+returnReadAccessDenied:
+  status: 403
+  return: '{"error":"FORBIDDEN"}'
+  next: end
+
+returnNotFound:
+  status: 404
+  return: '{"error":"NOT_FOUND"}'
+  next: end
+
+returnResqlWriteError:
+  status: 500
+  return: '{"type":"RESQL_ERROR","code":"write_failed","message":"Andmebaasi kirjutamine ebaõnnestus"}'
+  next: end

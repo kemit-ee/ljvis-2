@@ -33,6 +33,8 @@ import { CompoundFormCreatePage } from './features/control-forms/pages/compound-
 import { CompoundFormPage } from './features/control-forms/pages/compound-form/CompoundFormPage';
 import { LabourInspectionFormCreatePage } from './features/control-forms/pages/labour-inspection/LabourInspectionFormCreatePage';
 import { LabourInspectionFormPage } from './features/control-forms/pages/labour-inspection/LabourInspectionFormPage';
+import { CarrierPenaltyFormCreatePage } from './features/control-forms/pages/carrier-penalty/CarrierPenaltyFormCreatePage';
+import { CarrierPenaltyFormPage } from './features/control-forms/pages/carrier-penalty/CarrierPenaltyFormPage';
 import { CtudListPage } from './features/erru/pages/ctud/CtudListPage';
 import { CtudFormCreatePage } from './features/erru/pages/ctud/CtudFormCreatePage';
 import { CtudFormPage } from './features/erru/pages/ctud/CtudFormPage';
@@ -230,6 +232,18 @@ function AppRoutes() {
           <Route
             path="/control-forms/labour-inspection/:id/:snapshotId"
             element={<ClassifierScopeProvider formType={FORM_TYPE_CODE.LABOUR_INSPECTION}><LabourInspectionFormPage /></ClassifierScopeProvider>}
+          />
+          <Route
+            path="/control-forms/carrier-penalty/new"
+            element={<ClassifierScopeProvider formType={FORM_TYPE_CODE.CARRIER_PENALTY}><CarrierPenaltyFormCreatePage /></ClassifierScopeProvider>}
+          />
+          <Route
+            path="/control-forms/carrier-penalty/:id"
+            element={<ClassifierScopeProvider formType={FORM_TYPE_CODE.CARRIER_PENALTY}><CarrierPenaltyFormPage /></ClassifierScopeProvider>}
+          />
+          <Route
+            path="/control-forms/carrier-penalty/:id/:snapshotId"
+            element={<ClassifierScopeProvider formType={FORM_TYPE_CODE.CARRIER_PENALTY}><CarrierPenaltyFormPage /></ClassifierScopeProvider>}
           />
           {/* ERRU — CTUD (tegevusloa kontroll) */}
           <Route path="/erru/ctud" element={<CtudListPage />} />

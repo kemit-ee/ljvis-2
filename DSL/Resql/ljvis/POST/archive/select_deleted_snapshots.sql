@@ -265,6 +265,28 @@ WITH deleted_snapshots AS (
   )
   UNION ALL
   SELECT
+    'carrier-penalty'::text        AS form_type,
+    f.id::bigint              AS id,
+    f.carrier_penalty_form_key::bigint           AS form_key,
+    f.form_number::text             AS form_number,
+    f.version::integer        AS version,
+    f.status::text            AS status,
+    f.created_at,
+    f.created_by::text        AS created_by,
+    (SELECT ua.first_name || ' ' || ua.last_name FROM users.user_account ua
+      WHERE ua.personal_code = f.created_by ORDER BY ua.id DESC LIMIT 1) AS created_by_name,
+    (SELECT ua.organisation_name FROM users.user_account ua
+      WHERE ua.personal_code = f.created_by ORDER BY ua.id DESC LIMIT 1) AS org_name,
+    to_jsonb(f.*)              AS payload
+  FROM forms.carrier_penalty_form f
+  WHERE f.carrier_penalty_form_key IN (
+    SELECT carrier_penalty_form_key FROM (
+      SELECT DISTINCT ON (carrier_penalty_form_key) carrier_penalty_form_key, status
+      FROM forms.carrier_penalty_form ORDER BY carrier_penalty_form_key, created_at DESC
+    ) latest WHERE latest.status = 'deleted'
+  )
+  UNION ALL
+  SELECT
     'good-repute'::text        AS form_type,
     f.id::bigint              AS id,
     f.good_repute_form_key::bigint           AS form_key,

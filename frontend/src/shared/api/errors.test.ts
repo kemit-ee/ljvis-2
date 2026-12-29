@@ -9,6 +9,12 @@ describe('ValidationError.from', () => {
     expect(ValidationError.from({ type: 'VALIDATION_ERROR', code: 'c' })?.field).toBeNull();
   });
 
+  it('parses a body that Ruuter sends as text', () => {
+    const text = '{"type":"VALIDATION_ERROR","field":"f","code":"c"}';
+    expect(ValidationError.from(text)).toMatchObject({ code: 'c', field: 'f' });
+    expect(ValidationError.from('"x"')).toBeNull();
+  });
+
   it('rejects other bodies', () => {
     expect(ValidationError.from(null)).toBeNull();
     expect(ValidationError.from('x')).toBeNull();

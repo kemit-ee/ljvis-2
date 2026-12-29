@@ -14,6 +14,7 @@ export const FORM_TYPE = {
   ADR: 'adr-form',
   TRANSPORT_INTERRUPTION: 'transport-interruption',
   TRAM_CONTROL_CARD: 'tram-card',
+  CARRIER_PENALTY: 'carrier-penalty',
 } as const;
 
 export const ALL_FORM_TABS: {
@@ -34,6 +35,7 @@ export const FORM_ROUTE: Record<string, string> = {
   [FORM_TYPE.DRIVER]: 'sp-driver',
   [FORM_TYPE.TEAMMATE]: 'sp-teammate',
   [FORM_TYPE.TRAM_CONTROL_CARD]: 'tram-control-card',
+  [FORM_TYPE.CARRIER_PENALTY]: 'carrier-penalty',
 };
 
 export const PERMISSIONS = {
@@ -76,6 +78,7 @@ export const FORM_READ_PERMISSIONS: string[] = [
   'adr_form.read',
   'transport_interruption_form.read',
   'tram_driver_form.read',
+  'carrier_penalty_form.read',
 ];
 
 export const DESKTOP = {

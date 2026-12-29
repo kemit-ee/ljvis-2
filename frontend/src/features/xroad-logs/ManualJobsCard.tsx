@@ -12,6 +12,7 @@ const MANUAL_JOBS = [
   'etoimik-sp-driver-decision-sync',
   'etoimik-sp-teammate-decision-sync',
   'etoimik-technical-check-decision-sync',
+  'etoimik-carrier-penalty-decision-sync',
 ] as const;
 
 type ManualJob = (typeof MANUAL_JOBS)[number];

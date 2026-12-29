@@ -172,7 +172,9 @@ SELECT
     (COUNT(*) OVER ())::INTEGER AS total
 FROM forms.form_search fs
 WHERE
-    (fs.status = 'published'
+    -- Vedaja karistamise vormi näeb igas olekus ainult selle vormi lugemisõigusega kasutaja.
+    (fs.form_type <> 'carrier_penalty' OR fs.form_type = ANY (string_to_array(COALESCE(:allowed_types, ''), ',')))
+    AND (fs.status = 'published'
      OR (COALESCE(:actor_code, '') <> '' AND fs.created_by = :actor_code)
      OR (:caller_view_unpublished = 'true'
          AND (fs.form_type <> 'tram_control_card' OR fs.form_type = ANY (string_to_array(COALESCE(:allowed_types, ''), ','))))

@@ -65,6 +65,11 @@ export const FORM_TYPE_META: Record<string, FormTypeMeta> = {
     route: (k) => `/control-forms/tram-control-card/${k}`,
     readPermission: 'tram_driver_form.read',
   },
+  carrier_penalty: {
+    labelKey: 'search.formType.carrierPenalty',
+    route: (k) => `/control-forms/carrier-penalty/${k}`,
+    readPermission: 'carrier_penalty_form.read',
+  },
 };
 
 export const FORM_TYPE_ORDER: string[] = [
@@ -79,6 +84,7 @@ export const FORM_TYPE_ORDER: string[] = [
   'adr',
   'kv',
   'tram_control_card',
+  'carrier_penalty',
 ];
 
 /** Route for a result row; falls back to '#' for unknown types. */

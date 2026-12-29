@@ -141,6 +141,12 @@ eligible AS (
         FROM forms.labour_inspection_form ORDER BY labour_inspection_form_key, created_at DESC) l
   WHERE l.created_at < (SELECT ts FROM cutoff)
   UNION ALL
+  SELECT 'carrier-penalty'::text AS form_type, l.carrier_penalty_form_key::bigint AS form_key,
+         'carrier-penalty:' || l.carrier_penalty_form_key AS group_key, l.created_at AS last_activity
+  FROM (SELECT DISTINCT ON (carrier_penalty_form_key) carrier_penalty_form_key, created_at
+        FROM forms.carrier_penalty_form ORDER BY carrier_penalty_form_key, created_at DESC) l
+  WHERE l.created_at < (SELECT ts FROM cutoff)
+  UNION ALL
   SELECT 'good-repute'::text AS form_type, l.good_repute_form_key::bigint AS form_key,
          'good-repute:' || l.good_repute_form_key AS group_key, l.created_at AS last_activity
   FROM (SELECT DISTINCT ON (good_repute_form_key) good_repute_form_key, created_at
@@ -329,6 +335,23 @@ aged_snapshots AS (
     to_jsonb(f.*)              AS payload
   FROM forms.labour_inspection_form f
   WHERE f.labour_inspection_form_key = ANY (SELECT p.form_key FROM picked p WHERE p.form_type = 'labour-inspection')
+  UNION ALL
+  SELECT
+    'carrier-penalty'::text        AS form_type,
+    f.id::bigint              AS id,
+    f.carrier_penalty_form_key::bigint           AS form_key,
+    f.form_number::text             AS form_number,
+    f.version::integer        AS version,
+    f.status::text            AS status,
+    f.created_at,
+    f.created_by::text        AS created_by,
+    (SELECT ua.first_name || ' ' || ua.last_name FROM users.user_account ua
+      WHERE ua.personal_code = f.created_by ORDER BY ua.id DESC LIMIT 1) AS created_by_name,
+    (SELECT ua.organisation_name FROM users.user_account ua
+      WHERE ua.personal_code = f.created_by ORDER BY ua.id DESC LIMIT 1) AS org_name,
+    to_jsonb(f.*)              AS payload
+  FROM forms.carrier_penalty_form f
+  WHERE f.carrier_penalty_form_key = ANY (SELECT p.form_key FROM picked p WHERE p.form_type = 'carrier-penalty')
   UNION ALL
   SELECT
     'good-repute'::text        AS form_type,

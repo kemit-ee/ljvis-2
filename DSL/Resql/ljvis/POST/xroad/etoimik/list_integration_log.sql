@@ -108,6 +108,10 @@ SELECT
         SELECT f.form_number || '/' || f.version FROM forms.labour_inspection_form f
         WHERE f.labour_inspection_form_key = source_record_id::BIGINT
         ORDER BY f.created_at DESC LIMIT 1)
+      WHEN source_type = 'carrier_penalty_form' THEN (
+        SELECT f.form_number || '/' || f.version FROM forms.carrier_penalty_form f
+        WHERE f.carrier_penalty_form_key = source_record_id::BIGINT
+        ORDER BY f.created_at DESC LIMIT 1)
       WHEN source_type = 'vehicle_technical_form' THEN (
         SELECT f.sub_form_number || '/' || f.version FROM forms.vehicle_technical_form f
         WHERE f.vehicle_technical_form_key = source_record_id::BIGINT

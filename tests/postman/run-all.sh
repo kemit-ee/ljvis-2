@@ -150,6 +150,8 @@ run_collection tram-control-card --delay-request 300
 
 run_collection labour-inspection --delay-request 300
 
+run_collection carrier-penalty --delay-request 300
+
 run_collection foreign-violation-form --delay-request 300
 
 run_collection erru-ctud --delay-request 300

@@ -3241,6 +3241,43 @@
    ]
   },
   {
+   "name": "[Resilience] cron/etoimik-carrier-penalty-decision-sync with XTR unreachable — no crash",
+   "request": {
+    "method": "POST",
+    "header": [
+     {
+      "key": "Content-Type",
+      "value": "application/json"
+     }
+    ],
+    "url": {
+     "raw": "{{internal_api_url}}/ljvis/cron/etoimik-carrier-penalty-decision-sync",
+     "host": [
+      "{{internal_api_url}}"
+     ],
+     "path": [
+      "ljvis",
+      "cron",
+      "etoimik-carrier-penalty-decision-sync"
+     ]
+    },
+    "body": {
+     "mode": "raw",
+     "raw": "{}"
+    }
+   },
+   "event": [
+    {
+     "listen": "test",
+     "script": {
+      "exec": [
+       "pm.test('Does not hang / returns some HTTP response', () => pm.expect(pm.response.code).to.be.oneOf([200, 500, 502]));"
+      ]
+     }
+    }
+   ]
+  },
+  {
    "name": "[Resilience] ruuter-internal still alive after the technical-check sync run",
    "request": {
     "method": "GET",

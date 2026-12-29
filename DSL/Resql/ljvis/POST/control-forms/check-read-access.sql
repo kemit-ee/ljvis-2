@@ -110,6 +110,13 @@ WITH target AS (
    LIMIT 1)
   UNION ALL
   (SELECT status, created_by
+   FROM forms.carrier_penalty_form
+   WHERE :form_type = 'carrier-penalty'
+     AND (carrier_penalty_form_key = NULLIF(:form_key, '')::BIGINT OR form_number = NULLIF(:form_number, ''))
+   ORDER BY created_at DESC, id DESC
+   LIMIT 1)
+  UNION ALL
+  (SELECT status, created_by
    FROM forms.trailer_technical_form
    WHERE :form_type = 'trailer-technical'
      AND (trailer_technical_form_key = NULLIF(:form_key, '')::BIGINT OR sub_form_number = NULLIF(:form_number, ''))

@@ -30,6 +30,7 @@ function getEntityUrl(
     case 'foreign_violation_form':   return `/control-forms/foreign-violation/${id}`;
     case 'labour_inspection':        return `/control-forms/labour-inspection/${id}`;
     case 'good_repute':              return `/control-forms/good-repute/${id}`;
+    case 'carrier_penalty_form':     return `/control-forms/carrier-penalty/${id}`;
     case 'adr_form':                 return `/control-forms/adr/${id}`;
     case 'transport_interruption':   return `/control-forms/transport-interruption/${id}`;
     case 'ncr':                      return `/erru/ncr/${id}`;

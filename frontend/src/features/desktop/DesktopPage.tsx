@@ -261,7 +261,8 @@ export function DesktopPage() {
     hasPermission('foreign_violation_form.read') ||
     hasPermission('labour_inspection_form.read') ||
     hasPermission('good_repute_form.read') ||
-    hasPermission('tram_driver_form.read');
+    hasPermission('tram_driver_form.read') ||
+    hasPermission('carrier_penalty_form.read');
 
   if (loading) return <Text>{t('common.loading')}</Text>;
 

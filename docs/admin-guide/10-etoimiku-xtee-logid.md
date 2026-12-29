@@ -83,6 +83,7 @@ Samal lehel (logitabeli all) on jaotis **Manuaalne käivitamine**. Sealt saab k�
 | E-toimiku sünkroonimine: autojuhi sõidu- ja puhkeaeg | Toob jõustunud otsused autojuhi alamvormidele. |
 | E-toimiku sünkroonimine: meeskonnaliikme sõidu- ja puhkeaeg | Toob jõustunud otsused meeskonnaliikme alamvormidele. |
 | E-toimiku sünkroonimine: tehniline kontroll | Toob jõustunud otsused sõiduki ja haagise tehnovormidele. |
+| E-toimiku sünkroonimine: vedaja karistamise vorm | Toob jõustunud otsused veokorraldusjuhi ja tegevjuhi karistamise vormidele. Juriidilise isiku otsust e-toimikust automaatselt küsida ei saa. |
 
 ![Manuaalse käivitamise jaotis](images/10-etoimiku-xtee-logid/03-manuaalne-kaivitamine.png)
 
