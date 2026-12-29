@@ -407,8 +407,24 @@ logAuditEventUpdate:
 recalcRiskOnResave:
   switch:
     - condition: ${current_status === 'published'}
-      next: callRiskRecalcOnResave
+      next: notifySeriousInfringementOnResave
   next: returnSuccess
+
+# Sisemine raske rikkumise teavitus (KLIM). Best-effort; vormi andmed loeb teenus ise.
+notifySeriousInfringementOnResave:
+  call: http.post
+  args:
+    url: "[#LJVIS_RUUTER_INTERNAL]/notification/serious-infringement-from-form"
+    headers:
+      x-internal-service-token: "[#INTERNAL_COMMUNICATION_KEY]"
+      type: json
+    body:
+      entity_type: "adr_form"
+      entity_id: "${'' + sub_form_key}"
+      created_by: ${actor_personal_code}
+  result: seriousNotifRes
+  error: callRiskRecalcOnResave
+  next: callRiskRecalcOnResave
 
 callRiskRecalcOnResave:
   call: http.post

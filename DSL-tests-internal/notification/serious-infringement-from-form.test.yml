@@ -1,0 +1,375 @@
+# POST /notification/serious-infringement-from-form (Ruuter.internal) - sisemine raske rikkumise
+# teavitus vormidelt, mille avalikustab e-toimiku cron, ja ADR-vormilt.
+mode: mock-http
+constants:
+  LJVIS_RESQL: '{MOCK}/resql'
+  LJVIS_RUUTER_INTERNAL: '{MOCK}/internal'
+tests:
+- name: published driver form with a warning result creates the notification with the manual publish event_key
+  setup:
+    mocks:
+    - url_matches: /control-forms/drive-rest-form/driver/get
+      method: POST
+      status: 200
+      body:
+      - id: 7
+        status: published
+        version: 2
+        resultType: warning
+        compoundFormKey: 5
+        companyName: Vedaja AS
+        violations5612006: '[{"code":"VAHEAJAD_561_01_VSI","severityCode":"VSI"}]'
+    - url_matches: /control-forms/compound-form/get
+      method: POST
+      status: 200
+      body:
+      - companyName: Vedaja AS
+        vehicleRegNr: 123ABC
+    - url_matches: /notification/create
+      method: POST
+      status: 200
+      body:
+        id: n1
+  request:
+    method: POST
+    path: /ljvis/notification/serious-infringement-from-form
+    headers:
+      x-internal-service-token: dev-internal-service-token
+      content-type: application/json
+    body:
+      entity_type: drive_rest_driver_form
+      entity_id: '7'
+      created_by: eToimik öine uuendus
+  expect:
+    status: 200
+  verify_mocks:
+  - url_matches: /notification/create
+    count: 1
+    body:
+      type: serious_infringement
+      event_key: 'drive-rest-driver:7:2:serious'
+      body_et: 'Koondvormi võti: 5'
+
+- name: teammate form uses its own event_key
+  setup:
+    mocks:
+    - url_matches: /control-forms/drive-rest-form/teammate/get
+      method: POST
+      status: 200
+      body:
+      - id: 7
+        status: published
+        version: 1
+        compoundFormKey: 5
+        erruPoints: '["MI101"]'
+    - url_matches: /control-forms/compound-form/get
+      method: POST
+      status: 200
+      body:
+      - companyName: Vedaja AS
+        vehicleRegNr: 123ABC
+    - url_matches: /notification/create
+      method: POST
+      status: 200
+      body:
+        id: n1
+  request:
+    method: POST
+    path: /ljvis/notification/serious-infringement-from-form
+    headers:
+      x-internal-service-token: dev-internal-service-token
+      content-type: application/json
+    body:
+      entity_type: drive_rest_teammate_form
+      entity_id: '7'
+      created_by: eToimik öine uuendus
+  expect:
+    status: 200
+  verify_mocks:
+  - url_matches: /notification/create
+    count: 1
+    body:
+      event_key: 'drive-rest-teammate:7:1:serious'
+
+- name: TRAM card uses its own event_key
+  setup:
+    mocks:
+    - url_matches: /control-forms/tram-card/get
+      method: POST
+      status: 200
+      body:
+      - id: 7
+        status: published
+        version: 1
+        companyName: Vedaja AS
+        vehicleRegNr: 123ABC
+        violations1652014: '[{"code":"SI912"}]'
+    - url_matches: /control-forms/compound-form/get
+      method: POST
+      status: 200
+      body:
+      - companyName: Vedaja AS
+        vehicleRegNr: 123ABC
+    - url_matches: /notification/create
+      method: POST
+      status: 200
+      body:
+        id: n1
+  request:
+    method: POST
+    path: /ljvis/notification/serious-infringement-from-form
+    headers:
+      x-internal-service-token: dev-internal-service-token
+      content-type: application/json
+    body:
+      entity_type: tram_control_card
+      entity_id: '7'
+      created_by: eToimik öine uuendus
+  expect:
+    status: 200
+  verify_mocks:
+  - url_matches: /notification/create
+    count: 1
+    body:
+      event_key: 'tram-control-card:7:1:serious'
+      body_et: 'Sõiduk: 123ABC'
+
+- name: trailer technical form reads the company from the compound form
+  setup:
+    mocks:
+    - url_matches: /control-forms/trailer-technical/get
+      method: POST
+      status: 200
+      body:
+      - id: 7
+        status: published
+        version: 1
+        compoundFormKey: 5
+        trailerRegNr: 456DEF
+        violations: '[{"code":"MSI302"}]'
+    - url_matches: /control-forms/compound-form/get
+      method: POST
+      status: 200
+      body:
+      - companyName: Vedaja AS
+        vehicleRegNr: 123ABC
+    - url_matches: /notification/create
+      method: POST
+      status: 200
+      body:
+        id: n1
+  request:
+    method: POST
+    path: /ljvis/notification/serious-infringement-from-form
+    headers:
+      x-internal-service-token: dev-internal-service-token
+      content-type: application/json
+    body:
+      entity_type: trailer_technical
+      entity_id: '7'
+      created_by: eToimik öine uuendus
+  expect:
+    status: 200
+  verify_mocks:
+  - url_matches: /notification/create
+    count: 1
+    body:
+      event_key: 'trailer_technical:7:1:serious'
+      title_et: 'Saabus teade Eestis avastatud raske rikkumise kohta vedaja „Vedaja AS“ kontrollimisel'
+      body_et: 'Haagis: 456DEF'
+
+- name: ADR form with a serious infringement creates the notification
+  setup:
+    mocks:
+    - url_matches: /control-forms/adr-form/get
+      method: POST
+      status: 200
+      body:
+      - id: 7
+        status: published
+        version: 3
+        compoundFormKey: 5
+        infringements: '[{"checkpointCode": "RL10", "inspectionStatus": "NC", "records": [{"reg2016403Code": "VSI 856", "notes": ""}]}]'
+        otherInfringements: '[]'
+    - url_matches: /control-forms/compound-form/get
+      method: POST
+      status: 200
+      body:
+      - companyName: Vedaja AS
+        vehicleRegNr: 123ABC
+    - url_matches: /notification/create
+      method: POST
+      status: 200
+      body:
+        id: n1
+  request:
+    method: POST
+    path: /ljvis/notification/serious-infringement-from-form
+    headers:
+      x-internal-service-token: dev-internal-service-token
+      content-type: application/json
+    body:
+      entity_type: adr_form
+      entity_id: '7'
+      created_by: eToimik öine uuendus
+  expect:
+    status: 200
+  verify_mocks:
+  - url_matches: /notification/create
+    count: 1
+    body:
+      event_key: 'adr_form:7:3:serious'
+      body_et: 'Sõiduk: 123ABC'
+
+- name: ADR infringement code mentioned only in the notes is ignored
+  setup:
+    mocks:
+    - url_matches: /control-forms/adr-form/get
+      method: POST
+      status: 200
+      body:
+      - id: 7
+        status: published
+        version: 3
+        compoundFormKey: 5
+        infringements: '[{"checkpointCode": "RL10", "inspectionStatus": "NC", "records": [{"reg2016403Code": "NONE", "notes": "ei ole VSI 856"}]}]'
+        otherInfringements: '[]'
+    - url_matches: /control-forms/compound-form/get
+      method: POST
+      status: 200
+      body:
+      - companyName: Vedaja AS
+        vehicleRegNr: 123ABC
+    - url_matches: /notification/create
+      method: POST
+      status: 200
+      body:
+        id: n1
+  request:
+    method: POST
+    path: /ljvis/notification/serious-infringement-from-form
+    headers:
+      x-internal-service-token: dev-internal-service-token
+      content-type: application/json
+    body:
+      entity_type: adr_form
+      entity_id: '7'
+      created_by: eToimik öine uuendus
+  expect:
+    status: 200
+  verify_mocks:
+  - url_matches: /notification/create
+    count: 0
+
+- name: form that is still confirmed creates nothing
+  setup:
+    mocks:
+    - url_matches: /control-forms/tram-card/get
+      method: POST
+      status: 200
+      body:
+      - id: 7
+        status: confirmed
+        version: 1
+        violations1652014: '[{"code":"SI912"}]'
+    - url_matches: /control-forms/compound-form/get
+      method: POST
+      status: 200
+      body:
+      - companyName: Vedaja AS
+        vehicleRegNr: 123ABC
+    - url_matches: /notification/create
+      method: POST
+      status: 200
+      body:
+        id: n1
+  request:
+    method: POST
+    path: /ljvis/notification/serious-infringement-from-form
+    headers:
+      x-internal-service-token: dev-internal-service-token
+      content-type: application/json
+    body:
+      entity_type: tram_control_card
+      entity_id: '7'
+      created_by: eToimik öine uuendus
+  expect:
+    status: 200
+  verify_mocks:
+  - url_matches: /notification/create
+    count: 0
+
+- name: published form without a serious infringement creates nothing
+  setup:
+    mocks:
+    - url_matches: /control-forms/vehicle-technical/get
+      method: POST
+      status: 200
+      body:
+      - id: 7
+        status: published
+        version: 1
+        compoundFormKey: 5
+        violations: '[]'
+    - url_matches: /control-forms/compound-form/get
+      method: POST
+      status: 200
+      body:
+      - companyName: Vedaja AS
+        vehicleRegNr: 123ABC
+    - url_matches: /notification/create
+      method: POST
+      status: 200
+      body:
+        id: n1
+  request:
+    method: POST
+    path: /ljvis/notification/serious-infringement-from-form
+    headers:
+      x-internal-service-token: dev-internal-service-token
+      content-type: application/json
+    body:
+      entity_type: vehicle_technical
+      entity_id: '7'
+      created_by: eToimik öine uuendus
+  expect:
+    status: 200
+  verify_mocks:
+  - url_matches: /notification/create
+    count: 0
+
+- name: unknown entity type creates nothing
+  setup:
+    mocks:
+    - url_matches: /control-forms/labour-inspection/get
+      method: POST
+      status: 200
+      body:
+      - id: 7
+        status: published
+    - url_matches: /control-forms/compound-form/get
+      method: POST
+      status: 200
+      body:
+      - companyName: Vedaja AS
+        vehicleRegNr: 123ABC
+    - url_matches: /notification/create
+      method: POST
+      status: 200
+      body:
+        id: n1
+  request:
+    method: POST
+    path: /ljvis/notification/serious-infringement-from-form
+    headers:
+      x-internal-service-token: dev-internal-service-token
+      content-type: application/json
+    body:
+      entity_type: labour_inspection
+      entity_id: '7'
+      created_by: eToimik öine uuendus
+  expect:
+    status: 200
+  verify_mocks:
+  - url_matches: /notification/create
+    count: 0

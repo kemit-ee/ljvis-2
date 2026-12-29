@@ -125,6 +125,20 @@ processVehicleCandidates:
             entity_id: ${candidate_key}
             created_by: "eToimik öine uuendus"
         result: carrierNotifRes
+
+      # Sisemine raske rikkumise teavitus (KLIM): SQL-is avalikustatud vorm ei läbi edit/publish.yml-i.
+      # Teenus ei tee midagi, kui vorm ei ole avalikustatud või rasket rikkumist ei ole.
+      - call: http.post
+        args:
+          url: "[#LJVIS_RUUTER_INTERNAL]/notification/serious-infringement-from-form"
+          headers:
+            x-internal-service-token: "[#INTERNAL_COMMUNICATION_KEY]"
+            type: json
+          body:
+            entity_type: "vehicle_technical"
+            entity_id: ${candidate_key}
+            created_by: "eToimik öine uuendus"
+        result: seriousNotifRes
     collect: "${({ id: candidate.id, found: decision.found, applied: applied_now, success: decision.success })}"
     into: vehicleResults
   next: fetchTrailerCandidates
@@ -230,6 +244,20 @@ processTrailerCandidates:
             entity_id: ${candidate_key}
             created_by: "eToimik öine uuendus"
         result: carrierNotifRes
+
+      # Sisemine raske rikkumise teavitus (KLIM): SQL-is avalikustatud vorm ei läbi edit/publish.yml-i.
+      # Teenus ei tee midagi, kui vorm ei ole avalikustatud või rasket rikkumist ei ole.
+      - call: http.post
+        args:
+          url: "[#LJVIS_RUUTER_INTERNAL]/notification/serious-infringement-from-form"
+          headers:
+            x-internal-service-token: "[#INTERNAL_COMMUNICATION_KEY]"
+            type: json
+          body:
+            entity_type: "trailer_technical"
+            entity_id: ${candidate_key}
+            created_by: "eToimik öine uuendus"
+        result: seriousNotifRes
     collect: "${({ id: candidate.id, found: decision.found, applied: applied_now, success: decision.success })}"
     into: trailerResults
   next: returnSummary

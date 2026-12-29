@@ -224,7 +224,7 @@ Praegune `desktop`-kanali liikide kataloog:
 | `rsi_received` | `rsi.read` | Sissetulev ERRU RSI (tehnokontrolli) teade |
 | `nu_inbound_received` | `nu.read` | Sissetulev ERRU NU (sobimatus) teade |
 | `ctud_inbound_received` | `ctud.read` | Sissetulev ERRU tegevusloa kontrolli päring (CTUD), millele vastati automaatselt |
-| `serious_infringement` | `rsi.read` | Mootorsõiduki/haagise tehnokontrollvormi avalikustamine (**ka uuesti salvestamine pärast avalikustamist**), kui märgitud MSI/VSI/SI raske rikkumine |
+| `serious_infringement` | `rsi.read` | Tehnokontrollvormi, sõidu- ja puhkeaja kontrollkaardi, Transpordiameti kontrollkaardi või ADR-vormi avalikustamine käsitsi või e-toimiku otsuse alusel automaatselt (**ka uuesti salvestamine pärast avalikustamist**), kui vormil on MSI/VSI/SI/MI rikkumine. Kontrolli tulemus ei loe, seega tuleb teavitus ka „Hoiatuse“ korral |
 | `extraordinary_inspection` | `rsi.read` | Tehnokontrollvormi avalikustamine (**ka uuesti salvestamine**), tulemus „Erakorraline ülevaatus“, Euroopa Liidu/EMP liikmesriigi sõiduk (va Eesti) |
 | `cargo_securing` | `rsi.read` | Tehnokontrollvormil märgitud veose kinnituse nõude (CAA_10) puudus (**ka uuesti salvestamine**), Euroopa Liidu/EMP liikmesriigi sõiduk |
 | `driving_ban` | `rsi.read` | Tehnokontrollvormi avalikustamine (**ka uuesti salvestamine**), rakendatud sõidukeeld |
