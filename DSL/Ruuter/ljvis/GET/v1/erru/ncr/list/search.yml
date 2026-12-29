@@ -4,7 +4,7 @@ declaration:
   version: "1.0"
   description: "Paginated, filtered NCR case list - both incoming and outgoing (LJVIS2-65).
     One row per CASE (ncr_message_key), latest snapshot. All filters are plain AND (no
-    OR-pair - NCR has only one text filter, businessCaseId, unlike RSI/CGR). hasInfringement
+    OR-pair, unlike RSI/CGR); businessCaseId and transportUndertakingName match partially. hasInfringement
     drives the pink row highlight and needsAttention (incoming + infringement + unresolved) the
     left danger border on the frontend; eventAt is sent date (outgoing) or arrival date (incoming). Protected by the new ncr.list permission
     (list/.guard), distinct from ncr.read which protects get.yml. Audited on every load
@@ -32,6 +32,10 @@ declaration:
         type: string
       - field: needsAttention
         type: string
+      - field: hasInfringement
+        type: string
+      - field: transportUndertakingName
+        type: string
       - field: sorting
         type: string
       - field: pageSize
@@ -54,6 +58,8 @@ extractRequestData:
     handler_personal_code: "${incoming.params.handlerPersonalCode || ''}"
     automatic: "${incoming.params.automatic || ''}"
     needs_attention: "${incoming.params.needsAttention || ''}"
+    has_infringement: "${incoming.params.hasInfringement || ''}"
+    transport_undertaking_name: "${incoming.params.transportUndertakingName || ''}"
     sorting: "${incoming.params.sorting || 'attention'}"
     page: "${incoming.params.page || '1'}"
     page_size: "${incoming.params.pageSize || '20'}"
@@ -80,6 +86,8 @@ searchCases:
       handlerPersonalCode: ${handler_personal_code}
       automatic: ${automatic}
       needsAttention: ${needs_attention}
+      hasInfringement: ${has_infringement}
+      transportUndertakingName: ${transport_undertaking_name}
       sorting: ${sorting}
       page: ${page}
       page_size: ${page_size}
@@ -89,7 +97,7 @@ searchCases:
 buildFilterSummary:
   assign:
     result_count: "${res.response.body.length}"
-    filter_summary: "${'businessCaseId=' + business_case_id + '; dateFrom=' + date_from + '; dateUntil=' + date_until + '; ncrFrom=' + ncr_from + '; ncrTo=' + ncr_to + '; status=' + status + '; direction=' + direction + '; handler=' + handler_personal_code + '; needsAttention=' + needs_attention}"
+    filter_summary: "${'businessCaseId=' + business_case_id + '; dateFrom=' + date_from + '; dateUntil=' + date_until + '; ncrFrom=' + ncr_from + '; ncrTo=' + ncr_to + '; status=' + status + '; direction=' + direction + '; handler=' + handler_personal_code + '; needsAttention=' + needs_attention + '; hasInfringement=' + has_infringement + '; transportUndertakingName=' + transport_undertaking_name}"
   next: logAuditEvent
 
 logAuditEvent:

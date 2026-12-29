@@ -23,6 +23,10 @@ Teatud tingimustel loob ja saadab süsteem teate automaatselt. Vt
 **Menüü → Kontrollitulemuse teated NCR**
 
 Loendis on kõik väljaminevad ja saabunud NCR teated.
+Loendit saab muu hulgas filtreerida kontrolli tulemuse (**Rikkumisega** / **Korras**)
+ja veoettevõtja nime järgi. Nimest piisab algusest või mõnest muust osast.
+Filtrid rakenduvad nupuga **„Otsi"**.
+
 Uue teate loomiseks klõpsake **„Uus NCR teade"**.
 
 Teate saab luua ka otse sõidu- ja puhkeaja kontrollkaardi vaatamisvaates —

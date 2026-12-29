@@ -4,6 +4,10 @@
 
 ## 2026-12-29
 
+### Kontrollitulemuse teated NCR: uued filtrid
+
+- NCR-teadete loendit saab filtreerida kontrolli tulemuse („Rikkumisega“ või „Korras“) ja veoettevõtja nime järgi. Nimest piisab algusest või mõnest muust osast, suur- ja väiketähed ei loe.
+
 ### Kinnitatud ja avalikustatud vormide muutmine
 
 - Välisriigi rikkumise kontrollkaarti saab pärast kinnitamist ja avalikustamist muuta iga kasutaja, kellel on õigus `foreign_violation_form.write`. Varem sai seda teha ainult administraator. Samad kasutajad näevad nüüd kinnitatud kaardil ka nuppu „Avalikusta“.

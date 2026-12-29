@@ -3772,6 +3772,200 @@
       ]
     },
     {
+      "name": "[List] Filter hasInfringement=true — only rows with infringement",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Cookie",
+            "value": "{{cookie_admin}}"
+          }
+        ],
+        "url": {
+          "raw": "{{api_url}}/ljvis/v1/erru/ncr/list/search?hasInfringement=true",
+          "host": [
+            "{{api_url}}"
+          ],
+          "path": [
+            "ljvis",
+            "v1",
+            "erru",
+            "ncr",
+            "list",
+            "search"
+          ],
+          "query": [
+            {
+              "key": "hasInfringement",
+              "value": "true"
+            }
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('200 OK', () => pm.response.to.have.status(200));",
+              "var b = pm.response.json().response;",
+              "pm.test('at least one row, all with infringement', () => { pm.expect(b.content).to.not.be.empty; b.content.forEach(r => pm.expect(r.hasInfringement).to.eql(true)); });",
+              "pm.environment.set('ncr_list_infringement_total', b.total);",
+              "var named = b.content.find(r => (r.transportUndertakingName || '').trim().length >= 4);",
+              "pm.test('a row with an undertaking name exists', () => pm.expect(named).to.be.an('object'));",
+              "var n = named.transportUndertakingName.trim();",
+              "pm.environment.set('ncr_list_name_start', encodeURIComponent(n.slice(0, 3).toLowerCase()));",
+              "pm.environment.set('ncr_list_name_part', encodeURIComponent(n.slice(1, 4).toUpperCase()));",
+              "pm.environment.set('ncr_list_name_case', named.businessCaseId);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "[List] Filter hasInfringement=false — complements hasInfringement=true",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Cookie",
+            "value": "{{cookie_admin}}"
+          }
+        ],
+        "url": {
+          "raw": "{{api_url}}/ljvis/v1/erru/ncr/list/search?hasInfringement=false",
+          "host": [
+            "{{api_url}}"
+          ],
+          "path": [
+            "ljvis",
+            "v1",
+            "erru",
+            "ncr",
+            "list",
+            "search"
+          ],
+          "query": [
+            {
+              "key": "hasInfringement",
+              "value": "false"
+            }
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('200 OK', () => pm.response.to.have.status(200));",
+              "var b = pm.response.json().response;",
+              "pm.test('all rows compliant', () => b.content.forEach(r => pm.expect(r.hasInfringement).to.eql(false)));",
+              "pm.test('true + false = all', () => pm.expect(b.total + Number(pm.environment.get('ncr_list_infringement_total'))).to.eql(Number(pm.environment.get('ncr_list_grand_total'))));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "[List] Filter transportUndertakingName — start of name, case-insensitive",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Cookie",
+            "value": "{{cookie_admin}}"
+          }
+        ],
+        "url": {
+          "raw": "{{api_url}}/ljvis/v1/erru/ncr/list/search?transportUndertakingName={{ncr_list_name_start}}&businessCaseId={{ncr_list_name_case}}",
+          "host": [
+            "{{api_url}}"
+          ],
+          "path": [
+            "ljvis",
+            "v1",
+            "erru",
+            "ncr",
+            "list",
+            "search"
+          ],
+          "query": [
+            {
+              "key": "transportUndertakingName",
+              "value": "{{ncr_list_name_start}}"
+            },
+            {
+              "key": "businessCaseId",
+              "value": "{{ncr_list_name_case}}"
+            }
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('200 OK', () => pm.response.to.have.status(200));",
+              "var b = pm.response.json().response;",
+              "var part = decodeURIComponent(pm.environment.get('ncr_list_name_start')).toLowerCase();",
+              "pm.test('case found and every name contains the text', () => { pm.expect(b.content).to.not.be.empty; b.content.forEach(r => pm.expect(r.transportUndertakingName.toLowerCase()).to.include(part)); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "[List] Filter transportUndertakingName — middle of name, case-insensitive",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Cookie",
+            "value": "{{cookie_admin}}"
+          }
+        ],
+        "url": {
+          "raw": "{{api_url}}/ljvis/v1/erru/ncr/list/search?transportUndertakingName={{ncr_list_name_part}}&businessCaseId={{ncr_list_name_case}}",
+          "host": [
+            "{{api_url}}"
+          ],
+          "path": [
+            "ljvis",
+            "v1",
+            "erru",
+            "ncr",
+            "list",
+            "search"
+          ],
+          "query": [
+            {
+              "key": "transportUndertakingName",
+              "value": "{{ncr_list_name_part}}"
+            },
+            {
+              "key": "businessCaseId",
+              "value": "{{ncr_list_name_case}}"
+            }
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('200 OK', () => pm.response.to.have.status(200));",
+              "var b = pm.response.json().response;",
+              "var part = decodeURIComponent(pm.environment.get('ncr_list_name_part')).toLowerCase();",
+              "pm.test('case found and every name contains the text', () => { pm.expect(b.content).to.not.be.empty; b.content.forEach(r => pm.expect(r.transportUndertakingName.toLowerCase()).to.include(part)); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
       "name": "[List] Non-matching filter -> 0 results",
       "request": {
         "method": "GET",

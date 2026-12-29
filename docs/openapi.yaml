@@ -2183,6 +2183,8 @@ paths:
         - { in: query, name: direction, schema: { type: string, enum: [outgoing, incoming] } }
         - { in: query, name: handlerPersonalCode, schema: { type: string } }
         - { in: query, name: needsAttention, schema: { type: string, enum: ['true', 'false'] }, description: "true = sissetulev rikkumisega lahendamata teated" }
+        - { in: query, name: hasInfringement, schema: { type: string, enum: ['true', 'false'] }, description: "Kontrolli tulemus: true = rikkumisega, false = korras" }
+        - { in: query, name: transportUndertakingName, schema: { type: string }, description: "Ettevõtte nimi või selle osa (tõstutundetu)" }
         - { in: query, name: sorting, schema: { type: string } }
         - { in: query, name: page, schema: { type: integer } }
         - { in: query, name: pageSize, schema: { type: integer } }
