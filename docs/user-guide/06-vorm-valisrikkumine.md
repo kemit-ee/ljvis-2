@@ -138,7 +138,13 @@ Sõiduki andmeid saab otsida registreerimismärgi järgi. Otsing kasutab X-tee l
 
 | Väli | Kohustuslik | Selgitus |
 |---|---|---|
-| Number (`licenceCopyNumber`) | Ei | Kuni 100 tähemärki; nupp **Otsi** kontrollib numbrit registrist |
+| Number (`licenceCopyNumber`) | Ei | Kuni 100 tähemärki; number otsitakse majandustegevuse registrist (MTR), vt allpool |
+
+Kui vormil on Eesti vedaja 8-kohaline registrikood ja sõiduki registreerimisnumber, otsib süsteem tegevusloa numbri ise MTR-ist. Nupp **Otsi** kordab päringut. Välja all on näha, mis number oli NCR-teatel („NCR:“) ja mis on MTR-is („MTR:“).
+
+- **Väli on tühi** – sinna täidetakse MTR-i number.
+- **Väljal on juba number** (teatest või käsitsi sisestatud) – seda üle ei kirjutata. Kui MTR-i number erineb, kuvatakse hoiatus ja nupp **Kasuta MTR-i numbrit**.
+- **Välisriigi vedaja** – automaatset päringut ei tehta, sest MTR-is on ainult Eesti vedajad.
 
 ### 7. Rikkumise kirjeldus
 
@@ -226,7 +232,7 @@ Vorm läbib kolm olekut: **Salvestatud → Kinnitatud → Avalikustatud**.
 2. Klõpsake **Kinnita** — nõuab kõigi kohustuslike väljade täitmist.
 3. Klõpsake **Avalikusta**.
 
-Kinnitatud/avalikustatud vormi saab administraator uuesti avada nupuga **Muuda**;
+Kinnitatud ja avalikustatud vormi saab õigusega `foreign_violation_form.write` uuesti avada nupuga **Muuda**;
 iga muudatus tõstab versiooninumbrit.
 
 ## Haldusmenetluse elutsükkel

@@ -141,6 +141,8 @@ checkFormNotAlreadyConfirmedSwitch:
   switch:
     - condition: ${current_status === 'confirmed'}
       next: returnAlreadyConfirmedError
+    - condition: ${current_status === 'published' && !(u.permissions != null && u.permissions.includes('control_form.edit_locked'))}
+      next: returnFormLockedError
   next: calculateChangedFields
 
 calculateChangedFields:
@@ -239,6 +241,11 @@ returnSuccess:
 returnValidationError:
   status: 422
   return: ${validationResult}
+  next: end
+
+returnFormLockedError:
+  status: 422
+  return: '{"type":"VALIDATION_ERROR","field":null,"code":"form_locked_after_confirm"}'
   next: end
 
 returnAlreadyConfirmedError:

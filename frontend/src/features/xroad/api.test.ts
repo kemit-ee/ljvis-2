@@ -146,13 +146,13 @@ describe('xroad api', () => {
 
   it('searchMtrSoidukikaart', async () => {
     const post = vi.spyOn(client, 'post').mockResolvedValue({ data: { m: 1 } });
-    expect(await searchMtrSoidukikaart('123')).toEqual({ m: 1 });
+    expect(await searchMtrSoidukikaart('123', 'compound_form')).toEqual({ m: 1 });
     expect(post).toHaveBeenCalledWith('/v1/xroad/mtr/soidukikaart', {
       registryCode: '123',
       sourceType: 'compound_form',
       sourceRecordId: '',
     });
     post.mockResolvedValue(undefined as never);
-    expect(await searchMtrSoidukikaart('1')).toBeNull();
+    expect(await searchMtrSoidukikaart('1', 'compound_form')).toBeNull();
   });
 });

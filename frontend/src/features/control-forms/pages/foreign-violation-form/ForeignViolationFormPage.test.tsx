@@ -151,6 +151,14 @@ describe('ForeignViolationFormPage (detail)', () => {
     expect(screen.getByTestId('fields').getAttribute('data-readonly')).toBe('false');
   });
 
+  it.each(['confirmed', 'published'])('kirjutamisõigusega saab %s kaarti muuta', (status) => {
+    h.perms = ['foreign_violation_form.write'];
+    setForm({ status });
+    render(<ForeignViolationFormPage />);
+    expect(screen.getByText('common.edit')).toBeTruthy();
+    expect(!!screen.queryByText('common.publish')).toBe(status === 'confirmed');
+  });
+
   it('lugemisvaates ilma õigusteta muutmisnuppe pole', () => {
     setForm({ status: 'published' });
     render(<ForeignViolationFormPage />);

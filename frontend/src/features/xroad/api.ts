@@ -214,6 +214,7 @@ interface MtrSoidukikaartRawResponse {
 
 export const searchMtrSoidukikaart = async (
   registryCode: string,
+  sourceType: string,
 ): Promise<MtrSoidukikaart | null> => {
   // Ruuter's `declare` step requires every allowlist.body key to be present
   // in the request even when unused (see
@@ -222,7 +223,7 @@ export const searchMtrSoidukikaart = async (
   // not omitted, or the call 500s before reaching any DSL logic.
   const raw = await post<MtrSoidukikaartRawResponse>(
     '/v1/xroad/mtr/soidukikaart',
-    { registryCode, sourceType: 'compound_form', sourceRecordId: '' },
+    { registryCode, sourceType, sourceRecordId: '' },
   );
   return raw?.data ?? null;
 };

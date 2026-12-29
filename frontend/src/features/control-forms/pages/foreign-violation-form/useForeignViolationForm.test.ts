@@ -10,6 +10,7 @@ const h = vi.hoisted(() => ({
   email: vi.fn(),
   listOrgs: vi.fn(),
   persons: vi.fn(),
+  searchMtr: vi.fn(),
   onCompanyFound: undefined as undefined | ((c: object) => void),
   onVehicleFound: undefined as undefined | ((v: object) => void),
   searchByRegCode: vi.fn(),
@@ -26,7 +27,10 @@ vi.mock('../../api', () => ({
   getCarrierRegistryEmail: h.email,
 }));
 vi.mock('../../../organisations/api', () => ({ listOrganisations: h.listOrgs }));
-vi.mock('../../../xroad/api', () => ({ getAssociatedPersons: h.persons }));
+vi.mock('../../../xroad/api', () => ({
+  getAssociatedPersons: h.persons,
+  searchMtrSoidukikaart: h.searchMtr,
+}));
 vi.mock('../../../auth/AuthContext', () => ({
   useAuth: () => ({ user: { firstname: 'Ann', lastname: 'Inspekt', organisationcode: 'ORG1', structuralunit: 'U1', jobtitle: 'Insp' } }),
 }));
@@ -336,14 +340,89 @@ describe('otsingud ja seotud valikud', () => {
     expect(result.current.formik.values.vehicleMake).toBe('');
   });
 
-  it('litsentsikoopia otsing annab vea', async () => {
-    const { result } = renderHook(() => useForeignViolationForm(undefined, vi.fn()));
-    await act(async () => {
-      await result.current.handleLicenceCopyNumberSearch();
+  describe('tegevusloa number MTR-ist', () => {
+    const card = (number: string) => ({
+      vehicleCards: [{ registrationNumber: number, vehicles: [{ registrationNumber: '123abc ' }] }],
     });
-    expect(result.current.licenceCopyNumberError).toBe(true);
-    act(() => result.current.setLicenceCopyNumberError(false));
-    expect(result.current.licenceCopyNumberError).toBe(false);
+    const fill = (result: { current: ReturnType<typeof useForeignViolationForm> }, over: object = {}) =>
+      act(async () => {
+        await result.current.formik.setValues({
+          ...result.current.formik.values,
+          companyRegCode: '10000009',
+          vehicleRegNr: '123ABC',
+          ...over,
+        });
+      });
+    const wait = (ms = 800) => act(() => vi.advanceTimersByTimeAsync(ms));
+
+    beforeEach(() => {
+      vi.useFakeTimers();
+      h.searchMtr.mockReset();
+    });
+    afterEach(() => vi.useRealTimers());
+
+    it('nupp ilma andmeteta annab vea ega tee päringut', async () => {
+      const { result } = renderHook(() => useForeignViolationForm(undefined, vi.fn()));
+      await act(async () => {
+        await result.current.handleLicenceCopyNumberSearch();
+      });
+      expect(result.current.licenceCopyNumberError).toBe('forms.compound.mtrError.missingFields');
+      expect(h.searchMtr).not.toHaveBeenCalled();
+      act(() => result.current.setLicenceCopyNumberError(null));
+      expect(result.current.licenceCopyNumberError).toBeNull();
+    });
+
+    it('otsib ise ja täidab tühja numbri; andmete muutmisel vana tulemus kaob', async () => {
+      h.searchMtr.mockResolvedValue(card('EE-7'));
+      const { result } = renderHook(() => useForeignViolationForm(undefined, vi.fn()));
+      await fill(result);
+      await wait(700);
+      expect(h.searchMtr).not.toHaveBeenCalled();
+      await wait(100);
+      expect(h.searchMtr).toHaveBeenCalledExactlyOnceWith('10000009', 'foreign_violation_form');
+      expect(result.current.formik.values.licenceCopyNumber).toBe('EE-7');
+      expect(result.current.mtrLicenceCopyNumber).toBe('EE-7');
+      await fill(result, { vehicleRegNr: '' });
+      expect(result.current.mtrLicenceCopyNumber).toBeNull();
+    });
+
+    it('olemasolevat numbrit üle ei kirjuta', async () => {
+      h.searchMtr.mockResolvedValue(card('EE-7'));
+      const { result } = renderHook(() => useForeignViolationForm(undefined, vi.fn()));
+      await fill(result, { licenceCopyNumber: 'EE-1' });
+      await wait();
+      expect(result.current.formik.values.licenceCopyNumber).toBe('EE-1');
+      expect(result.current.mtrLicenceCopyNumber).toBe('EE-7');
+    });
+
+    it('ei otsi ise vaatamisel, välisvedajal ega poolikul registrikoodil', async () => {
+      const view = renderHook(() =>
+        useForeignViolationForm(undefined, vi.fn(), undefined, undefined, false),
+      );
+      await fill(view.result);
+      const edit = renderHook(() => useForeignViolationForm(undefined, vi.fn()));
+      await fill(edit.result, { companyCountryCode: 'LV' });
+      await wait();
+      await fill(edit.result, { companyRegCode: '1000' });
+      await wait();
+      expect(h.searchMtr).not.toHaveBeenCalled();
+    });
+
+    it('hilinenud vastus uuemat tulemust üle ei kirjuta', async () => {
+      let slow!: (v: object) => void;
+      h.searchMtr
+        .mockReturnValueOnce(new Promise((res) => (slow = res)))
+        .mockResolvedValueOnce(card('UUS'));
+      const { result } = renderHook(() => useForeignViolationForm(undefined, vi.fn()));
+      await fill(result);
+      await wait();
+      await act(async () => {
+        await result.current.handleLicenceCopyNumberSearch();
+      });
+      await act(async () => slow(card('VANA')));
+      expect(result.current.formik.values.licenceCopyNumber).toBe('UUS');
+      expect(result.current.mtrLicenceCopyNumber).toBe('UUS');
+    });
   });
 
   it('asukohavalikud sõltuvad maakonnast ja lähtestavad linna', () => {

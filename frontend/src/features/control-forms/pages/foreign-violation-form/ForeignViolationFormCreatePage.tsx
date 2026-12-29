@@ -38,6 +38,7 @@ export function ForeignViolationFormCreatePage() {
     setVehicleSearchError,
     licenceCopyNumberError,
     setLicenceCopyNumberError,
+    mtrLicenceCopyNumber,
     duplicateWarning,
     handleCompanyRegCodeSearch,
     handleCompanyNameSearch,
@@ -81,6 +82,7 @@ export function ForeignViolationFormCreatePage() {
               setVehicleSearchError={setVehicleSearchError}
               licenceCopyNumberError={licenceCopyNumberError}
               setLicenceCopyNumberError={setLicenceCopyNumberError}
+              mtrLicenceCopyNumber={mtrLicenceCopyNumber}
               handleOrgChange={handleOrgChange}
               handleStructuralUnitChange={handleStructuralUnitChange}
               handleCompanyRegCodeSearch={handleCompanyRegCodeSearch}
