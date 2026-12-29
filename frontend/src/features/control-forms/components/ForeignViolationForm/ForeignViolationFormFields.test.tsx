@@ -11,6 +11,9 @@ vi.mock('@tedi-design-system/react/tedi', async (orig) => {
     TextField: stubs.TextFieldStub,
     Textarea: stubs.TextareaStub,
     ChoiceGroup: stubs.ChoiceGroupStub,
+    Checkbox: (p: Parameters<typeof stubs.CheckboxStub>[0] & { value: string; onChange?: (value: string, checked: boolean) => void }) => (
+      <stubs.CheckboxStub {...p} onChange={(checked: boolean) => p.onChange?.(p.value, checked)} />
+    ),
     ...stubs.AccordionStubs,
     AccordionItem: ({ children, expanded }: { children?: import('react').ReactNode; expanded?: boolean }) => (
       <div data-testid="accordion-item" data-expanded={String(!!expanded)}>{children}</div>
@@ -576,6 +579,22 @@ describe('ForeignViolationFormFields (NCR-teate andmed väljade all)', () => {
     expect(f.setFieldValue).toHaveBeenLastCalledWith('violations', [violations[0], { code: 'SI912', sanctionCode: 'MUU' }]);
     type('violationSanctionNotes_SI912', 'märkus');
     expect(f.setFieldValue).toHaveBeenLastCalledWith('violations', [{ ...violations[0], sanctionNotes: 'märkus' }, violations[1]]);
+  });
+
+  it('rikkumise andmed on kohe oma märkeruudu all, enne grupi järgmist rikkumist', () => {
+    setup({ values: { violations: [{ code: 'MSI101', sanctionCode: 'TRAHV' }] } });
+    const boxes = Array.from(document.querySelectorAll('input[data-testid^="euViolation_MSI"]'));
+    const own = boxes.findIndex((b) => b.getAttribute('data-testid') === 'euViolation_MSI101');
+    const details = screen.getByTestId('violationSanctionNotes_MSI101');
+    const follows = (x: Element, y: Element) => !!(x.compareDocumentPosition(y) & Node.DOCUMENT_POSITION_FOLLOWING);
+    expect(follows(boxes[own], details)).toBe(true);
+    expect(follows(details, boxes[own + 1])).toBe(true);
+  });
+
+  it('märke eemaldamine kustutab ainult selle rikkumise', () => {
+    const f = setup({ values: { violations: [{ code: 'MSI101' }, { code: 'SI912', sanctionCode: 'TRAHV' }] } });
+    fireEvent.click(screen.getByTestId('euViolation_MSI101'));
+    expect(f.setFieldValue).toHaveBeenLastCalledWith('violations', [{ code: 'SI912', sanctionCode: 'TRAHV' }]);
   });
 
   it('sama koodiga kirjed säilivad, kui samas grupis valitakse veel rikkumisi', () => {

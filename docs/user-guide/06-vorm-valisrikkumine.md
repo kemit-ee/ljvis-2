@@ -57,8 +57,8 @@ hilisemal vaatamisel.
 
 ### Rikkumised ja karistused
 
-Teates olnud rasked rikkumised on EL rikkumiste loendis märgitud. Valitud rikkumiste
-andmed on oma rühma (MSI, VSI, SI) loendi all: rikkumise ja selle tuvastamise kuupäev
+Teates olnud rasked rikkumised on EL rikkumiste loendis märgitud. Valitud rikkumise
+andmed on kohe selle rikkumise all: rikkumise ja selle tuvastamise kuupäev
 ning edasikaebamise võimalus.
 
 Esimene teates määratud karistus on valitud väljal **„Rakendatud sanktsioon"**,
