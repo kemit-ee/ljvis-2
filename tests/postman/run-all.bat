@@ -55,6 +55,10 @@ echo Running collection: labour-inspection.collection.json
 call newman run "%COL%\labour-inspection.collection.json" -e "%ENV%" --delay-request 300 -r cli,htmlextra,json --reporter-htmlextra-export "%REPORT_DIR%\labour-inspection.html" --reporter-json-export "%REPORT_DIR%\labour-inspection.json"
 if errorlevel 1 set FAILED=%FAILED% labour-inspection
 
+echo Running collection: carrier-penalty.collection.json
+call newman run "%COL%\carrier-penalty.collection.json" -e "%ENV%" --delay-request 300 -r cli,htmlextra,json --reporter-htmlextra-export "%REPORT_DIR%\carrier-penalty.html" --reporter-json-export "%REPORT_DIR%\carrier-penalty.json"
+if errorlevel 1 set FAILED=%FAILED% carrier-penalty
+
 echo Running collection: foreign-violation-form.collection.json
 call newman run "%COL%\foreign-violation-form.collection.json" -e "%ENV%" --delay-request 300 -r cli,htmlextra,json --reporter-htmlextra-export "%REPORT_DIR%\foreign-violation-form.html" --reporter-json-export "%REPORT_DIR%\foreign-violation-form.json"
 if errorlevel 1 set FAILED=%FAILED% foreign-violation-form
