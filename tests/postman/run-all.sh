@@ -102,6 +102,7 @@ python3 "$REPO_ROOT/tests/erru-adapter/test_xml_inbox_recovery.py" -- $COMPOSE e
 
 python3 "$REPO_ROOT/tests/sql/risk-all-forms.py" -- $COMPOSE exec -T database psql -U ljvis -d ljvis_db
 python3 "$REPO_ROOT/tests/sql/risk-recalc-candidates.py" -- $COMPOSE exec -T database psql -U ljvis -d ljvis_db
+python3 "$REPO_ROOT/tests/sql/check_tableau_guide.py" -- $COMPOSE exec -T database psql -U ljvis -d ljvis_db
 python3 "$REPO_ROOT/tests/sql/test_nu_concurrency.py" -- $COMPOSE exec -T database psql -U ljvis -d ljvis_db
 python3 "$REPO_ROOT/tests/sql/test_nu_audit_event_exists.py" -- $COMPOSE exec -T database psql -U ljvis -d ljvis_db
 

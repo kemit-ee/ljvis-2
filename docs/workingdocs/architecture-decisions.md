@@ -480,6 +480,14 @@ hilisema eraldi instantsi / eraldi teenuse triviaalseks (constants-string).
 > ainult `tableau` skeemis) nii Tableau enda ühenduse kui andmehalduse (KEMIT)
 > andmelaadijate jaoks, nii et kaht peaaegu identset rolli pole mõtet
 > kõrvuti hoida.
+>
+> **Täiendus 30.12.2026 (changeset `20261231120000-tableau-guide-views`):**
+> kavandatud `*_current` vaadete (üks per tabel, kõik veerud) asemel on
+> teemapõhised vaated, kus on ainult analüütikaks vajalikud väljad:
+> `violation_line`, `adr_dangerous_good`, `adr_infringement_record`,
+> `carrier_penalty`, `company_risk_score_current` ja `erru_message`. Juhendi
+> SQL-näiteid ja vaadete nimekirja kontrollib CI
+> (`tests/sql/check_tableau_guide.py`).
 
 ### Kontekst
 
