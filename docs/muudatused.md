@@ -2,6 +2,15 @@
 
 Ülevaade LJVIS2 kasutajale nähtavatest muudatustest, uusim üleval.
 
+## 2026-12-30
+
+### Tableau: rohkem andmeid ja uus juhend
+
+- Tableau näeb nüüd ka sõidu- ja puhkeaja ning kabotaaži rikkumisi, ohtliku veose vormi rikkumisi ja kaupu, juriidilise isiku rikkumise vorme, ettevõtete riskiskoore ja ERRU sõnumeid. Välisriigi rikkumise juures on näha ka taotletud karistused.
+- Vormide koondvaates on Tööinspektsiooni kontrollakti asutus nüüd „TI“ ja välisriigi rikkumise kontrollkaardil koostaja asutus; hea maine vormil jääb asutus tühjaks. Seni oli neil kõigil „PPA“. Asutuse järgi tehtud Tableau aruanded tuleb üle vaadata.
+- Juhi nimede veerus ei ole enam välisriigi isikukoodide osi.
+- Tableau juhend on ümber kirjutatud ja selle SQL-näited töötavad Tableau kasutaja õigustega.
+
 ## 2026-12-29
 
 ### Kontrollitulemuse teated NCR: uued filtrid

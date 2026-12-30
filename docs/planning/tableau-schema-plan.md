@@ -8,7 +8,9 @@
 > `REFRESH`/`03:00` viited on **AEGUNUD** — jäetud ajaloo mõistmiseks. Autoriteet
 > = ADR-009 revisjonimärkus. `_current` / fakt-vaated (PR2/PR3) = samuti plain view.
 >
-> **Staatus:** PR1 (#305) merged. PR2/PR3 lahtised.
+> **Staatus 30.12.2026:** plaan on ajalooline. PR1 (#305) on tehtud; PR2/PR3 asemel on
+> teemapõhised vaated (changeset `20261231120000-tableau-guide-views`, vt ADR-009).
+> Kehtiv kirjeldus: [Tableau_guidlines.md](Tableau_guidlines.md).
 >
 > **Revisjon 21.09.2026:** roll `tableau_ro` on **kustutatud**
 > (`20261121100000-tableau-ro-decommission`) — ta sai vahepeal (ekslikult,

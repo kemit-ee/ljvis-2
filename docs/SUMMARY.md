@@ -95,6 +95,7 @@
 - [Klassifikaatorid](andmehaldus/klassifikaatorid.md)
 - [Õigused](andmehaldus/oigused.md)
 - [Asutused](andmehaldus/organisatsioonid.md)
+- [Tableau juhend](planning/Tableau_guidlines.md)
 
 ---
 
